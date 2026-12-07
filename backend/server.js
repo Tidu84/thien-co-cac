@@ -11,6 +11,7 @@ import fetch from 'node-fetch';
 import rateLimit from 'express-rate-limit';
 import { WebSocketServer, WebSocket } from 'ws';
 import { buildTuongPhapPrompt } from './tuongPhap.js';
+import { buildThayLuan } from './thayLuan.js';
 
 const app = express();
 app.use(express.json({limit: process?.env?.API_PAYLOAD_MAX_SIZE || "7mb"}));
@@ -48,6 +49,7 @@ const proxyLimiter = rateLimit({
 // Apply the rate limiter to the /api-proxy route before the main proxy logic
 app.use('/api-proxy', proxyLimiter);
 app.use('/api/xem-tuong', proxyLimiter);
+app.use('/api/thay-luan', proxyLimiter);
 
 const API_CLIENT_MAP = [
  {
@@ -555,6 +557,35 @@ app.post('/api/xem-tuong', async (req, res) => {
     return res.json({ text });
   } catch (error) {
     console.error('[Xem tuong] Error', error);
+    return res.status(500).json({ error: 'internal' });
+  }
+});
+
+// Thầy luận các môn: giao diện chỉ gửi loại môn + dữ liệu người xem, lời dặn máy luận ghép ở đây (thayLuan.js)
+app.post('/api/thay-luan', async (req, res) => {
+  if (req.headers['x-app-proxy'] !== PROXY_HEADER) {
+    return res.status(403).json({ error: 'forbidden' });
+  }
+  const { kind, data } = req.body || {};
+  const built = typeof kind === 'string' ? buildThayLuan(kind, data) : null;
+  if (!built) return res.status(400).json({ error: 'bad_kind' });
+  try {
+    const accessToken = await getAccessToken(res);
+    if (!accessToken) return;
+    const apiUrl = `https://aiplatform.clients6.google.com/v1/projects/${GOOGLE_CLOUD_PROJECT}/locations/${GOOGLE_CLOUD_LOCATION}/publishers/google/models/${TUONG_PHAP_MODEL}:generateContent`;
+    const body = { contents: built.contents };
+    if (built.systemInstruction) body.systemInstruction = { parts: [{ text: built.systemInstruction }] };
+    const apiResponse = await fetch(apiUrl, { method: 'POST', headers: getRequestHeaders(accessToken), body: JSON.stringify(body) });
+    const out = await apiResponse.json();
+    if (!apiResponse.ok) {
+      console.error('[Thay luan] Upstream error', apiResponse.status, JSON.stringify(out).slice(0, 500));
+      return res.status(502).json({ error: 'upstream' });
+    }
+    const text = (out?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').trim();
+    if (!text) return res.status(502).json({ error: 'empty' });
+    return res.json({ text });
+  } catch (error) {
+    console.error('[Thay luan] Error', error);
     return res.status(500).json({ error: 'internal' });
   }
 });

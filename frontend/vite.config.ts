@@ -11,6 +11,7 @@ export default defineConfig(() => {
       proxy: {
         '/api-proxy': 'http://localhost:5000',
         '/api/xem-tuong': 'http://localhost:5000',
+        '/api/thay-luan': 'http://localhost:5000',
         '/ws-proxy': { target: 'ws://localhost:5000', ws: true },
         '/tts-stream': {
           target: 'https://translate.google.com',
