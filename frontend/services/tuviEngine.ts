@@ -9,7 +9,7 @@ export interface TuViChart {
   canChi: { year: string; month: string; day: string; hour: string };
   birthHourBranch: string; menhBranch: string; thanBranch: string; cungMenh: string; cungThan: string;
   cuc: string; cucNumber: number; tuViBranch: string;
-  palaces: Array<TuViPalace & { branch: string; branchIndex: number; isMenh: boolean; isThan: boolean }>;
+  palaces: Array<TuViPalace & { branch: string; branchIndex: number; isMenh: boolean; isThan: boolean; daiVanStartAge: number; daiVanEndAge: number }>;
 }
 const mod = (n: number, base: number) => ((n % base) + base) % base;
 const MAIN = [{ name: 'Tử Vi', offset: 0 }, { name: 'Thiên Cơ', offset: -1 }, { name: 'Thái Dương', offset: -3 }, { name: 'Vũ Khúc', offset: -4 }, { name: 'Thiên Đồng', offset: -5 }, { name: 'Liêm Trinh', offset: -8 }];
@@ -23,6 +23,10 @@ const TU_HOA: Record<string, [string, string, string, string]> = {
   Nhâm: ['Thiên Lương', 'Tử Vi', 'Tả Phụ', 'Vũ Khúc'], Quý: ['Phá Quân', 'Cự Môn', 'Thái Âm', 'Tham Lang'],
 };
 const LOC_TON: Record<string, number> = { Giáp: 2, Ất: 3, Bính: 5, Mậu: 5, Đinh: 6, Kỷ: 6, Canh: 8, Tân: 9, Nhâm: 11, Quý: 0 };
+// Thiên Khôi, Thiên Việt theo can năm: Giáp Mậu → Sửu Mùi; Ất Kỷ → Tý Thân; Bính Đinh → Hợi Dậu; Canh Tân → Ngọ Dần; Nhâm Quý → Mão Tỵ
+const KHOI_VIET: Record<string, [number, number]> = { Giáp: [1, 7], Mậu: [1, 7], Ất: [0, 8], Kỷ: [0, 8], Bính: [11, 9], Đinh: [11, 9], Canh: [6, 2], Tân: [6, 2], Nhâm: [3, 5], Quý: [3, 5] };
+// Thiên Mã theo chi năm (index % 4): Thân Tý Thìn → Dần; Tỵ Dậu Sửu → Hợi; Dần Ngọ Tuất → Thân; Hợi Mão Mùi → Tỵ
+const THIEN_MA = [2, 11, 8, 5];
 const CUC_NUM: Record<string, number> = { 'Thủy Nhị Cục': 2, 'Mộc Tam Cục': 3, 'Kim Tứ Cục': 4, 'Thổ Ngũ Cục': 5, 'Hỏa Lục Cục': 6 };
 
 /** Chuyển dương lịch sang âm lịch Việt Nam theo múi giờ UTC+7. */
@@ -55,7 +59,8 @@ export function calculateTuViChart(input: TuViBirthInput): TuViChart {
   const { cungMenh, cungThan, menhBranchIndex } = calculateMenhThanPalaces(lunar.lunarMonth, hourIndex);
   const yearStemIndexForPalace = CELESTIAL_STEMS.indexOf(lunar.canChiYear.split(' ')[0]);
   const palaceStemAtDan = [2, 4, 6, 8, 0][yearStemIndexForPalace % 5];
-  const palaceStem = mod(palaceStemAtDan + menhBranchIndex - 2, 10);
+  // Can các cung đi thuận từ Dần đến Sửu (Tý, Sửu đứng sau Hợi, không phải trước Dần): năm Giáp/Kỷ → Bính Dần … Bính Tý, Đinh Sửu
+  const palaceStem = mod(palaceStemAtDan + mod(menhBranchIndex - 2, 12), 10);
   const palaceCanChi = `${CELESTIAL_STEMS[palaceStem]} ${TERRESTRIAL_BRANCHES[menhBranchIndex]}`;
   const palaceHoaGiap = LUC_THAP_HOA_GIAP.find((entry) => entry.canChi === palaceCanChi);
   if (!palaceHoaGiap) throw new Error(`Can Chi cung Mệnh chưa có trong bảng lục thập hoa giáp: ${palaceCanChi}`);
@@ -64,7 +69,7 @@ export function calculateTuViChart(input: TuViBirthInput): TuViChart {
   const cucNumber = CUC_NUM[cuc];
   if (!cucNumber) throw new Error(`Không nhận diện được Cục: ${cuc}`);
   const yearCan = lunar.canChiYear.split(' ')[0], yearChiIndex = TERRESTRIAL_BRANCHES.indexOf(lunar.canChiYear.split(' ')[1]);
-  const yearStemIndex = CELESTIAL_STEMS.indexOf(yearCan), ziwei = ziweiPosition(lunar.lunarDay, cucNumber), tianFu = mod(10 - ziwei, 12);
+  const yearStemIndex = CELESTIAL_STEMS.indexOf(yearCan), ziwei = ziweiPosition(lunar.lunarDay, cucNumber), tianFu = mod(4 - ziwei, 12); // Tử Phủ đối xứng qua trục Dần–Thân: Tử Vi Dần → Thiên Phủ Dần, Tử Vi Tý → Thiên Phủ Thìn
   const stars = Array.from({ length: 12 }, () => [] as string[]);
   const put = (branch: number, name: string) => {
     const index = mod(branch, 12);
@@ -78,6 +83,22 @@ export function calculateTuViChart(input: TuViBirthInput): TuViChart {
   const loc = LOC_TON[yearCan];
   if (loc !== undefined) { put(loc, 'Lộc Tồn'); put(loc + 1, 'Kình Dương'); put(loc - 1, 'Đà La'); put(loc + 8, 'Quốc Ấn'); put(loc - 7, 'Đường Phù'); }
   THAI_TUE.forEach((name, offset) => put(yearChiIndex + offset, name));
+  // Văn Xương (khởi Tuất đi nghịch theo giờ), Văn Khúc (khởi Thìn đi thuận theo giờ),
+  // Tả Phụ (khởi Thìn đi thuận theo tháng), Hữu Bật (khởi Tuất đi nghịch theo tháng)
+  put(10 - hourIndex, 'Văn Xương'); put(4 + hourIndex, 'Văn Khúc');
+  put(3 + lunar.lunarMonth, 'Tả Phụ'); put(11 - lunar.lunarMonth, 'Hữu Bật');
+  // Thiên Khôi / Thiên Việt theo can năm (Tử Vi Đẩu Số Tân Biên – Vân Đằng Thái Thứ Lang)
+  const khoiViet = KHOI_VIET[yearCan];
+  if (khoiViet) { put(khoiViet[0], 'Thiên Khôi'); put(khoiViet[1], 'Thiên Việt'); }
+  // Địa Kiếp / Địa Không: khởi giờ Tý tại Hợi, Kiếp đi thuận, Không đi nghịch
+  put(11 + hourIndex, 'Địa Kiếp'); put(11 - hourIndex, 'Địa Không');
+  // Thiên Mã theo tam hợp chi năm
+  put(THIEN_MA[yearChiIndex % 4], 'Thiên Mã');
+  // Tuần Không theo Can Chi năm, Triệt Lộ theo can năm
+  const tuanStart = mod(yearChiIndex - yearStemIndex + 10, 12);
+  put(tuanStart, 'Tuần'); put(tuanStart + 1, 'Tuần');
+  const triet = [8, 6, 4, 2, 0][yearStemIndex % 5];
+  put(triet, 'Triệt'); put(triet + 1, 'Triệt');
   const starPosition = (name: string): number => {
     const main = MAIN.find((item) => item.name === name); if (main) return mod(ziwei + main.offset, 12);
     const treasury = TIAN_FU.indexOf(name); if (treasury >= 0) return mod(tianFu + treasury, 12);
@@ -94,7 +115,10 @@ export function calculateTuViChart(input: TuViBirthInput): TuViChart {
   const thanIndex = mod(2 + lunar.lunarMonth - 1 + hourIndex, 12);
   const palaces = PALACES.map((name, index) => {
     const branchIndex = mod(menhBranchIndex + index, 12), branch = TERRESTRIAL_BRANCHES[branchIndex], isThan = branchIndex === thanIndex;
-    return { name, branch, branchIndex, isMenh: index === 0, isThan, stars: stars[branchIndex], description: [`Tọa tại cung ${branch}`, index === 0 ? 'Cung Mệnh' : '', isThan ? 'Thân cư' : ''].filter(Boolean).join(' • ') + '.' };
+    // Đại vận: cung Mệnh khởi từ tuổi bằng số Cục, mỗi cung 10 năm; dương nam / âm nữ đi thuận, âm nam / dương nữ đi nghịch
+    const daiVanStep = forward ? mod(branchIndex - menhBranchIndex, 12) : mod(menhBranchIndex - branchIndex, 12);
+    const daiVanStartAge = cucNumber + daiVanStep * 10;
+    return { name, branch, branchIndex, isMenh: index === 0, isThan, daiVanStartAge, daiVanEndAge: daiVanStartAge + 9, stars: stars[branchIndex], description: [`Tọa tại cung ${branch}`, index === 0 ? 'Cung Mệnh' : '', isThan ? 'Thân cư' : ''].filter(Boolean).join(' • ') + '.' };
   });
   return {
     input, solarDate: { day: lunar.solarDay, month: lunar.solarMonth, year: lunar.solarYear },
