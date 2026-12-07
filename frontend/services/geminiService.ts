@@ -473,11 +473,11 @@ Hãy viết bản luận giải tương hợp tình duyên chi tiết, sâu sắ
   + Can Chi: ${summary.person2.canChiYear} • Nạp Âm: ${summary.person2.napAm} • Cung Phi: ${summary.person2.cungPhi}
 
 2. KẾT QUẢ ĐỐI CHIẾU THUẬT SỐ:
-- Điểm tương hợp tổng quan: ${summary.totalScore}/100 Điểm (${summary.verdict})
-- Ngũ Hành Nạp Âm: ${summary.factors.nguHanh.title} (${summary.factors.nguHanh.score}/${summary.factors.nguHanh.maxScore} đ)
-- Địa Chi (Tuổi): ${summary.factors.diaChi.title} (${summary.factors.diaChi.score}/${summary.factors.diaChi.maxScore} đ)
-- Cung Phi Bát Trạch: ${summary.factors.cungPhi.title} (${summary.factors.cungPhi.score}/${summary.factors.cungPhi.maxScore} đ)
-- Thiên Can: ${summary.factors.thienCan.title} (${summary.factors.thienCan.score}/${summary.factors.thienCan.maxScore} đ)
+- Ngũ Hành Nạp Âm: ${summary.factors.nguHanh.title} (${({ tot: 'Tốt', binh: 'Bình', xau: 'Kỵ' } as Record<string, string>)[summary.factors.nguHanh.status]})
+- Địa Chi (Tuổi): ${summary.factors.diaChi.title} (${({ tot: 'Tốt', binh: 'Bình', xau: 'Kỵ' } as Record<string, string>)[summary.factors.diaChi.status]})
+- Cung Phi Bát Trạch: ${summary.factors.cungPhi.title} (${({ tot: 'Tốt', binh: 'Bình', xau: 'Kỵ' } as Record<string, string>)[summary.factors.cungPhi.status]})
+- Thiên Can: ${summary.factors.thienCan.title} (${({ tot: 'Tốt', binh: 'Bình', xau: 'Kỵ' } as Record<string, string>)[summary.factors.thienCan.status]})
+- Không chấm điểm, không nêu con số tỷ lệ hay điểm số tương hợp trong bài.
 
 HÃY BÌNH GIẢI TOÀN DIỆN:
 1. TỔNG QUAN DUYÊN PHẬN & HÚT NHAU: Mối lương duyên này mang thiên hướng gì? Gặp nhau là do duyên nợ hay tri kỷ?
@@ -619,13 +619,13 @@ THÔNG TIN ĐƯƠNG SỐ:
 - Bát Trạch Cung Phi: ${synthesisData.cungPhi} (${synthesisData.batTrachGroup})
 - Con số chủ đạo Pythagoras: Số ${synthesisData.lifePathNumber || 8}
 - Tướng Mạo & Chỉ Tay:
-  ${synthesisData.hasFace ? `+ Tướng Mặt: ${synthesisData.faceVerdict || 'Tam Đình cân đối, trán cao sáng, mắt có thần quang'}` : '+ Chưa chụp tướng mặt'}
-  ${synthesisData.hasPalm ? `+ Chỉ Tay: ${synthesisData.palmVerdict || 'Ba đại lộ Sinh - Trí - Tâm đạo sâu dài liền mạch, gò bàn tay nở nang'}` : '+ Chưa chụp chỉ tay'}
+  ${synthesisData.hasFace ? `+ Tướng Mặt: ${synthesisData.faceVerdict || 'đã có ảnh nhưng chưa có lời luận, không tự suy đoán'}` : '+ Chưa chụp tướng mặt'}
+  ${synthesisData.hasPalm ? `+ Chỉ Tay: ${synthesisData.palmVerdict || 'đã có ảnh nhưng chưa có lời luận, không tự suy đoán'}` : '+ Chưa chụp chỉ tay'}
   ${synthesisData.bodyVerdict ? `+ Dáng vóc: ${synthesisData.bodyVerdict}` : ''}
 - Thời điểm lưu dấu ảnh chụp: ${synthesisData.captureDateStr || 'Thời điểm lập hồ sơ'}
 - Độ tuổi tại thời điểm chụp: ${synthesisData.currentAge || 35} tuổi (${synthesisData.lunarAge || 36} tuổi mụ)
-- Chặng đường vận mệnh hiện tại: [${synthesisData.currentStageTitle || 'Thực Chiến • Xung Trận Lập Nghiệp'}] (Tiến trình dòng đời: ~${synthesisData.stageProgressPercent || 45}%)
-- Điểm Vận Mệnh Định Mệnh Tổng Hòa: ${synthesisData.overallScore} / 100 Điểm.
+- Chặng đường vận mệnh hiện tại: [${synthesisData.currentStageTitle || 'Thực Chiến • Xung Trận Lập Nghiệp'}]
+- Không chấm điểm, không nêu phần trăm hay con số tự đặt trong bài.
 
 YÊU CẦU BÀI ĐẠI TỔNG LUẬN:
 Viết bài phân tích tổng hòa sâu sắc, uyên bác, văn phong kiếm hiệp / huyền học Á Đông trang trọng, mạch lạc, đắt giá gồm 6 chương:

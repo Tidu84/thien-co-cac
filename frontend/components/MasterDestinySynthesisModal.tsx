@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { NguonThamKhao } from './NguonThamKhao';
 import { useAppVoice } from '../contexts/VoiceContext';
 import { UserDossier, DivinationRecord } from '../types';
@@ -150,7 +151,8 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
     window.print();
   };
 
-  return (
+  // Hiện toàn màn hình: gắn thẳng vào body để không bị khung cha (có hiệu ứng mờ) giữ lại
+  return createPortal(
     <div 
       onClick={onClose}
       className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-5 animate-fadeIn overflow-y-auto overscroll-contain touch-none"
@@ -407,8 +409,9 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
                     </div>
                   </div>
 
-                  <div className="text-[11px]">
-                    <span className="text-slate-400 italic">{scoreItem.highlight}</span>
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    {scoreItem.level && <span className={`font-semibold ${scoreItem.level === 'Nên thận trọng' ? 'text-amber-400' : 'text-emerald-400'}`}>{scoreItem.level}</span>}
+                    {scoreItem.highlight && <span className="text-slate-400 italic text-right">{scoreItem.highlight}</span>}
                   </div>
 
                   <p className="text-xs text-slate-300 leading-relaxed pt-1 border-t border-slate-900">
@@ -803,5 +806,5 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
         <NguonThamKhao mon="synthesis" className="mt-4" />
       </div>
     </div>
-  );
+  , document.body);
 };

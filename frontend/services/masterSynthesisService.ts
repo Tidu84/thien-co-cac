@@ -1,3 +1,4 @@
+import { docCung, mucCung } from './cungSaoReading';
 import { UserDossier, DivinationRecord } from '../types';
 import { buildTuViProfileAndLifeDossier, CompleteTuViBundle } from './tuViService';
 import { generateNumerologyReport } from './numerologyService';
@@ -420,65 +421,68 @@ export function buildMasterDestinySynthesis(
     nextStagePreparation
   };
 
-  // 8. Năm Trục Chỉ Số Định Mệnh Tổng Hòa (Thang 100 điểm)
+  // 8. Năm mặt cuộc đời: đọc theo sao thực có ở từng cung của lá số (không chấm điểm)
+  const palacesForCards = tuViBundle.palaces;
+  const theCung = (ten: string, duPhong: string) => {
+    const d = docCung(palacesForCards, ten);
+    return { text: d ? d.loiDoc : duPhong, level: mucCung(d) };
+  };
+  const cMenh = theCung('Mệnh', `Cung Mệnh tại ${cungMenh}.`);
+  const cTai = theCung('Tài Bạch', 'Chưa đọc được cung Tài Bạch.');
+  const cQuan = theCung('Quan Lộc', 'Chưa đọc được cung Quan Lộc.');
+  const cPhu = theCung('Phu Thê', 'Chưa đọc được cung Phu Thê.');
+  const cDi = theCung('Thiên Di', 'Chưa đọc được cung Thiên Di.');
   const destinyScores: DestinyDimensionScore[] = [
     {
-      category: 'Phúc Thọ & Căn Cơ Bản Mệnh',
-      score: hasPalm ? 94 : 88,
-      level: 'Thượng Cát (Phúc trạch sâu dày)',
+      category: 'Tính Cách & Căn Cơ (cung Mệnh)',
+      score: 0,
+      level: cMenh.level,
       icon: '🛡️',
       color: 'from-amber-400 to-yellow-500',
       highlight: `Cung Mệnh tại ${cungMenh} • Cung Thân tại ${cungThan}`,
-      deepAnalysis: `Bản tính cương trực, có sức đề kháng và sinh lực dồi dào. Đường thọ trường hanh thông, luôn có ơn trên che chở tai qua nạn khỏi.`
+      deepAnalysis: cMenh.text
     },
     {
-      category: 'Tài Lộc & Điền Sản Thịnh Vượng',
-      score: (lifePathNum === 8 || lifePathNum === 10 || lifePathNum === 22) ? 95 : 90,
-      level: 'Đại Vượng (Tiền bạc tích lũy vững bền)',
+      category: 'Tiền Bạc (cung Tài Bạch)',
+      score: 0,
+      level: cTai.level,
       icon: '💰',
       color: 'from-emerald-400 to-teal-500',
-      highlight: `Nạp Âm ${menhNguHanh} • Cung Tài Bạch đắc lộc`,
-      deepAnalysis: `Khả năng quản trị tài chính nhạy bén, tích lũy đất đai điền sản về hậu vận cực tốt. Trung niên tài vận bùng nổ, tiền bạc hanh thông.`
+      highlight: `Nạp âm ${menhNguHanh}`,
+      deepAnalysis: cTai.text
     },
     {
-      category: 'Công Danh & Uy Lực Lãnh Đạo',
-      score: 91,
-      level: 'Hanh Thông (Có tiếng nói & uy tín)',
+      category: 'Công Việc (cung Quan Lộc)',
+      score: 0,
+      level: cQuan.level,
       icon: '👑',
       color: 'from-purple-400 to-indigo-500',
-      highlight: `Số chủ đạo ${lifePathNum} • Hợp làm chủ và điều hành`,
-      deepAnalysis: `Tố chất tiên phong, không thích sự gò bó phụ thuộc. Thích hợp nắm giữ vai trò chiến lược, dẫn dắt đội ngũ hoặc chuyên môn đỉnh cao.`
+      highlight: numerologyData ? `Thần số học: số chủ đạo ${lifePathNum}${numerologyData.coreKeywords?.length ? ` (${numerologyData.coreKeywords.slice(0, 2).join(', ')})` : ''}` : '',
+      deepAnalysis: cQuan.text
     },
     {
-      category: 'Tình Duyên & Gia Đạo Hạnh Phúc',
-      score: 87,
-      level: 'Hài Hòa (Vợ chồng tương trợ đồng lòng)',
+      category: 'Hôn Nhân (cung Phu Thê)',
+      score: 0,
+      level: cPhu.level,
       icon: '❤️',
       color: 'from-rose-400 to-pink-500',
-      highlight: `Cung Phu Thê Tử Vi • Cung Phi ${cungPhiRes.cung}`,
-      deepAnalysis: `Tiền vận tình duyên có đôi chút trắc trở để rèn giũa thấu cảm. Hậu vận trăm năm gắn kết, con cái phương trưởng hiếu nghĩa.`
+      highlight: `Cung phi ${cungPhiRes.cung} (${batTrachGroup})`,
+      deepAnalysis: cPhu.text
     },
     {
-      category: 'Trực Giác & Trí Tuệ Tâm Linh',
-      score: 92,
-      level: 'Tinh Thông (Trực giác nhạy bén, tâm thiện)',
-      icon: '🔮',
+      category: 'Ra Ngoài & Giao Tiếp (cung Thiên Di)',
+      score: 0,
+      level: cDi.level,
+      icon: '🧭',
       color: 'from-cyan-400 to-blue-500',
-      highlight: `Cục: ${cuc} • Giác quan thứ 6 phát triển`,
-      deepAnalysis: `Khả năng linh cảm và nhìn thấu bản chất sự việc rất chuẩn xác. Có duyên với triết lý, huyền thuật và luôn hướng thiện giúp đời.`
+      highlight: `Hướng hợp theo Bát Trạch: ${luckyDirections[0]}`,
+      deepAnalysis: cDi.text
     }
   ];
 
-  const overallDestinyScore = Math.round(
-    destinyScores.reduce((acc, cur) => acc + cur.score, 0) / destinyScores.length
-  );
-
-  let overallVerdict = 'Đại Cát Đại Lợi • Tiền Hung Hậu Kiết • Vinh Hiển Trọn Đời';
-  if (overallDestinyScore >= 92) {
-    overallVerdict = 'Thượng Thượng Cát • Thiên Địa Hội Tụ • Phú Quý An Khang';
-  } else if (overallDestinyScore >= 85) {
-    overallVerdict = 'Đại Cát Hanh Thông • Khổ Tận Cam Lai • Hậu Vận Đại Phát';
-  }
+  // Không chấm điểm tổng: giữ trường cho tương thích dữ liệu cũ
+  const overallDestinyScore = 0;
+  const overallVerdict = '';
 
   // 9. Toàn văn bài Tổng Luận Vận Mệnh (Offline Synthesis Text)
   const synthesisArticle = `📜 ĐẠI TỔNG LUẬN VẬN MỆNH TOÀN THƯ

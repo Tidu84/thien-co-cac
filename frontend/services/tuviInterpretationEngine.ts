@@ -1,3 +1,4 @@
+import { docCung, mucCung } from './cungSaoReading';
 // Cổ Thư Tử Vi Đẩu Số - Thư Viện Tri Thức & Bộ Máy Luận Giải Bản Mệnh Chuyên Sâu
 // Dựa trên Tử Vi Đẩu Số Toàn Thư (Hi Di Tiên Sinh Trần Đoàn) & Tử Vi Nghiệm Lý
 import { TuViProfile, TuViPalace } from '../types';
@@ -434,6 +435,10 @@ export function interpretTuViChartAuthentic(
   };
 
   // Ngũ Trụ Cuộc Đời
+  const docQuan = docCung(activePalaces, 'Quan Lộc');
+  const docTai = docCung(activePalaces, 'Tài Bạch');
+  const docPhu = docCung(activePalaces, 'Phu Thê');
+  const docTat = docCung(activePalaces, 'Tật Ách');
   const fivePillars: LifeDossierPillar[] = [
     {
       id: 'pillar_personality',
@@ -441,7 +446,7 @@ export function interpretTuViChartAuthentic(
       subtitle: `Nạp Âm: ${menhNguHanh} • Mệnh tại: ${cungMenh}`,
       color: 'border-yellow-400/40 text-yellow-300 bg-yellow-500/10',
       keyFact: `${starAnalysis.name} • ${menhCuc.title}`,
-      deepAnalysis: `Đương số sinh năm ${canChiYear} mang nạp âm ${menhNguHanh}, Cung Mệnh đắc ${starAnalysis.name}. Khí chất đặc trưng: ${starAnalysis.keyTraits} Bạn là người có nội lực phi thường, trọng chữ tín và sống có nguyên tắc. Bản lĩnh dám nghĩ dám làm, ghét sự giả tạo, luôn sẵn lòng bảo bọc người thân cận.`,
+      deepAnalysis: `Đương số sinh năm ${canChiYear} mang nạp âm ${menhNguHanh}, Cung Mệnh đắc ${starAnalysis.name}. Khí chất đặc trưng: ${starAnalysis.keyTraits}`,
       advice: 'Học cách buông bớt sự kiểm soát, lắng nghe trực giác và cho phép bản thân nghỉ ngơi đúng lúc.'
     },
     {
@@ -449,36 +454,36 @@ export function interpretTuViChartAuthentic(
       title: 'Quan Lộc & Con Đường Sự Nghiệp',
       subtitle: `Thân cư ${cungThan} • Cục: ${cuc}`,
       color: 'border-emerald-400/40 text-emerald-300 bg-emerald-500/10',
-      keyFact: `${thanAnalysis.title}`,
-      deepAnalysis: `Đường công danh gắn chặt với vị thế của ${thanAnalysis.desc}. Bạn phát huy tối đa năng lực khi làm chủ kinh doanh, quản lý đội ngũ, hoạch định chiến lược hoặc làm trong các lĩnh vực tài chính, công nghệ, sáng tạo. Trung vận có quý nhân nâng đỡ nâng tầm sự nghiệp.`,
+      keyFact: `${thanAnalysis.title}${mucCung(docQuan) ? ` • ${mucCung(docQuan)}` : ''}`,
+      deepAnalysis: docQuan ? `${docQuan.loiDoc} Cung Thân: ${thanAnalysis.desc}` : `Đường công danh gắn với vị thế của ${thanAnalysis.desc}.`,
       advice: `Chọn đối tác hợp mệnh (${masterRemedy.luckyColors.split(',')[0]}), ký kết văn bản pháp lý minh bạch để tránh thị phi tiểu nhân.`
     },
     {
       id: 'pillar_wealth',
       title: 'Kho Tàng Tài Bạch & Điền Sản Đất Đai',
-      subtitle: 'Tụ tài chính ngạch, càng tích lũy càng sung túc',
+      subtitle: 'Cung Tài Bạch',
       color: 'border-amber-400/40 text-amber-300 bg-amber-500/10',
-      keyFact: `Điểm Tài Bạch: ${destinyScores[1].score}/100 • ${destinyScores[1].level}`,
-      deepAnalysis: `Lá số cho thấy Cung Tài Bạch sáng, khả năng kiếm tiền nhạy bén. Thời trẻ chi tiêu rộng rãi cho các mối quan hệ xã giao, nhưng từ sau tuổi 33, dòng tiền ổn định vững chắc, bạn có duyên lớn với bất động sản, đất đai điền trạch và các kênh tài sản giá trị thật.`,
+      keyFact: mucCung(docTai) || 'Cung Tài Bạch',
+      deepAnalysis: docTai ? docTai.loiDoc : 'Chưa đọc được cung Tài Bạch.',
       advice: 'Nên biến tiền mặt thành tài sản cố định (nhà đất, vàng) để giữ của bền lâu, tránh đầu tư lướt sóng may rủi.'
     },
     {
       id: 'pillar_love',
       title: 'Hôn Nhân, Phu Thê & Duyên Nợ Cả Đời',
-      subtitle: 'Duyên sâu nợ nặng, lạt mềm buộc chặt',
+      subtitle: 'Cung Phu Thê',
       color: 'border-rose-400/40 text-rose-300 bg-rose-500/10',
-      keyFact: `Điểm Duyên Nợ: ${destinyScores[3].score}/100 • ${destinyScores[3].level}`,
-      deepAnalysis: `Chuyện tình cảm đòi hỏi sự thấu cảm và kiên nhẫn. Bạn đời là người có cá tính, giỏi giang và có trách nhiệm với tổ ấm. Thời kỳ đầu chung sống có thể xảy ra bất đồng quan điểm do cái tôi của hai bên, nhưng sau khi cùng nhau vượt qua thử thách thì càng về già càng gắn bó khăng khít.`,
+      keyFact: mucCung(docPhu) || 'Cung Phu Thê',
+      deepAnalysis: docPhu ? docPhu.loiDoc : 'Chưa đọc được cung Phu Thê.',
       advice: 'Bớt một câu tranh cãi là thêm mười phần phúc khí. Lắng nghe và tôn trọng khoảng trời riêng của bạn đời.'
     },
     {
       id: 'pillar_health',
-      title: 'Tật Ách, Sức Khỏe & Đại Hạn Cần Phòng',
-      subtitle: 'Điều hòa khí huyết, giữ tâm an lạc',
+      title: 'Tật Ách & Giữ Gìn Sức Khỏe',
+      subtitle: 'Cung Tật Ách',
       color: 'border-cyan-400/40 text-cyan-300 bg-cyan-500/10',
-      keyFact: `Điểm Thọ Trường: ${destinyScores[4].score}/100 • ${destinyScores[4].level}`,
-      deepAnalysis: `Do tính chất công việc nhiều lo toan, cần lưu tâm đến tạng phủ thuộc hành khắc với bản mệnh ${menhNguHanh}, đặc biệt là hệ tiêu hóa, dạ dày và chứng đau đầu do căng thẳng. Cần cẩn trọng khi đi lại sông nước hoặc tham gia giao thông vào các tháng giữa năm.`,
-      advice: 'Tập thiền định hoặc thể thao đều đặn, ăn uống thanh đạm, năng làm việc thiện để tiêu tai giải nạn.'
+      keyFact: mucCung(docTat) || 'Cung Tật Ách',
+      deepAnalysis: `${docTat ? docTat.loiDoc + ' ' : ''}Lá số chỉ để tham khảo, không thay cho khám bệnh. Có dấu hiệu bất thường thì nên đi khám bác sĩ.`,
+      advice: 'Ngủ đủ, vận động đều đặn, ăn uống điều độ và khám sức khỏe định kỳ.'
     }
   ];
 
