@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { NguonThamKhao } from './NguonThamKhao';
 import { useAppVoice } from '../contexts/VoiceContext';
 import { UserDossier, DivinationRecord } from '../types';
 import { 
@@ -292,7 +293,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
             }`}
           >
             <Award className="w-3.5 h-3.5" />
-            <span>1. Thước Đo 5 Trục</span>
+            <span>1. Tổng Quan</span>
           </button>
 
           <button
@@ -304,7 +305,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
             }`}
           >
             <Milestone className="w-3.5 h-3.5" />
-            <span>2. 4 Giai Đoạn & Tọa Độ Thời Điểm Chụp Ảnh</span>
+            <span>2. 4 Chặng Đời Người</span>
             <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
           </button>
 
@@ -329,7 +330,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
             }`}
           >
             <ScrollText className="w-3.5 h-3.5" />
-            <span>4. Toàn Văn Đại Tổng Luận (AI)</span>
+            <span>4. Toàn Văn Đại Tổng Luận</span>
             {loadingAi && <Loader2 className="w-3 h-3 animate-spin text-amber-300" />}
           </button>
 
@@ -349,27 +350,15 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
         {/* SECTION 1: 5 TRỤC ĐỊNH MỆNH TỔNG HÒA */}
         {activeSection === 'overview' && (
           <div className="space-y-4 animate-fadeIn">
-            {/* Banner Điểm Định Mệnh Trung Tâm */}
+            {/* Banner tổng quan (không chấm điểm) */}
             <div className="bg-gradient-to-r from-slate-950 via-purple-950/60 to-slate-950 border-2 border-amber-400/50 rounded-2xl p-5 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-5">
-              <div className="flex items-center gap-4">
-                <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-amber-400 bg-gradient-to-br from-amber-950 via-slate-950 to-purple-950 flex flex-col items-center justify-center shadow-xl shadow-amber-500/20 shrink-0">
-                  <Sparkle className="w-5 h-5 text-amber-400 animate-spin mb-0.5" />
-                  <span className="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-300 to-yellow-300 font-mystic">
-                    {synthesis.overallDestinyScore}
-                  </span>
-                  <span className="text-[10px] text-slate-400 font-bold">/ 100 ĐIỂM</span>
-                </div>
-                <div>
-                  <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 uppercase font-bold tracking-wider">
-                    Chỉ Số Định Mệnh Tổng Hòa
-                  </span>
-                  <h3 className="font-mystic font-bold text-base sm:text-lg text-amber-200 mt-1">
-                    {synthesis.overallVerdict}
-                  </h3>
-                  <p className="text-xs text-slate-300 mt-0.5 max-w-xl">
-                    Được tính toán dựa trên sự tổng hòa ma trận giữa lá số Tử Vi, tướng mạo, tần số rung động Pythagoras và trường khí phong thủy Bát Trạch.
-                  </p>
-                </div>
+              <div>
+                <h3 className="font-mystic font-bold text-base sm:text-lg text-amber-200">
+                  Tổng quan vận mệnh của {synthesis.personName}
+                </h3>
+                <p className="text-xs text-slate-300 mt-0.5 max-w-xl">
+                  Gom lại kết quả các môn bạn đã xem: Tử Vi, Thần số học, Bát Trạch, tướng mặt và chỉ tay. Không chấm điểm, chỉ để tham khảo.
+                </p>
               </div>
 
               <div className="flex flex-col gap-2 w-full sm:w-auto shrink-0">
@@ -378,7 +367,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
                   className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:brightness-110 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 shadow-lg transition active:scale-95"
                 >
                   <MapPin className="w-4 h-4 text-slate-950" />
-                  <span>Xem Tọa Độ Thời Điểm Chụp Ảnh</span>
+                  <span>Xem 4 chặng đời người</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -392,7 +381,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
               <div className="flex items-center gap-3">
                 <span className="text-xl">📍</span>
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-amber-400">Tọa Độ Thời Khắc Chụp Ảnh:</span>
+                  <span className="text-[10px] uppercase font-bold text-amber-400">Chặng hiện tại:</span>
                   <p className="text-xs font-semibold text-slate-100">
                     {synthesis.personName} đang ở độ tuổi <strong>{synthesis.currentStageAnalysis.ageAtCapture}</strong> ({synthesis.currentStageAnalysis.lunarAge} tuổi mụ) — Ngự tại chặng <strong>{synthesis.currentStageAnalysis.stageTitle}</strong>
                   </p>
@@ -416,21 +405,9 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
                       <span className="text-lg">{scoreItem.icon}</span>
                       <h4 className="font-mystic font-bold text-xs sm:text-sm text-slate-100">{scoreItem.category}</h4>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-black text-amber-300">{scoreItem.score}/100 đ</span>
-                    </div>
                   </div>
 
-                  {/* Progress bar */}
-                  <div className="w-full bg-slate-900 rounded-full h-2 overflow-hidden border border-slate-800">
-                    <div 
-                      className={`h-full bg-gradient-to-r ${scoreItem.color} rounded-full transition-all duration-1000`} 
-                      style={{ width: `${scoreItem.score}%` }}
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-emerald-400 font-semibold">{scoreItem.level}</span>
+                  <div className="text-[11px]">
                     <span className="text-slate-400 italic">{scoreItem.highlight}</span>
                   </div>
 
@@ -457,15 +434,17 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 uppercase tracking-wider flex items-center gap-1 shadow">
                         <Sparkle className="w-3 h-3 text-slate-950 animate-spin" />
-                        <span>Tọa Độ Định Mệnh Hiện Tại</span>
+                        <span>Chặng hiện tại</span>
                       </span>
                       <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-purple-500/30 text-purple-200 border border-purple-400/40">
                         {synthesis.currentStageAnalysis.ageAtCapture} Tuổi Dương • {synthesis.currentStageAnalysis.lunarAge} Tuổi Mụ
                       </span>
-                      <span className="text-xs text-slate-300 flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-amber-400" />
-                        <span>Lưu ảnh: {synthesis.currentStageAnalysis.captureDateStr}</span>
-                      </span>
+                      {(synthesis.physiognomy.hasFace || synthesis.physiognomy.hasPalm) && (
+                        <span className="text-xs text-slate-300 flex items-center gap-1">
+                          <Clock className="w-3 h-3 text-amber-400" />
+                          <span>Lưu ảnh: {synthesis.currentStageAnalysis.captureDateStr}</span>
+                        </span>
+                      )}
                     </div>
                     <h3 className="font-mystic text-lg sm:text-xl font-black text-amber-200 mt-1">
                       Đang Ngự Tại: {synthesis.currentStageAnalysis.stageTitle}
@@ -473,13 +452,6 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
                   </div>
                 </div>
 
-                <div className="shrink-0 bg-slate-950/80 border border-amber-400/40 rounded-2xl p-3 px-4 text-center">
-                  <span className="text-[10px] text-slate-400 uppercase font-bold block">Tiến Trình Dòng Đời</span>
-                  <span className="font-mystic text-xl font-black text-amber-300">
-                    ~{synthesis.currentStageAnalysis.progressPercent}%
-                  </span>
-                  <span className="text-[10px] text-slate-400 block">hành trình nhân sinh</span>
-                </div>
               </div>
 
               {/* TIMELINE THANH TIẾN TRÌNH DÒNG ĐỜI (0 - 80+ TUỔI) */}
@@ -535,7 +507,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
                 <div className="p-3.5 rounded-2xl bg-slate-950/80 border border-amber-400/40 space-y-2">
                   <div className="flex items-center gap-2 pb-1.5 border-b border-slate-800">
                     <Camera className="w-4 h-4 text-amber-400" />
-                    <span className="text-xs font-bold text-amber-200">Khí Sắc & Tướng Mạo Thời Điểm Chụp</span>
+                    <span className="text-xs font-bold text-amber-200">Tướng Mặt & Chỉ Tay</span>
                   </div>
                   
                   {/* Thumbnails */}
@@ -757,7 +729,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
               <div className="p-10 rounded-2xl bg-purple-950/30 border border-purple-500/30 flex flex-col items-center justify-center gap-3 text-center">
                 <Loader2 className="w-9 h-9 text-amber-400 animate-spin" />
                 <p className="text-sm text-amber-200 font-mystic font-semibold tracking-wide">
-                  Chưởng Môn Thiên Cơ Các đang thấu thị toàn bộ hồ sơ (Tử Vi, Tướng Mạo, Thần Số, Bát Trạch và Tọa Độ Thời Điểm Chụp Ảnh) để chấp bút bài Đại Tổng Luận...
+                  Thầy đang đọc lại hồ sơ của bạn (Tử Vi, tướng mạo, Thần số, Bát Trạch) để viết bài Đại Tổng Luận...
                 </p>
               </div>
             ) : (
@@ -828,6 +800,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
             </div>
           </div>
         )}
+        <NguonThamKhao mon="synthesis" className="mt-4" />
       </div>
     </div>
   );

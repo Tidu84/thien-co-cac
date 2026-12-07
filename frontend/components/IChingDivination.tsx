@@ -177,7 +177,7 @@ export const IChingDivination: React.FC<IChingProps> = ({ initialQuestion = '', 
             </h2>
           </div>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Gieo 3 đồng tiền cổ 6 lần để tạo dựng 6 hào (từ Hào 1 Sơ Cửu/Sơ Lục đến Hào 6 Thượng Cửu/Thượng Lục)
+            Gieo 3 đồng tiền 6 lần, mỗi lần được một vạch (hào) của quẻ, xếp từ dưới lên trên
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -399,7 +399,7 @@ export const IChingDivination: React.FC<IChingProps> = ({ initialQuestion = '', 
           <div>
             <h4 className="text-xs font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5 mb-2">
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>Luận Giải Chi Tiết Của AI Đạo Sĩ:</span>
+              <span>Lời thầy bàn quẻ:</span>
             </h4>
             <div className="text-sm text-slate-200 leading-relaxed whitespace-pre-line bg-slate-900/80 p-4 sm:p-5 rounded-xl border border-slate-800">
               {result.aiExplanation}

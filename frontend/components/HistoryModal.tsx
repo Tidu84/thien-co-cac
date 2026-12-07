@@ -97,7 +97,7 @@ export const HistoryModal: React.FC<HistoryProps> = ({
             </h3>
             <div className="text-xs sm:text-sm text-slate-300 space-y-1.5 leading-relaxed">
               <p>
-                💾 <strong className="text-amber-200">Lưu trữ cục bộ an toàn:</strong> Toàn bộ hồ sơ đương số và lịch sử các quẻ bói được lưu tự động trong bộ nhớ trình duyệt/thiết bị (<code className="bg-slate-950 px-1 py-0.5 rounded text-purple-300">localStorage</code>) trên chính máy bạn đang dùng, đảm bảo bảo mật riêng tư tuyệt đối và phân loại chính xác theo từng tên người xem!
+                💾 <strong className="text-amber-200">Lưu trên máy bạn:</strong> Hồ sơ và các lần xem được lưu tự động trên máy bạn đang dùng, xếp theo tên từng người. Khi bạn đăng nhập tài khoản, bản sao được lưu thêm lên máy chủ của Thiên Cơ Các để dùng được trên máy khác. Bạn có thể tải tệp sao lưu về hoặc xóa bất cứ lúc nào.
               </p>
             </div>
 

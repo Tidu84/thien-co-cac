@@ -3,6 +3,7 @@ import { NavTab, DivinationRecord } from './types';
 import { Navbar } from './components/Navbar';
 import { AnimeGuide } from './components/AnimeGuide';
 import { IChingDivination } from './components/IChingDivination';
+import { NguonThamKhao } from './components/NguonThamKhao';
 import { RecentDossiersBanner } from './components/RecentDossiersBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { getUserDossiers, syncDossierRecordCounts, syncDossiersWithCloudNow } from './services/dossierService';
@@ -173,6 +174,7 @@ export default function App() {
               initialQuestion={activeQuestion}
               onSaveResult={handleSaveRecord}
             />
+            <NguonThamKhao mon="iching" />
           </div>
         )}
 
@@ -184,22 +186,32 @@ export default function App() {
                 onSaveResult={handleSaveRecord}
                 onNavigateTab={handleNavigateTab}
               />
+              <NguonThamKhao mon="tuvi" className="mt-5" />
             </ErrorBoundary>
           )}
 
           {/* Tab 3: La Bàn Bát Trạch Số Hóa */}
           {currentTab === 'compass' && (
-            <FengShuiCompass onSaveResult={handleSaveRecord} />
+            <div className="space-y-5">
+              <FengShuiCompass onSaveResult={handleSaveRecord} />
+              <NguonThamKhao mon="compass" />
+            </div>
           )}
 
           {/* Tab 4: Thần Số Học Pythagoras */}
           {currentTab === 'numerology' && (
-            <NumerologyView onSaveResult={handleSaveRecord} />
+            <div className="space-y-5">
+              <NumerologyView onSaveResult={handleSaveRecord} />
+              <NguonThamKhao mon="numerology" />
+            </div>
           )}
 
           {/* Tab 5: Hợp Duyên Tình Cảm Bát Tự */}
           {currentTab === 'love_match' && (
-            <LoveMatch onSaveResult={handleSaveRecord} />
+            <div className="space-y-5">
+              <LoveMatch onSaveResult={handleSaveRecord} />
+              <NguonThamKhao mon="love_match" />
+            </div>
           )}
 
           {/* Tab 6: Face & Palm Reading */}

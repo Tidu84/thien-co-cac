@@ -65,7 +65,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     try {
       const merged = await syncDossiersWithCloudNow();
       setDossiers(merged);
-      setSyncToast('🔥 Đã đồng bộ thành công với Google Firebase!');
+      setSyncToast('✅ Đã đồng bộ hồ sơ');
       setTimeout(() => setSyncToast(''), 3500);
     } catch (e) {
       setSyncToast('❌ Lỗi đồng bộ, vui lòng thử lại');

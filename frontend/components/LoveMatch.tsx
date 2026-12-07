@@ -34,6 +34,20 @@ interface LoveMatchProps {
   }) => void;
 }
 
+
+// Tóm tắt hợp/khắc bằng lời, không chấm điểm (thang điểm /100 không có trong sách cổ)
+const STATUS_LABEL: Record<string, string> = { tot: 'Tốt', binh: 'Bình', xau: 'Kỵ' };
+function tomTatHopKhac(factors: Record<string, { status: string }>) {
+  const list = Object.values(factors);
+  const tot = list.filter(f => f.status === 'tot').length;
+  const xau = list.filter(f => f.status === 'xau').length;
+  const binh = list.length - tot - xau;
+  const loi = tot >= 3 && xau === 0 ? 'Phần lớn các mặt đều hợp'
+    : xau >= 2 ? 'Có nhiều mặt khắc, cần nhường nhịn và thấu hiểu'
+    : 'Hợp và khắc đan xen, do hai người cùng vun đắp';
+  return { tot, binh, xau, loi };
+}
+
 export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
   const { speak, stopSpeaking: stopAppSpeaking } = useAppVoice();
   const specificFormRef = useRef<HTMLDivElement | null>(null);
@@ -287,7 +301,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
     onSaveResult({
       title: `Hợp Duyên: ${summary.person1.name} (${summary.person1.canChiYear}) ♥ ${summary.person2.name} (${summary.person2.canChiYear})`,
       personName: `${summary.person1.name} & ${summary.person2.name}`,
-      summary: `Điểm tương hợp: ${summary.totalScore}/100 • ${summary.verdict} • Bản mệnh: ${summary.factors.nguHanh.title}`,
+      summary: `${(() => { const t = tomTatHopKhac(summary.factors as any); return `${t.tot} mặt tốt, ${t.binh} bình, ${t.xau} kỵ • ${t.loi}`; })()} • Bản mệnh: ${summary.factors.nguHanh.title}`,
       fullContent: analysis,
       type: 'love_match'
     });
@@ -311,7 +325,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
                 </h2>
               </div>
               <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
-                Khám phá mẫu người bạn đời tương sinh đắc lộc và chấm điểm nhân duyên tiền định.
+                Xem mẫu người hợp tuổi và đối chiếu can chi, ngũ hành, cung phi của hai người.
               </p>
             </div>
           </div>
@@ -486,7 +500,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
               <div className="flex items-center gap-2">
                 <Award className="w-4 h-4 text-amber-400" />
                 <h4 className="font-mystic font-bold text-sm text-amber-300">
-                  Top Tuổi Vàng Kết Đôi Đại Cát Cho {person1.name} (Chấm điểm sơ bộ Bát Tự):
+                  Những năm sinh hợp với {person1.name} (xét sơ bộ can chi, ngũ hành, cung phi):
                 </h4>
               </div>
               <span className="text-[11px] text-slate-400 hidden sm:inline">
@@ -504,9 +518,6 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 font-extrabold border border-amber-400/40">
                       Top #{idx + 1}
-                    </span>
-                    <span className="text-xs font-black text-rose-300">
-                      {candidate.score}/100 đ
                     </span>
                   </div>
 
@@ -575,7 +586,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
                 Cần bổ sung Ngày sinh cho người thứ nhất "{person1.name}"
               </h4>
               <p className="text-xs text-slate-300 mt-0.5">
-                Chấm điểm tình duyên Bát Tự cần ngày/tháng/năm sinh chính xác để đối chiếu Can Chi và Ngũ Hành Nạp Âm. Xin vui lòng điền ngày sinh ở khung bên trái bên dưới!
+                Xem hợp duyên cần ngày/tháng/năm sinh chính xác để đối chiếu Can Chi và Ngũ Hành Nạp Âm. Xin vui lòng điền ngày sinh ở khung bên trái bên dưới!
               </p>
             </div>
           </div>
@@ -784,7 +795,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
               ) : (
                 <>
                   <Heart className="w-5 h-5 fill-white" />
-                  <span>Chấm Điểm Tương Hợp Tình Duyên Ngay</span>
+                  <span>Xem Hợp Duyên Hai Người</span>
                 </>
               )}
             </button>
@@ -817,13 +828,16 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
               <div className="flex flex-col items-center justify-center flex-shrink-0">
                 <div className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-full border-4 border-rose-400 bg-gradient-to-br from-rose-950 via-slate-950 to-pink-950 flex flex-col items-center justify-center shadow-xl shadow-rose-500/20">
                   <Heart className="w-5 h-5 text-rose-400 fill-rose-500/50 mb-0.5 animate-pulse" />
-                  <span className="text-2xl sm:text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-rose-300 via-pink-200 to-amber-300 font-mystic">
-                    {matchSummary.totalScore}
-                  </span>
-                  <span className="text-[10px] text-slate-400 font-medium">/ 100 Điểm</span>
+                  {(() => { const t = tomTatHopKhac(matchSummary.factors as any); return (
+                    <span className="text-[11px] text-slate-200 font-bold text-center leading-snug">
+                      <span className="text-emerald-300">{t.tot} tốt</span><br />
+                      <span className="text-amber-300">{t.binh} bình</span><br />
+                      <span className="text-rose-300">{t.xau} kỵ</span>
+                    </span>
+                  ); })()}
                 </div>
                 <span className="mt-2 text-xs font-bold text-rose-300 text-center max-w-[180px]">
-                  {matchSummary.verdict}
+                  {tomTatHopKhac(matchSummary.factors as any).loi}
                 </span>
               </div>
 
@@ -859,7 +873,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
                         ? 'bg-amber-950 text-amber-300 border border-amber-800'
                         : 'bg-rose-950 text-rose-300 border border-rose-800'
                     }`}>
-                      {factor.score}/{factor.maxScore} đ
+                      {STATUS_LABEL[factor.status] || factor.status}
                     </span>
                   </div>
                   <h5 className="text-xs font-bold text-rose-200 mb-1">{factor.title}</h5>
@@ -876,7 +890,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-5 h-5 text-rose-400" />
                   <h3 className="font-mystic text-lg sm:text-xl font-bold text-rose-300">
-                    Bình Giải Chi Tiết Của Đại Sư Tình Duyên & Hóa Giải Phong Thủy
+                    Lời thầy bàn về hợp duyên
                   </h3>
                 </div>
                 <div className="px-3.5 py-1.5 rounded-xl bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 text-xs font-semibold flex items-center gap-1.5 shadow">

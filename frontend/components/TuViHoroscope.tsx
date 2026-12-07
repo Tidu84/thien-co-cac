@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { TimHieuThem } from './NguonThamKhao';
 import { useAppVoice } from '../contexts/VoiceContext';
 import { TuViProfile, TuViPalace, NavTab } from '../types';
 import { calculateTuViChart } from '../services/tuviEngine';
@@ -244,7 +245,6 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
           const personName = prof?.fullName || matched.fullName || 'Đương số';
           const canChi = prof?.canChiYear || '';
           const napAm = prof?.menhNguHanh || '';
-          const score = bundle.lifeDossier?.destinyScores?.[0]?.score || 88;
 
           setParsedSections((prev) => prev || {
             thayPhan: verdict,
@@ -252,7 +252,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
             congDanh: congDanhText,
             tinhDuyen: tinhDuyenText,
             vanHan: vanHanText,
-            nhanXet: `Đương số ${personName} (${canChi} - ${napAm}): Vận số cát tường ${score}/100. Đức năng thắng số, tâm tịnh vạn sự thông.`
+            nhanXet: `Đương số ${personName} (${canChi} - ${napAm}): Đức năng thắng số, tâm tịnh vạn sự thông.`
           });
         } catch (err) {
           console.warn("Auto build tuvi profile error:", err);
@@ -354,7 +354,8 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
       });
     } catch (error) {
       setLoading(false);
-      window.alert(error instanceof Error ? error.message : 'Không thể lập lá số từ thông tin đã nhập.');
+      const msg = error instanceof Error && /^(Giờ sinh|Ngày âm lịch)/.test(error.message) ? error.message : 'Chưa lập được lá số từ thông tin này. Bạn kiểm tra lại ngày giờ sinh nhé.';
+      window.alert(msg);
       return;
     }
     const { cungMenh, cungThan, cuc: calculatedCuc } = chart;
@@ -1063,7 +1064,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                   { id: 'all', label: 'Toàn Bộ Bản Mệnh' },
                   { id: 'tamKy', label: 'Tam Kỳ (Tiền - Trung - Hậu Vận)' },
                   { id: 'fivePillars', label: 'Ngũ Trụ Cuộc Đời' },
-                  { id: 'scores', label: 'Thước Đo Cát Hung & Cải Vận' }
+                  { id: 'scores', label: 'Vận Từng Mặt & Cải Vận' }
                 ].map((tb) => (
                   <button
                     key={tb.id}
@@ -1218,10 +1219,10 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                       <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                         <h5 className="font-mystic font-bold text-sm sm:text-base text-amber-300 flex items-center gap-2">
                           <Award className="w-4 h-4 text-amber-400" />
-                          <span>Thước Đo Chỉ Số Vận Số Cả Đời</span>
+                          <span>Vận Từng Mặt Trong Đời</span>
                         </h5>
                         <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-400/30">
-                          Thang 100 Điểm
+                          Theo sao ở từng cung
                         </span>
                       </div>
 
@@ -1234,15 +1235,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                                 <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-purple-300 font-bold">
                                   {sc.level}
                                 </span>
-                                <span className="font-bold text-amber-300">{sc.score}/100</span>
                               </div>
-                            </div>
-                            {/* Progress bar */}
-                            <div className="w-full h-2 rounded-full bg-slate-950 border border-slate-800 overflow-hidden">
-                              <div
-                                className={`h-full rounded-full ${sc.color} transition-all duration-700`}
-                                style={{ width: `${sc.score}%` }}
-                              />
                             </div>
                             <span className="text-[10px] text-slate-400 block pt-0.5">
                               {sc.comment}
@@ -1293,42 +1286,44 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
           )}
 
           {/* 12 Cung Tử Vi Matrix */}
-          <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-mystic text-lg font-bold text-amber-300 flex items-center gap-2">
-                <Award className="w-5 h-5 text-amber-400" />
-                <span>Bát Quái Thập Nhị Cung (Khởi từ Cung {profileSummary.cungMenh}):</span>
-              </h3>
-              <span className="text-xs px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-400/30">
-                12 Cung Số Mệnh
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-              {palaces.map((palace, i) => (
-                <div
-                  key={i}
-                  className="bg-slate-950/90 border border-slate-800 hover:border-amber-400/50 p-3.5 rounded-xl transition duration-300 group shadow"
-                >
-                  <div className="flex items-center justify-between border-b border-slate-800 pb-1.5 mb-2">
-                    <span className="font-mystic font-bold text-sm text-amber-300 group-hover:text-amber-200">
-                      Cung {palace.name}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-1 mb-2">
-                    {palace.stars.map((st, idx) => (
-                      <span key={idx} className="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-amber-400/90 border border-amber-500/20">
-                        {st}
+          <TimHieuThem title="Tìm hiểu thêm: các sao ở 12 cung">
+            <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-mystic text-lg font-bold text-amber-300 flex items-center gap-2">
+                  <Award className="w-5 h-5 text-amber-400" />
+                  <span>Bát Quái Thập Nhị Cung (Khởi từ Cung {profileSummary.cungMenh}):</span>
+                </h3>
+                <span className="text-xs px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-400/30">
+                  12 Cung Số Mệnh
+                </span>
+              </div>
+  
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                {palaces.map((palace, i) => (
+                  <div
+                    key={i}
+                    className="bg-slate-950/90 border border-slate-800 hover:border-amber-400/50 p-3.5 rounded-xl transition duration-300 group shadow"
+                  >
+                    <div className="flex items-center justify-between border-b border-slate-800 pb-1.5 mb-2">
+                      <span className="font-mystic font-bold text-sm text-amber-300 group-hover:text-amber-200">
+                        Cung {palace.name}
                       </span>
-                    ))}
+                    </div>
+                    <div className="flex flex-wrap gap-1 mb-2">
+                      {palace.stars.map((st, idx) => (
+                        <span key={idx} className="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-amber-400/90 border border-amber-500/20">
+                          {st}
+                        </span>
+                      ))}
+                    </div>
+                    <p className="text-[11px] text-slate-400 line-clamp-2">
+                      {palace.description}
+                    </p>
                   </div>
-                  <p className="text-[11px] text-slate-400 line-clamp-2">
-                    {palace.description}
-                  </p>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          </TimHieuThem>
 
           {/* KHU VỰC BƯỚC TIẾP THEO: XEM TIẾP SÂU HƠN HOẶC XEM CÁI KHÁC */}
           <div className="bg-slate-950/95 border-2 border-amber-400/60 rounded-3xl p-5 sm:p-7 shadow-2xl space-y-6 backdrop-blur-xl relative overflow-hidden">
@@ -1862,7 +1857,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                           Xem Chỉ Tay (Ba Đường Sinh Đạo)
                         </h4>
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">
-                          Camera AI
+                          Chụp ảnh
                         </span>
                       </div>
                       <p className="text-xs text-slate-400 mt-1 line-clamp-2">

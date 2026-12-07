@@ -41,13 +41,8 @@ export class ErrorBoundary extends Component<Props, State> {
             </h3>
           </div>
           <p className="text-sm text-slate-300 mb-4">
-            Hệ thống gặp sự cố nhỏ khi hiển thị phân mục này. Vui lòng bấm nút bên dưới để khôi phục hoặc tải lại trang.
+            Phần này chưa hiện được. Bạn bấm nút bên dưới để tải lại nhé.
           </p>
-          {this.state.error && (
-            <div className="text-xs font-mono p-3 bg-slate-950 rounded-xl text-red-300/80 mb-4 overflow-x-auto border border-red-500/20">
-              {this.state.error.message}
-            </div>
-          )}
           <button
             onClick={this.handleReset}
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow transition active:scale-95"

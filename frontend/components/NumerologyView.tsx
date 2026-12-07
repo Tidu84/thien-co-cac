@@ -1,5 +1,6 @@
 import { BirthDateSelector } from './BirthDateSelector';
 import React, { useState, useEffect } from 'react';
+import { TimHieuThem } from './NguonThamKhao';
 import { NumerologyReport } from '../types';
 import { generateNumerologyReport } from '../services/numerologyService';
 import { analyzeNumerologyWithGemini } from '../services/geminiService';
@@ -297,7 +298,7 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
               ) : (
                 <>
                   <Sparkles className="w-4 h-4" />
-                  <span>{report ? 'Bình Giải Chi Tiết AI' : 'Tra Cứu Bản Đồ Số'}</span>
+                  <span>{report ? 'Nhờ thầy bình giải' : 'Tra Cứu Bản Đồ Số'}</span>
                 </>
               )}
             </button>
@@ -406,48 +407,50 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
           </div>
 
           {/* 4 ĐỈNH CAO KIM TỰ THÁP CUỘC ĐỜI */}
-          <div className="bg-slate-900/80 border border-amber-500/30 rounded-3xl p-5 sm:p-6 shadow-xl">
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
-              <div className="flex items-center gap-2">
-                <Layers className="w-5 h-5 text-amber-400" />
-                <h3 className="font-mystic font-bold text-base sm:text-lg text-amber-300">
-                  4 Đỉnh Cao Kim Tự Tháp Cuộc Đời (Pyramid Peaks)
-                </h3>
-              </div>
-              <span className="text-xs text-slate-400">Chu kỳ 9 năm chuyển biến</span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {report.pyramidPeaks.map((peak) => (
-                <div
-                  key={peak.peakNumber}
-                  className="bg-slate-950/90 border border-slate-800 hover:border-amber-400/50 p-4 rounded-2xl transition duration-300 shadow group flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
-                      <span className="text-xs font-bold text-amber-300">
-                        Đỉnh Cao {peak.peakNumber}
-                      </span>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-800 font-bold">
-                        {peak.age} Tuổi ({peak.year})
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2 my-2">
-                      <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center font-mystic font-bold text-lg text-amber-300">
-                        {peak.number}
-                      </div>
-                      <span className="text-xs font-bold text-slate-200">Năng Lượng Số {peak.number}</span>
-                    </div>
-
-                    <p className="text-xs text-slate-400 leading-relaxed mt-1">
-                      {peak.meaning}
-                    </p>
-                  </div>
+          <TimHieuThem title="Tìm hiểu thêm: 4 đỉnh cao cuộc đời (Pyramid Peaks)">
+            <div className="bg-slate-900/80 border border-amber-500/30 rounded-3xl p-5 sm:p-6 shadow-xl">
+              <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
+                <div className="flex items-center gap-2">
+                  <Layers className="w-5 h-5 text-amber-400" />
+                  <h3 className="font-mystic font-bold text-base sm:text-lg text-amber-300">
+                    4 Đỉnh Cao Kim Tự Tháp Cuộc Đời (Pyramid Peaks)
+                  </h3>
                 </div>
-              ))}
+                <span className="text-xs text-slate-400">Chu kỳ 9 năm chuyển biến</span>
+              </div>
+  
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {report.pyramidPeaks.map((peak) => (
+                  <div
+                    key={peak.peakNumber}
+                    className="bg-slate-950/90 border border-slate-800 hover:border-amber-400/50 p-4 rounded-2xl transition duration-300 shadow group flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
+                        <span className="text-xs font-bold text-amber-300">
+                          Đỉnh Cao {peak.peakNumber}
+                        </span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-800 font-bold">
+                          {peak.age} Tuổi ({peak.year})
+                        </span>
+                      </div>
+  
+                      <div className="flex items-center gap-2 my-2">
+                        <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center font-mystic font-bold text-lg text-amber-300">
+                          {peak.number}
+                        </div>
+                        <span className="text-xs font-bold text-slate-200">Năng Lượng Số {peak.number}</span>
+                      </div>
+  
+                      <p className="text-xs text-slate-400 leading-relaxed mt-1">
+                        {peak.meaning}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          </TimHieuThem>
 
           {/* BÌNH GIẢI CHI TIẾT TỪ AI CHUYÊN GIA SỐ HỌC (GEMINI 2.5 FLASH) */}
           {aiReading && (

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { TAROT_DECK } from '../constants';
 import { TarotCard } from '../types';
+import { NguonThamKhao } from './NguonThamKhao';
 import { explainTarotWithGemini, scryCrystalBallWithGemini } from '../services/geminiService';
 import { getActiveDossierName } from '../services/dossierService';
 import { Sparkles, Loader2, CheckCircle2 } from 'lucide-react';
@@ -160,7 +161,7 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
             }`}
           >
             <span>🔮</span>
-            <span>Quả Cầu Thủy Tinh Ma Thuật</span>
+            <span>Quả Cầu Thủy Tinh (giải trí)</span>
           </button>
         </div>
       </div>
@@ -257,7 +258,7 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
               <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
                 <h3 className="font-serif-title text-lg font-bold text-purple-300 flex items-center gap-2">
                   <Sparkles className="w-5 h-5 text-amber-400" />
-                  <span>Lời Luận Giải Của Nhà Tiên Tri Tarot:</span>
+                  <span>Lời thầy bàn trải bài:</span>
                 </h3>
                 <div className="px-3.5 py-1.5 rounded-xl bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 text-xs font-semibold flex items-center gap-1.5 shadow">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
@@ -270,6 +271,7 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
               </div>
             </div>
           )}
+          <NguonThamKhao mon="tarot" className="mt-5" />
         </div>
       )}
 
@@ -278,7 +280,7 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
         <div className="bg-slate-900/80 border border-cyan-500/30 rounded-2xl p-5 sm:p-7 shadow-2xl flex flex-col items-center text-center">
           <div className="max-w-xl mx-auto mb-6">
             <h2 className="font-mystic text-xl sm:text-2xl font-bold text-cyan-300">
-              Quả Cầu Thủy Tinh Soi Thấu Vận Mệnh
+              Quả Cầu Thủy Tinh (trò giải trí)
             </h2>
             <p className="text-xs sm:text-sm text-slate-400 mt-1">
               Nhập câu hỏi, đặt hai bàn tay tưởng tượng chạm vào quả cầu ma thuật và chờ đợi sương mù tan biến để đón nhận lời sấm truyền.
@@ -352,7 +354,7 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
               <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
                 <span className="font-serif-title text-cyan-300 font-bold text-base flex items-center gap-1.5">
                   <span>✨</span>
-                  <span>Lời Sấm Truyền Của Nhà Tiên Tri Pha Lê:</span>
+                  <span>Lời quả cầu (trò giải trí):</span>
                 </span>
                 <div className="px-3 py-1 rounded-lg bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 text-xs font-semibold flex items-center gap-1.5 shadow">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
@@ -364,6 +366,7 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
               </p>
             </div>
           )}
+          <NguonThamKhao mon="crystal" className="mt-6 max-w-2xl w-full text-left" />
         </div>
       )}
     </div>

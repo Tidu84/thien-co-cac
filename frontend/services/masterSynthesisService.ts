@@ -532,7 +532,6 @@ CHƯƠNG V: TỌA ĐỘ VẬN MỆNH TẠI THỜI KHẮC CHỤP ẢNH
 • Thời khắc lưu dấu ảnh chụp: ${formattedCaptureDate}
 • Độ tuổi đương số tại thời điểm chụp: ${ageAtCapture} tuổi (${lunarAge} tuổi mụ).
 • Phân vị hiện tại: Đang ngự tại chặng đường [${stageTitle.toUpperCase()}].
-• Tiến trình dòng đời đã qua: ~${progressPercent}% hành trình cuộc đời.
 • Chuyển giao Tử Vi: ${tuViThanTransition}
 • Nhận định Tướng Mạo & Khí Sắc tại thời khắc chụp ảnh:
   ${facePalmRealtimeReflection}
@@ -549,7 +548,6 @@ CHƯƠNG VI: TỨ TRỤ CẢI VẬN PHÁP (KIM CHỈ NAM HÀNH ĐỘNG)
 3. LUYỆN TRÍ: Phát huy tối đa con số chủ đạo ${lifePathNum}, chọn cộng sự và đối tác làm ăn hợp mệnh, ký kết minh bạch.
 4. TỤ KHÍ: Sống và làm việc thuận theo phương vị Bát Trạch cát tường, giữ không gian nhà ở thông thoáng, đủ ánh sáng.
 
-ĐIỂM ĐỊNH MỆNH TỔNG HÒA: ${overallDestinyScore} / 100 ĐIỂM (${overallVerdict})
 Lời kết: "Tâm còn chưa thiện, phong thủy vô ích; Bất hiếu cha mẹ, thờ cúng vô ích." Lấy đạo đức làm gốc, vạn sự ắt hanh thông!`;
 
   // 10. Tứ Trụ Cải Mệnh Pháp
