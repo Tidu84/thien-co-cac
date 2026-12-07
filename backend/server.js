@@ -10,6 +10,7 @@ import { GoogleAuth } from 'google-auth-library';
 import fetch from 'node-fetch';
 import rateLimit from 'express-rate-limit';
 import { WebSocketServer, WebSocket } from 'ws';
+import { buildTuongPhapPrompt } from './tuongPhap.js';
 
 const app = express();
 app.use(express.json({limit: process?.env?.API_PAYLOAD_MAX_SIZE || "7mb"}));
@@ -46,6 +47,7 @@ const proxyLimiter = rateLimit({
 });
 // Apply the rate limiter to the /api-proxy route before the main proxy logic
 app.use('/api-proxy', proxyLimiter);
+app.use('/api/xem-tuong', proxyLimiter);
 
 const API_CLIENT_MAP = [
  {
@@ -494,6 +496,66 @@ app.post('/api-proxy', async (req, res) => {
     console.error(`[Node Proxy] Error proxying request for ${apiClient.name}`);
     console.error(error)
     res.status(500).json({ error: error });
+  }
+});
+
+// --- Xem tướng mặt / chỉ tay / toàn thân ---
+// Lời dặn gửi máy luận nằm ở tuongPhap.js (tầng hậu trường), không gửi xuống trình duyệt.
+const TUONG_PHAP_MODEL = process?.env?.TUONG_PHAP_MODEL || 'gemini-2.5-flash';
+const TUONG_PHAP_TYPES = new Set(['face', 'palm', 'body']);
+const IMAGE_DATA_URL = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/;
+
+app.post('/api/xem-tuong', async (req, res) => {
+  if (req.headers['x-app-proxy'] !== PROXY_HEADER) {
+    return res.status(403).json({ error: 'forbidden' });
+  }
+  const { type, image, name, gender, handSide, sampleId } = req.body || {};
+  if (!TUONG_PHAP_TYPES.has(type)) {
+    return res.status(400).json({ error: 'bad_type' });
+  }
+  const match = typeof image === 'string' ? image.match(IMAGE_DATA_URL) : null;
+  if (!match) {
+    return res.status(400).json({ error: 'bad_image' });
+  }
+
+  const prompt = buildTuongPhapPrompt(type, {
+    name: typeof name === 'string' ? name : '',
+    gender: gender === 'nu' ? 'nu' : 'nam',
+    handSide: handSide === 'right' ? 'right' : 'left',
+    sampleId: typeof sampleId === 'string' ? sampleId : undefined,
+  });
+
+  try {
+    const accessToken = await getAccessToken(res);
+    if (!accessToken) return;
+    const apiUrl = `https://aiplatform.clients6.google.com/v1/projects/${GOOGLE_CLOUD_PROJECT}/locations/${GOOGLE_CLOUD_LOCATION}/publishers/google/models/${TUONG_PHAP_MODEL}:generateContent`;
+    const apiResponse = await fetch(apiUrl, {
+      method: 'POST',
+      headers: getRequestHeaders(accessToken),
+      body: JSON.stringify({
+        contents: [{
+          role: 'user',
+          parts: [
+            { inlineData: { mimeType: `image/${match[1]}`, data: match[2] } },
+            { text: prompt },
+          ],
+        }],
+      }),
+    });
+    const data = await apiResponse.json();
+    if (!apiResponse.ok) {
+      console.error('[Xem tuong] Upstream error', apiResponse.status, JSON.stringify(data).slice(0, 500));
+      return res.status(502).json({ error: 'upstream' });
+    }
+    const text = (data?.candidates?.[0]?.content?.parts || [])
+      .map((p) => p.text || '')
+      .join('')
+      .trim();
+    if (!text) return res.status(502).json({ error: 'empty' });
+    return res.json({ text });
+  } catch (error) {
+    console.error('[Xem tuong] Error', error);
+    return res.status(500).json({ error: 'internal' });
   }
 });
 

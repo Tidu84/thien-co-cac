@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useAppVoice } from '../contexts/VoiceContext';
-import { analyzeFaceOrPalmWithGemini } from '../services/geminiService';
+import { xemTuong } from '../services/tuongPhapService';
 import { 
   upsertUserDossier, 
   getActiveDossierName,
@@ -11,6 +11,9 @@ import {
   FACE_PATTERNS, 
   BODY_PATTERNS,
   PALMISTRY_HISTORICAL_DOC,
+  FACE_READING_DOC,
+  palmImageFor,
+  isPalmSampleImage,
   PalmPattern, 
   FacePattern,
   BodyPattern 
@@ -33,8 +36,13 @@ import {
   FileText, 
   X,
   Scan,
+  SwitchCamera,
+  Sun,
+  Focus,
+  Glasses,
+  ExternalLink,
+  AlertTriangle,
   CheckCircle2,
-  HeartPulse,
   Award
 } from 'lucide-react';
 
@@ -42,7 +50,6 @@ interface ParsedAnalysis {
   phanLoai: string;
   dacDiem: string;
   luanBan: string;
-  sucKhoe?: string;
   loiKhuyen: string;
 }
 
@@ -53,13 +60,13 @@ const parseAnalysisSections = (text: string, defaultName: string): ParsedAnalysi
     return match ? match[1].trim() : null;
   };
 
-  const phanLoai = extract('PHAN_LOAI') || defaultName;
+  // Bỏ con số "độ tương hợp" ở các kết quả cũ đã lưu (con số này không đo được gì thật)
+  const phanLoai = (extract('PHAN_LOAI') || defaultName).replace(/\(?\s*Độ tương hợp[^)\]]*\)?/gi, '').trim();
   const dacDiem = extract('DAC_DIEM') || 'Các đường nét và thần thái biểu hiện rõ khí chất cát tường.';
   const luanBan = extract('LUAN_BAN') || text.replace(/\[\/?(PHAN_LOAI|DAC_DIEM|LUAN_BAN|SUC_KHOE|LOI_KHUYEN)\]/gi, '').trim();
-  const sucKhoe = extract('SUC_KHOE');
   const loiKhuyen = extract('LOI_KHUYEN') || 'Giữ tâm thiện lành, hành sự cẩn trọng thì phước lộc tràn trề.';
 
-  return { phanLoai, dacDiem, luanBan, sucKhoe: sucKhoe || undefined, loiKhuyen };
+  return { phanLoai, dacDiem, luanBan, loiKhuyen };
 };
 
 // Tìm mẫu ví dụ chuẩn tương đồng nhất từ kết quả phân loại của AI
@@ -74,6 +81,90 @@ const findMatchedSample = (text: string, mode: 'face' | 'palm' | 'body') => {
     return PALM_PATTERNS.find(p => tNorm.includes(norm(p.name)) || tNorm.includes(norm(p.id))) || null;
   }
   return BODY_PATTERNS.find(p => tNorm.includes(norm(p.name)) || tNorm.includes(norm(p.id))) || null;
+};
+
+// ===== Hướng dẫn chụp ảnh (Chụp đúng / Chụp sai) =====
+const PHOTO_TIPS: Record<'face' | 'palm', { ok: { icon: React.ElementType; text: string }; bad: { icon: React.ElementType; text: string }[]; steps: string[] }> = {
+  palm: {
+    ok: { icon: CheckCircle2, text: 'Xòe tay, đủ sáng, thấy rõ các đường chỉ' },
+    bad: [
+      { icon: Sun, text: 'Tối hoặc ngược sáng' },
+      { icon: Focus, text: 'Mờ, rung tay' },
+      { icon: Hand, text: 'Khép ngón, tay nghiêng' },
+    ],
+    steps: [
+      'Đứng gần cửa sổ hoặc bật đèn sáng.',
+      'Xòe lòng bàn tay, các ngón hơi tách nhau.',
+      'Giữ máy cách tay khoảng 20 đến 30 cm, chạm màn hình cho nét rồi bấm chụp.',
+    ],
+  },
+  face: {
+    ok: { icon: CheckCircle2, text: 'Nhìn thẳng, lộ trán, ánh sáng đều' },
+    bad: [
+      { icon: Sun, text: 'Tối hoặc ngược sáng' },
+      { icon: Glasses, text: 'Đeo kính, tóc che trán' },
+      { icon: Focus, text: 'Nghiêng mặt, mờ' },
+    ],
+    steps: [
+      'Đứng chỗ ánh sáng chiếu đều lên mặt.',
+      'Bỏ kính, vén tóc để lộ trán.',
+      'Nhìn thẳng vào máy, giữ nét mặt tự nhiên.',
+    ],
+  },
+};
+
+const PhotoGuide: React.FC<{ mode: 'face' | 'palm'; compact: boolean }> = ({ mode, compact }) => {
+  const tips = PHOTO_TIPS[mode];
+  if (compact) {
+    return (
+      <ol className="mt-3 w-full space-y-1 text-[11px] sm:text-xs text-amber-100/90 bg-slate-900/80 border border-slate-800 rounded-2xl p-3 list-decimal list-inside">
+        {tips.steps.map((t) => <li key={t}>{t}</li>)}
+      </ol>
+    );
+  }
+  const Ok = tips.ok.icon;
+  return (
+    <div className="mt-4 w-full">
+      <p className="text-xs font-bold text-amber-300 mb-2">Chụp sao cho thầy xem được rõ?</p>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="rounded-2xl border-2 border-emerald-400/70 bg-emerald-950/40 p-2.5 flex flex-col items-center text-center gap-1">
+          <Ok className="w-6 h-6 text-emerald-300" />
+          <span className="text-[10px] font-black text-emerald-300 uppercase">Nên</span>
+          <span className="text-[11px] text-emerald-100 leading-snug">{tips.ok.text}</span>
+        </div>
+        {tips.bad.map(({ icon: Icon, text }) => (
+          <div key={text} className="rounded-2xl border border-rose-500/50 bg-rose-950/30 p-2.5 flex flex-col items-center text-center gap-1">
+            <Icon className="w-6 h-6 text-rose-300" />
+            <span className="text-[10px] font-black text-rose-300 uppercase">Tránh</span>
+            <span className="text-[11px] text-rose-100 leading-snug">{text}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// ===== Ghi chú cuối kết quả: lời nhắc + nguồn =====
+const ReadingFootnote: React.FC<{ mode: 'face' | 'palm' | 'body'; onOpenDoc: () => void }> = ({ mode, onOpenDoc }) => {
+  const doc = mode === 'face' ? FACE_READING_DOC : mode === 'palm' ? PALMISTRY_HISTORICAL_DOC : null;
+  return (
+    <div className="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800 text-[11px] text-slate-400 leading-relaxed space-y-1.5">
+      <p className="italic">{(doc || PALMISTRY_HISTORICAL_DOC).note}</p>
+      {doc && (
+        <p>
+          Nguồn tham khảo:{' '}
+          {doc.sources.slice(0, 3).map((src, i) => (
+            <React.Fragment key={src.url}>
+              {i > 0 && ' · '}
+              <a href={src.url} target="_blank" rel="noopener noreferrer" className="text-sky-300 hover:text-sky-200 underline underline-offset-2">{src.label.split(':')[0]}</a>
+            </React.Fragment>
+          ))}
+          {' · '}
+          <button type="button" onClick={onOpenDoc} className="text-amber-300 hover:text-amber-200 underline underline-offset-2">xem thêm</button>
+        </p>
+      )}
+    </div>
+  );
 };
 
 interface FacePalmProps {
@@ -198,12 +289,15 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
 
   // Preview mặc định nạp mẫu đầu tiên của mode tương ứng
   const [imagePreview, setImagePreview] = useState<string | null>(() => {
-    if (initialMode === 'palm') return PALM_PATTERNS[0].svgImage;
+    if (initialMode === 'palm') return palmImageFor(PALM_PATTERNS[0], handSide);
     if (initialMode === 'body') return BODY_PATTERNS[0].svgImage;
     return FACE_PATTERNS[0].imageUrl;
   });
 
   const [isCameraActive, setIsCameraActive] = useState(false);
+  // Camera trước (tự chụp mặt) hay camera sau (chụp lòng bàn tay rõ nét hơn)
+  const [cameraFacing, setCameraFacing] = useState<'user' | 'environment'>('user');
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [analysisText, setAnalysisText] = useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -253,7 +347,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
         setIsSavedDossierPhoto(false);
         if (initialMode === 'palm') {
           setSelectedPalmPattern(PALM_PATTERNS[0]);
-          setImagePreview(PALM_PATTERNS[0].svgImage);
+          setImagePreview(palmImageFor(PALM_PATTERNS[0], handSide));
         } else if (initialMode === 'body') {
           setSelectedBodyPattern(BODY_PATTERNS[0]);
           setImagePreview(BODY_PATTERNS[0].svgImage);
@@ -288,16 +382,20 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
   }, [isCameraActive]);
 
   // Mở webcam
-  const startCamera = async () => {
+  const startCamera = async (facing?: 'user' | 'environment') => {
+    const wanted = facing || (activeMode === 'palm' ? 'environment' : 'user');
     try {
       stopCamera();
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { 
-          facingMode: 'user', 
-          width: { ideal: 640 }, 
-          height: { ideal: 640 } 
+          facingMode: { ideal: wanted }, 
+          width: { ideal: 1280 }, 
+          height: { ideal: 1280 } 
         }
       });
+      const actual = stream.getVideoTracks()[0]?.getSettings?.().facingMode;
+      setCameraFacing(actual === 'environment' || (!actual && wanted === 'environment') ? 'environment' : 'user');
+      setAnalysisError(null);
       streamRef.current = stream;
       setIsCameraActive(true);
       setImagePreview(null);
@@ -307,7 +405,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
       }, 150);
     } catch (err) {
       console.error("Lỗi mở camera:", err);
-      alert("Không thể truy cập camera. Vui lòng kiểm tra quyền cho phép máy ảnh trên trình duyệt hoặc chọn 1 trong các mẫu cổ điển bên dưới.");
+      alert("Chưa mở được camera. Bạn kiểm tra quyền dùng máy ảnh, hoặc bấm \"Tải ảnh lên\" để chọn ảnh có sẵn.");
     }
   };
 
@@ -331,9 +429,11 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
     canvas.height = videoRef.current.videoHeight || 640;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      // Đảo ngược ngang để ảnh chụp tự nhiên như gương
-      ctx.translate(canvas.width, 0);
-      ctx.scale(-1, 1);
+      // Camera trước: lật ngang cho giống gương. Camera sau: giữ nguyên.
+      if (cameraFacing === 'user') {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+      }
       ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
       const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
       setImagePreview(dataUrl);
@@ -430,9 +530,17 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
   const handleSelectPalmPattern = (pattern: PalmPattern) => {
     stopCamera();
     setSelectedPalmPattern(pattern);
-    setImagePreview(pattern.svgImage);
+    setImagePreview(palmImageFor(pattern, handSide));
     setAnalysisText(null);
   };
+
+  // Đổi tay trái/phải thì hình mẫu đang xem cũng đổi theo
+  useEffect(() => {
+    if (selectedPalmPattern && imagePreview && isPalmSampleImage(selectedPalmPattern, imagePreview)) {
+      setImagePreview(palmImageFor(selectedPalmPattern, handSide));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handSide]);
 
   // Chọn loại tướng mặt mẫu từ sách hướng dẫn
   const handleSelectFacePattern = (pattern: FacePattern) => {
@@ -462,8 +570,8 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
             <Sparkle className="w-3 h-3 text-amber-400 animate-spin" />
             <span>
               {isLeft 
-                ? '✋ LÒNG TAY TRÁI: Ngón cái bên PHẢI' 
-                : '🤚 LÒNG TAY PHẢI: Ngón cái bên TRÁI'}
+                ? 'Xòe lòng tay TRÁI, ngón cái bên phải' 
+                : 'Xòe lòng tay PHẢI, ngón cái bên trái'}
             </span>
           </div>
           <div className="w-5 h-5 border-t-2 border-r-2 border-amber-400 rounded-tr-lg shadow-md" />
@@ -477,7 +585,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
 
         {/* Silhouette Bàn Tay 5 Ngón Chuẩn Xác & 3 Đại Lộ Chỉ Tay ĐẶT CHÍNH GIỮA TRUNG TÂM */}
         <div className="absolute inset-0 pt-10 pb-16 flex flex-col items-center justify-center">
-          <div className="relative w-40 h-48 sm:w-48 sm:h-56 flex items-center justify-center">
+          <div className="relative w-[78%] h-[82%] flex items-center justify-center">
             <svg
               viewBox="0 0 480 540"
               className="w-full h-full drop-shadow-[0_0_20px_rgba(245,158,11,0.65)]"
@@ -587,9 +695,9 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
 
           {/* Chú thích màu sắc 3 đường */}
           <div className="flex items-center gap-2 text-[9px] sm:text-[10px] text-slate-300 bg-slate-950/85 px-3 py-0.5 rounded-full border border-slate-800 backdrop-blur-sm mt-1">
-            <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"/>Sinh Đạo</span>
-            <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-indigo-400 inline-block"/>Trí Đạo</span>
-            <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-pink-400 inline-block"/>Tâm Đạo</span>
+            <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"/>Đường đời</span>
+            <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-indigo-400 inline-block"/>Trí tuệ</span>
+            <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-pink-400 inline-block"/>Tình cảm</span>
           </div>
         </div>
       </div>
@@ -605,7 +713,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
           <div className="w-5 h-5 border-t-2 border-l-2 border-amber-400 rounded-tl-lg shadow-md" />
           <div className="bg-slate-950/95 border border-amber-400/90 text-amber-300 text-[10px] sm:text-[11px] font-bold px-3 py-1 rounded-full shadow-lg backdrop-blur-md flex items-center gap-1.5">
             <Sparkle className="w-3 h-3 text-amber-400 animate-spin" />
-            <span>Khuôn mặt thẳng vào khung Tam Đình</span>
+            <span>Nhìn thẳng, đặt mặt vừa khung</span>
           </div>
           <div className="w-5 h-5 border-t-2 border-r-2 border-amber-400 rounded-tr-lg shadow-md" />
         </div>
@@ -618,7 +726,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
 
         {/* Silhouette KHUÔN MẶT ĐẶT CHÍNH GIỮA TRUNG TÂM */}
         <div className="absolute inset-0 pt-10 pb-16 flex flex-col items-center justify-center">
-          <div className="relative w-38 h-46 sm:w-46 sm:h-54 flex items-center justify-center">
+          <div className="relative w-[64%] h-[82%] flex items-center justify-center">
             <svg
               viewBox="0 0 200 240"
               className="w-full h-full drop-shadow-[0_0_15px_rgba(245,158,11,0.6)]"
@@ -642,7 +750,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
           </div>
 
           <div className="text-[9px] sm:text-[10px] text-amber-300/80 bg-slate-950/85 px-3 py-0.5 rounded-full border border-slate-800 backdrop-blur-sm mt-1">
-            Xanh: Trán • Vàng: Mũi • Hồng: Miệng
+            Vạch chia 3 phần mặt: trán • mũi • miệng cằm
           </div>
         </div>
       </div>
@@ -668,7 +776,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
         </div>
 
         <div className="absolute inset-0 pt-10 pb-16 flex flex-col items-center justify-center">
-          <div className="relative w-36 h-46 sm:w-44 sm:h-54 flex items-center justify-center">
+          <div className="relative w-[50%] h-[82%] flex items-center justify-center">
             <svg
               viewBox="0 0 160 260"
               className="w-full h-full drop-shadow-[0_0_15px_rgba(16,185,129,0.6)]"
@@ -708,7 +816,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
       ? (selectedFacePattern?.name || 'Tướng Mặt Cát Tường')
       : 'Cốt Cách Thanh Quý';
     const parsed = parseAnalysisSections(text, defaultName);
-    const voiceScript = `Kết quả phân loại tướng pháp: ${parsed.phanLoai}. Đặc điểm: ${parsed.dacDiem}. Luận bàn: ${parsed.luanBan}. ${parsed.sucKhoe ? `Sức khỏe y học: ${parsed.sucKhoe}.` : ''} Lời khuyên cải vận: ${parsed.loiKhuyen}`;
+    const voiceScript = `Dạng gần nhất: ${parsed.phanLoai}. Đặc điểm: ${parsed.dacDiem}. Luận bàn: ${parsed.luanBan}. Lời khuyên: ${parsed.loiKhuyen}`;
     const cleanVoiceText = voiceScript
       .replace(/\[\/?(PHAN_LOAI|DAC_DIEM|LUAN_BAN|SUC_KHOE|LOI_KHUYEN|THỦ TƯỚNG HỌC|NHÂN DIỆN HỌC|HÌNH TƯỚNG HỌC|KHẢO CỨU Y HỌC & TƯỚNG PHÁP|KHẢO CỨU DANH NHÂN THẾ GIỚI|KHẢO CỨU CỔ THƯ OXFORD|LUẬN GIẢI|ĐẶC ĐIỂM|CÔNG DANH|TÀI LỘC|CỐT CÁCH|Ý CHÍ|TÀI CHÍNH|ĐIỀN SẢN|VẬN HẠN|SỨC KHỎE|THỌ TRƯỜNG|TÌNH CẢM|GIA ĐẠO|LINH CẢM|TÂM THỨC|SỨ MỆNH|VẬN THẾ|PHÚC PHẬN|LỜI KHUYÊN)\]/gi, ' ')
       .replace(/[*#_~🪙📜👁️🃏🔮✨☯👤🌸👉❓\n]/g, ' ')
@@ -729,40 +837,40 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
     setIsVoiceSpeaking(false);
   };
 
-  // Phân tích với Gemini Vision hoặc giải luận cổ thư
+  // Gửi ảnh cho thầy luận (máy chủ lo phần luận, giao diện chỉ gửi ảnh và mã mẫu)
   const handleAnalyze = async () => {
     if (!imagePreview) return;
     setLoading(true);
+    setAnalysisError(null);
 
-    let base64 = imagePreview;
-    if (imagePreview.startsWith('http')) {
-      try {
-        const response = await fetch(imagePreview);
-        const blob = await response.blob();
-        const reader = new FileReader();
-        base64 = await new Promise((resolve) => {
-          reader.onloadend = () => resolve(reader.result as string);
-          reader.readAsDataURL(blob);
-        });
-      } catch (e) {
-        console.warn("Could not fetch sample image for base64 conversion, using fallback text");
-      }
-    }
-
-    const patternDetail = activeMode === 'palm'
-      ? (selectedPalmPattern ? { name: selectedPalmPattern.name, description: selectedPalmPattern.description, analysisDetail: selectedPalmPattern.analysisDetail } : undefined)
+    const sample = activeMode === 'palm'
+      ? (isPalmSampleImage(selectedPalmPattern, imagePreview) ? selectedPalmPattern : null)
       : activeMode === 'face'
-      ? (selectedFacePattern ? { name: selectedFacePattern.name, description: selectedFacePattern.description, analysisDetail: selectedFacePattern.analysisDetail } : undefined)
-      : (selectedBodyPattern ? { name: selectedBodyPattern.name, description: selectedBodyPattern.description, analysisDetail: selectedBodyPattern.analysisDetail } : undefined);
+      ? (selectedFacePattern && imagePreview === selectedFacePattern.imageUrl ? selectedFacePattern : null)
+      : (selectedBodyPattern && imagePreview === selectedBodyPattern.svgImage ? selectedBodyPattern : null);
 
-    const result = await analyzeFaceOrPalmWithGemini(
-      base64, 
-      activeMode, 
-      patternDetail, 
-      userName, 
-      handSide, 
-      userGender
-    );
+    const reply = await xemTuong({
+      image: imagePreview,
+      type: activeMode,
+      name: userName,
+      gender: userGender,
+      handSide,
+      sampleId: sample?.id,
+    });
+
+    let result: string;
+    if (reply.ok) {
+      result = reply.text;
+    } else if (sample && reply.reason !== 'unclear') {
+      // Đang xem hình mẫu: dùng lời luận soạn sẵn cho mẫu đó.
+      result = sample.analysisDetail;
+    } else {
+      // Ảnh thật của người dùng mà chưa luận được: báo thật, không đưa lời luận soạn sẵn.
+      setAnalysisError(reply.message);
+      setAnalysisText(null);
+      setLoading(false);
+      return;
+    }
     setAnalysisText(result);
     setLoading(false);
 
@@ -902,7 +1010,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
           </div>
           <button 
             type="button"
-            onClick={startCamera}
+            onClick={() => startCamera()}
             className="text-[11px] font-bold px-2.5 py-1 bg-emerald-900/60 hover:bg-emerald-800 text-emerald-200 rounded-lg border border-emerald-500/40 transition shrink-0 self-start sm:self-auto"
           >
             Chụp ảnh mới
@@ -918,7 +1026,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
           </div>
           <button 
             type="button"
-            onClick={startCamera}
+            onClick={() => startCamera()}
             className="px-3.5 py-1.5 bg-gradient-to-r from-amber-400 to-yellow-400 hover:brightness-110 text-slate-950 font-black text-xs rounded-xl shadow-lg shrink-0 transition active:scale-95 self-end sm:self-auto"
           >
             Mở Camera Chụp
@@ -958,7 +1066,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
               if (!loaded) {
                 setIsSavedDossierPhoto(false);
                 setSelectedPalmPattern(PALM_PATTERNS[0]);
-                setImagePreview(PALM_PATTERNS[0].svgImage);
+                setImagePreview(palmImageFor(PALM_PATTERNS[0], handSide));
               }
               setAnalysisText(null); 
               stopCamera(); 
@@ -1002,22 +1110,22 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
         <div className="flex items-center justify-center gap-2 mb-1">
           <span className="text-amber-400 text-base">☯</span>
           <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 font-bold uppercase tracking-wider">
-            {activeMode === 'face' ? 'Ma Y Thần Tướng' : activeMode === 'palm' ? 'Thủ Tướng Học Á Đông & Y Khoa' : 'Hình Tướng Cốt Cách Học'}
+            {activeMode === 'face' ? 'Nhân tướng học Á Đông' : activeMode === 'palm' ? 'Chỉ tay Đông Tây' : 'Hình Tướng Cốt Cách Học'}
           </span>
         </div>
         <h2 className="font-mystic text-lg sm:text-2xl font-bold text-amber-300">
           {activeMode === 'face' 
-            ? 'Tướng Pháp Ma Y • Soi Khuôn Mặt Định Vận Mệnh' 
+            ? 'Xem Tướng Mặt • Tam Đình & Dạng Mặt' 
             : activeMode === 'palm'
-            ? 'Thủ Tướng Học • Khai Mở Chỉ Tay & 4 Sắc Thái Khí Chất'
+            ? 'Xem Chỉ Tay • Bốn Đường Chính & Dáng Bàn Tay'
             : 'Hình Tướng Toàn Thân • Soi Cốt Cách & Dáng Vóc Đế Vương'}
         </h2>
         {!isCameraActive && (
           <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-xl mx-auto">
             {activeMode === 'face'
-              ? 'Bật Camera chụp khuôn mặt, tải ảnh lên hoặc chọn mẫu diện mạo kinh điển bên dưới để AI phân tích.'
+              ? 'Chụp hoặc tải ảnh khuôn mặt để thầy luận, hoặc bấm xem các mẫu dạng mặt bên dưới.'
               : activeMode === 'palm'
-              ? 'Bật Camera chụp lòng bàn tay, tải ảnh lên hoặc chọn 1 trong 12 mẫu chỉ tay chuẩn cổ thư và nghiên cứu y học bên dưới.'
+              ? 'Chụp hoặc tải ảnh lòng bàn tay để thầy luận, hoặc bấm xem 12 mẫu chỉ tay bên dưới.'
               : 'Bật Camera chụp toàn thân (dáng đứng/ngồi), tải ảnh lên hoặc đối chiếu với 3 mẫu cốt cách hình tướng kinh điển.'}
           </p>
         )}
@@ -1027,16 +1135,19 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
       <div className={`max-w-xl mx-auto bg-slate-950/90 border-2 border-amber-500/40 rounded-3xl shadow-2xl flex flex-col items-center backdrop-blur-xl transition-all ${isCameraActive ? 'p-3 sm:p-4' : 'p-5 sm:p-6'}`}>
         {/* Nam Tả - Nữ Hữu Hand Switcher for Palm */}
         {activeMode === 'palm' && (
-          <div className="w-full mb-3 p-2.5 bg-purple-950/70 border border-amber-400/30 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-2 shadow-md">
+          <div className="w-full mb-3 p-2.5 bg-purple-950/70 border border-amber-400/30 rounded-2xl flex flex-col sm:flex-row sm:flex-wrap items-center justify-between gap-2 shadow-md">
             <div className="flex items-center gap-2">
               <span className="text-amber-400 font-bold text-xs flex items-center gap-1">
                 <span>☯</span>
                 <span>Nam Tả - Nữ Hữu:</span>
               </span>
               <span className="text-[11px] text-purple-200">
-                {userGender === 'nam' ? 'Nam mạng chụp tay Trái' : 'Nữ mạng chụp tay Phải'}
+                {userGender === 'nam' ? 'Nam xem tay trái' : 'Nữ xem tay phải'}
               </span>
             </div>
+            <p className="w-full sm:order-last text-[10px] sm:text-[11px] text-purple-300/80 text-center leading-snug">
+              Sách phương Tây (Cheiro) xem cả hai tay: tay trái là nết bẩm sinh, tay phải là điều mình tự rèn.
+            </p>
 
             <div className="flex items-center gap-1.5 self-stretch sm:self-auto justify-center">
               <button
@@ -1048,7 +1159,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                     : 'bg-slate-900 text-slate-300 border border-slate-700 hover:text-amber-300'
                 }`}
               >
-                <span>✋ Tay Trái (Nam Tả)</span>
+                <span>✋ Tay trái</span>
               </button>
 
               <button
@@ -1060,7 +1171,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                     : 'bg-slate-900 text-slate-300 border border-slate-700 hover:text-pink-300'
                 }`}
               >
-                <span>🤚 Tay Phải (Nữ Hữu)</span>
+                <span>🤚 Tay phải</span>
               </button>
             </div>
           </div>
@@ -1084,7 +1195,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                 autoPlay
                 playsInline
                 muted
-                className="w-full h-full object-cover -scale-x-100"
+                className={`w-full h-full object-cover ${cameraFacing === 'user' ? '-scale-x-100' : ''}`}
               />
 
               {/* Khung Mẫu Căn Chỉnh Trên Màn Hình Camera (Silhouette Guide Overlay) */}
@@ -1115,7 +1226,17 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                   className="flex-1 max-w-[210px] py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:brightness-110 text-slate-950 font-black text-xs sm:text-sm shadow-[0_0_20px_rgba(245,158,11,0.7)] border border-amber-200 flex items-center justify-center gap-1.5 active:scale-95 transition animate-pulse"
                 >
                   <Camera className="w-4 h-4 text-slate-950" />
-                  <span>CHỤP ẢNH NGAY</span>
+                  <span>CHỤP</span>
+                </button>
+
+                {/* Nút đổi camera trước / sau */}
+                <button
+                  type="button"
+                  onClick={() => startCamera(cameraFacing === 'user' ? 'environment' : 'user')}
+                  className="px-2.5 py-2 rounded-xl bg-slate-950/85 text-slate-200 border border-slate-700/80 text-xs font-bold shadow-lg backdrop-blur-md flex items-center gap-1 active:scale-95 transition"
+                  title="Đổi camera trước / sau"
+                >
+                  <SwitchCamera className="w-3.5 h-3.5" />
                 </button>
 
                 {/* Nút Ẩn/Hiện Khung Mẫu */}
@@ -1137,12 +1258,8 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
           ) : imagePreview ? (
             <img 
               src={imagePreview} 
-              alt="Preview" 
-              className={`w-full h-full object-contain bg-slate-950 transition-transform duration-300 ${
-                activeMode === 'palm' && handSide === 'right' && (imagePreview.startsWith('data:image/svg+xml') || !!selectedPalmPattern)
-                  ? '-scale-x-100' 
-                  : ''
-              }`} 
+              alt="Ảnh đang xem" 
+              className="w-full h-full object-contain bg-slate-950"
             />
           ) : (
             <div className="flex flex-col items-center p-6 text-center text-slate-500">
@@ -1177,7 +1294,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
         )}
 
         {/* Thông tin mẫu đang xem (nếu chọn mẫu từ sách hướng dẫn) */}
-        {activeMode === 'palm' && selectedPalmPattern && imagePreview === selectedPalmPattern.svgImage && (
+        {activeMode === 'palm' && selectedPalmPattern && isPalmSampleImage(selectedPalmPattern, imagePreview) && (
           <div className="mt-4 p-3.5 rounded-2xl bg-slate-900/90 border border-amber-400/50 w-full space-y-2 shadow-lg">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
@@ -1189,21 +1306,28 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
               </span>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              <strong className="text-amber-200">Đặc điểm nhận diện:</strong> {selectedPalmPattern.keyLines}
+              <strong className="text-amber-200">Cách nhận ra:</strong> {selectedPalmPattern.keyLines}
+            </p>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              <strong className="text-amber-200">Ý nghĩa:</strong> {selectedPalmPattern.meaning}
             </p>
             <p className="text-[11px] text-slate-400 italic">
-              📖 {selectedPalmPattern.bookTitle} • {selectedPalmPattern.meaning}
+              Nguồn: {selectedPalmPattern.bookTitle}
             </p>
 
-            {/* Cảnh báo sức khỏe / bệnh lý theo nghiên cứu y khoa của Bác sĩ Josef Ranald */}
-            {selectedPalmPattern.healthNote && (
-              <div className="text-[11px] text-rose-300 bg-rose-950/40 p-2.5 rounded-xl border border-rose-800/40 leading-relaxed mt-1 flex items-start gap-1.5">
-                <span className="text-base flex-shrink-0">🩺</span>
-                <div>
-                  <strong className="text-rose-200">Cảnh báo sức khỏe (BS. Josef Ranald):</strong> {selectedPalmPattern.healthNote}
-                </div>
-              </div>
-            )}
+          </div>
+        )}
+
+        {activeMode === 'face' && selectedFacePattern && imagePreview === selectedFacePattern.imageUrl && (
+          <div className="mt-4 p-3.5 rounded-2xl bg-slate-900/90 border border-amber-400/50 w-full space-y-2 shadow-lg">
+            <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+              <BookOpen className="w-3.5 h-3.5 text-amber-400" />
+              <span>{selectedFacePattern.name}</span>
+            </span>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              <strong className="text-amber-200">Ý nghĩa:</strong> {selectedFacePattern.meaning}
+            </p>
+            <p className="text-[11px] text-slate-400 italic">Nguồn: {selectedFacePattern.bookTitle}</p>
           </div>
         )}
 
@@ -1231,7 +1355,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
         {!isCameraActive && (
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3 w-full">
             <button
-              onClick={startCamera}
+              onClick={() => startCamera()}
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-900/50 hover:bg-purple-800/60 text-purple-200 border border-purple-500/40 text-xs sm:text-sm font-semibold transition active:scale-95 shadow"
             >
               <Camera className="w-4 h-4 text-purple-300" />
@@ -1276,6 +1400,18 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
             )}
           </div>
         )}
+
+        {analysisError && !isCameraActive && (
+          <div className="mt-4 w-full p-3 rounded-2xl bg-rose-950/50 border border-rose-500/50 text-rose-100 text-xs sm:text-sm flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
+            <span>{analysisError}</span>
+          </div>
+        )}
+
+        {/* Hướng dẫn chụp: hiện khi camera đang mở, và khi chưa mở thì hiện ô Chụp đúng / Chụp sai */}
+        {activeMode !== 'body' && (
+          <PhotoGuide mode={activeMode} compact={isCameraActive} />
+        )}
       </div>
 
       {/* Guidebook Archetypes Selection Box */}
@@ -1289,29 +1425,29 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
               <h3 className="font-mystic font-bold text-base sm:text-lg text-amber-300 flex items-center gap-2">
                 <span>
                   {activeMode === 'palm' 
-                    ? 'Bộ Mẫu Chỉ Tay & Khí Chất Sắc Thái Chuẩn Cổ Thư (12 Dạng)' 
+                    ? 'Bộ 12 Mẫu Chỉ Tay' 
                     : activeMode === 'body'
-                    ? 'Bộ Mẫu Hình Tướng & Cốt Cách Toàn Thân Chuẩn Cổ Thư'
-                    : 'Bộ Mẫu Tướng Mặt Kinh Điển Trong Cổ Thư'}
+                    ? 'Bộ Mẫu Hình Tướng & Cốt Cách Toàn Thân'
+                    : 'Bộ 8 Mẫu Dạng Mặt'}
                 </span>
               </h3>
               <p className="text-xs text-slate-400">
                 {activeMode === 'palm'
-                  ? 'Bấm chọn một dạng chỉ tay hoặc sắc thái giải phẫu để nạp đồ họa và nghe Thầy Bói luận giải:'
+                  ? 'Bấm vào một mẫu để xem hình to và đặc điểm. Mỗi mẫu đều ghi nguồn.'
                   : activeMode === 'body'
                   ? 'Bấm chọn một loại hình tướng bên dưới để đối chiếu dáng vóc, thế ngồi và cốt cách:'
-                  : 'Bấm chọn một mẫu diện mạo bên dưới để đối chiếu Tam Đình Ngũ Quan:'}
+                  : 'Bấm vào một mẫu để xem hình và đặc điểm. Mỗi mẫu đều ghi nguồn.'}
               </p>
             </div>
           </div>
 
-          {activeMode === 'palm' && (
+          {activeMode !== 'body' && (
             <button
               onClick={() => setShowHistoryDocModal(true)}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-950/80 hover:bg-purple-900 text-purple-200 border border-purple-500/40 text-xs font-bold transition shadow self-start sm:self-auto active:scale-95"
             >
               <FileText className="w-3.5 h-3.5 text-purple-300" />
-              <span>Khảo Cứu Cổ Thư & Y Khoa</span>
+              <span>Tìm hiểu thêm & nguồn</span>
             </button>
           )}
         </div>
@@ -1338,7 +1474,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                   : 'bg-slate-900 text-slate-400 hover:text-amber-200'
               }`}
             >
-              Cổ Thư Vận Mệnh (6)
+              Dân gian & sách (6)
             </button>
             <button
               onClick={() => setPalmCategoryFilter('ranald_temperament')}
@@ -1348,7 +1484,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                   : 'bg-slate-900 text-slate-400 hover:text-rose-200'
               }`}
             >
-              Khí Chất & Bệnh Lý (Ranald - 4)
+              Khí chất bàn tay (4)
             </button>
             <button
               onClick={() => setPalmCategoryFilter('celebrity')}
@@ -1358,7 +1494,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                   : 'bg-slate-900 text-slate-400 hover:text-purple-200'
               }`}
             >
-              Tướng Danh Nhân (2)
+              Dáng bàn tay (2)
             </button>
           </div>
         )}
@@ -1367,7 +1503,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
         {activeMode === 'palm' && (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
             {filteredPalmPatterns.map((pattern) => {
-              const isSelected = selectedPalmPattern?.id === pattern.id && imagePreview === pattern.svgImage;
+              const isSelected = selectedPalmPattern?.id === pattern.id && isPalmSampleImage(pattern, imagePreview);
               return (
                 <button
                   key={pattern.id}
@@ -1380,21 +1516,14 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                 >
                   <div className="w-full aspect-square rounded-xl overflow-hidden border border-slate-800 bg-slate-900 relative">
                     <img 
-                      src={pattern.svgImage} 
+                      src={palmImageFor(pattern, handSide)} 
                       alt={pattern.name} 
-                      className={`w-full h-full object-contain p-1 transition-transform duration-300 ${
-                        handSide === 'right' ? '-scale-x-100' : ''
-                      }`} 
+                      className="w-full h-full object-contain"
                     />
                     {isSelected && (
                       <div className="absolute top-1 right-1 w-5 h-5 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center text-xs font-extrabold shadow">
                         ✓
                       </div>
-                    )}
-                    {handSide === 'right' && (
-                      <span className="absolute bottom-1 right-1 text-[8px] font-bold px-1 py-0.5 rounded bg-slate-950/80 border border-slate-700/80 text-pink-300 shadow pointer-events-none">
-                        Tay phải
-                      </span>
                     )}
                   </div>
                   <div>
@@ -1508,9 +1637,9 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                 </h3>
                 <p className="text-xs text-slate-400">
                   {activeMode === 'face' 
-                    ? `Luận giải nhân diện Tam Đình Ngũ Quan cho: ${userName.trim() || 'Hữu Duyên Khách'}` 
+                    ? `Lời luận tướng mặt cho: ${userName.trim() || 'Hữu Duyên Khách'}` 
                     : activeMode === 'palm'
-                    ? `Luận giải các gò, chỉ tay & sắc thái giải phẫu cho: ${userName.trim() || 'Hữu Duyên Khách'}`
+                    ? `Lời luận chỉ tay cho: ${userName.trim() || 'Hữu Duyên Khách'}`
                     : `Luận giải hình tướng cốt cách & tỷ lệ thân hình cho: ${userName.trim() || 'Hữu Duyên Khách'}`}
                 </p>
               </div>
@@ -1558,11 +1687,11 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 uppercase tracking-wider">
-                          {activeMode === 'palm' ? 'Phân Loại Chỉ Tay Cổ Thư' : activeMode === 'body' ? 'Phân Loại Cốt Cách' : 'Phân Loại Tướng Mạo'}
+                          {activeMode === 'palm' ? 'Dạng chỉ tay gần nhất' : activeMode === 'body' ? 'Dạng cốt cách gần nhất' : 'Dạng mặt gần nhất'}
                         </span>
                         {activeMode === 'palm' && (
                           <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
-                            {handSide === 'left' ? '✋ Tay Trái (Nam Tả)' : '🤚 Tay Phải (Nữ Hữu)'}
+                            {handSide === 'left' ? '✋ Tay trái' : '🤚 Tay phải'}
                           </span>
                         )}
                       </div>
@@ -1592,6 +1721,8 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
 
                   const sampleImg = 'imageUrl' in matched 
                     ? matched.imageUrl 
+                    : 'svgImageRight' in matched
+                    ? palmImageFor(matched, handSide)
                     : 'svgImage' in matched 
                     ? matched.svgImage 
                     : '';
@@ -1601,10 +1732,10 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                       <div className="flex items-center justify-between gap-2 mb-3">
                         <span className="text-xs font-black uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
                           <Sparkles className="w-4 h-4 text-emerald-400" />
-                          <span>KẾT QUẢ ĐỐI CHIẾU MẪU CỔ THƯ TƯƠNG ĐỒNG</span>
+                          <span>Mẫu gần giống nhất</span>
                         </span>
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
-                          {isCustomPhoto ? '🎯 Khớp từ ảnh chụp thực tế' : '📖 Mẫu đang nghiên cứu'}
+                          {isCustomPhoto ? 'So với ảnh của bạn' : 'Đang xem hình mẫu'}
                         </span>
                       </div>
 
@@ -1625,19 +1756,17 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                           {isCustomPhoto && (
                             <div className="text-center px-1">
                               <span className="text-emerald-400 font-extrabold text-lg sm:text-2xl animate-pulse">➔</span>
-                              <span className="block text-[9px] text-emerald-300 font-bold whitespace-nowrap">Khớp mẫu</span>
+                              <span className="block text-[9px] text-emerald-300 font-bold whitespace-nowrap">gần giống</span>
                             </div>
                           )}
 
                           {sampleImg && (
                             <div className="text-center">
-                              <span className="block text-[10px] font-semibold text-emerald-300 mb-1">Mẫu chuẩn đối chiếu</span>
+                              <span className="block text-[10px] font-semibold text-emerald-300 mb-1">Hình mẫu</span>
                               <img 
                                 src={sampleImg} 
                                 alt={matched.name} 
-                                className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover bg-slate-950 border-2 border-emerald-400/80 shadow-lg transition-transform duration-300 ${
-                                  activeMode === 'palm' && handSide === 'right' ? '-scale-x-100' : ''
-                                }`} 
+ className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover bg-slate-950 border-2 border-emerald-400/80 shadow-lg" 
                               />
                             </div>
                           )}
@@ -1655,8 +1784,8 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-amber-300/90 font-medium mt-1">
-                            📜 {matched.bookTitle}
+                          <p className="text-[11px] text-amber-300/90 mt-1 italic">
+                            Nguồn: {matched.bookTitle}
                           </p>
                           <p className="text-xs text-slate-300 mt-1 leading-relaxed">
                             {matched.description}
@@ -1673,7 +1802,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                   <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-amber-500/40 transition">
                     <h5 className="font-bold text-amber-300 text-sm flex items-center gap-2 mb-2">
                       <Scan className="w-4 h-4 text-amber-400" />
-                      <span>1. Đặc Điểm Nhận Diện Tướng Pháp</span>
+                      <span>1. Những Nét Thầy Nhìn Thấy</span>
                     </h5>
                     <p className="text-sm text-slate-200 leading-relaxed whitespace-pre-line pl-6">
                       {parsed.dacDiem}
@@ -1684,45 +1813,36 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                   <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-amber-500/40 transition">
                     <h5 className="font-bold text-amber-300 text-sm flex items-center gap-2 mb-2">
                       <FileText className="w-4 h-4 text-amber-400" />
-                      <span>2. Luận Bàn Vận Mệnh, Công Danh & Tài Lộc</span>
+                      <span>2. Lời Luận</span>
                     </h5>
                     <p className="text-sm text-slate-200 leading-relaxed whitespace-pre-line pl-6">
                       {parsed.luanBan}
                     </p>
                   </div>
 
-                  {/* Khối 3: Khảo Cứu Sức Khỏe (Josef Ranald) */}
-                  {parsed.sucKhoe && (
-                    <div className="p-4 rounded-2xl bg-slate-900/80 border border-emerald-900/50 hover:border-emerald-500/40 transition">
-                      <h5 className="font-bold text-emerald-400 text-sm flex items-center gap-2 mb-2">
-                        <HeartPulse className="w-4 h-4 text-emerald-400" />
-                        <span>3. Khảo Cứu Bệnh Lý & Sức Khỏe (Theo Bác Sĩ Josef Ranald)</span>
-                      </h5>
-                      <p className="text-sm text-slate-200 leading-relaxed whitespace-pre-line pl-6">
-                        {parsed.sucKhoe}
-                      </p>
-                    </div>
-                  )}
-
                   {/* Khối 4: Lời Khuyên Cải Vận */}
                   <div className="p-4 rounded-2xl bg-slate-900/80 border border-purple-900/50 hover:border-purple-500/40 transition">
                     <h5 className="font-bold text-purple-300 text-sm flex items-center gap-2 mb-2">
                       <Award className="w-4 h-4 text-purple-400" />
-                      <span>{parsed.sucKhoe ? '4. Lời Khuyên Tu Tâm Dưỡng Tướng Cải Vận' : '3. Lời Khuyên Tu Tâm Dưỡng Tướng Cải Vận'}</span>
+                      <span>3. Lời Khuyên</span>
                     </h5>
                     <p className="text-sm text-slate-200 leading-relaxed whitespace-pre-line pl-6">
                       {parsed.loiKhuyen}
                     </p>
                   </div>
                 </div>
+
+                <ReadingFootnote mode={activeMode} onOpenDoc={() => setShowHistoryDocModal(true)} />
               </div>
             );
           })()}
         </div>
       )}
 
-      {/* Modal Khảo Cứu Cổ Thư & Khoa Học Giải Phẫu Bàn Tay */}
-      {showHistoryDocModal && (
+      {/* Mục "Tìm hiểu thêm": lý thuyết và nguồn tham khảo */}
+      {showHistoryDocModal && (() => {
+        const doc = activeMode === 'face' ? FACE_READING_DOC : PALMISTRY_HISTORICAL_DOC;
+        return (
         <div 
           onClick={() => setShowHistoryDocModal(false)}
           className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 animate-fadeIn overflow-y-auto overscroll-contain touch-none"
@@ -1735,52 +1855,64 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
               <div>
                 <span className="text-[11px] font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
                   <BookOpen className="w-3.5 h-3.5" />
-                  <span>Tư Liệu Cổ Thư & Khoa Học Giải Phẫu Bàn Tay</span>
+                  <span>Tìm hiểu thêm</span>
                 </span>
                 <h3 className="font-mystic text-lg sm:text-xl font-bold text-amber-300 mt-0.5">
-                  {PALMISTRY_HISTORICAL_DOC.title}
+                  {doc.title}
                 </h3>
-                <p className="text-[11px] text-slate-400 mt-1">
-                  Nguồn: {PALMISTRY_HISTORICAL_DOC.author}
-                </p>
               </div>
               <button 
                 onClick={() => setShowHistoryDocModal(false)}
+                aria-label="Đóng"
                 className="text-xs text-slate-400 hover:text-white px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 hover:bg-slate-700 transition"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="text-xs text-amber-200/90 bg-amber-500/10 p-3 rounded-xl border border-amber-500/30 leading-relaxed italic">
-              {PALMISTRY_HISTORICAL_DOC.summary}
-            </div>
+            <p className="text-xs sm:text-sm text-amber-100/90 bg-amber-500/10 p-3 rounded-xl border border-amber-500/30 leading-relaxed">
+              {doc.summary}
+            </p>
 
-            <div className="space-y-4">
-              {PALMISTRY_HISTORICAL_DOC.sections.map((sec, idx) => (
+            <div className="space-y-3">
+              {doc.sections.map((sec, idx) => (
                 <div key={idx} className="bg-slate-950/80 p-4 rounded-2xl border border-slate-800 space-y-2">
-                  <h4 className="font-bold text-amber-300 text-sm flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-amber-400" />
-                    <span>{sec.title}</span>
-                  </h4>
-                  <p className="text-xs text-slate-300 leading-relaxed whitespace-pre-line">
+                  <h4 className="font-bold text-amber-300 text-sm">{sec.title}</h4>
+                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed whitespace-pre-line">
                     {sec.content}
                   </p>
                 </div>
               ))}
             </div>
 
-            <div className="pt-2 text-center">
+            <div className="bg-slate-950/80 p-4 rounded-2xl border border-slate-800 space-y-2">
+              <h4 className="font-bold text-emerald-300 text-sm">Nguồn tham khảo</h4>
+              <ul className="space-y-1.5">
+                {doc.sources.map((src) => (
+                  <li key={src.url}>
+                    <a href={src.url} target="_blank" rel="noopener noreferrer" className="text-xs text-sky-300 hover:text-sky-200 underline underline-offset-2 inline-flex items-start gap-1">
+                      <ExternalLink className="w-3 h-3 mt-0.5 shrink-0" />
+                      <span>{src.label}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <p className="text-[11px] text-slate-400 leading-relaxed italic">{doc.note}</p>
+
+            <div className="pt-1 text-center">
               <button
                 onClick={() => setShowHistoryDocModal(false)}
                 className="px-6 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs hover:bg-amber-300 transition shadow active:scale-95"
               >
-                Đã hiểu, quay lại xem mẫu chỉ tay
+                Đã hiểu, quay lại
               </button>
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 };

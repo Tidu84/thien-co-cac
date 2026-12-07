@@ -1,9 +1,10 @@
-// Cổ Thư Tướng Pháp - Bộ Mẫu Chỉ Tay & Tướng Mặt Chuẩn Sách Hướng Dẫn
-// Tư liệu tham khảo: Funk Wagnalls New Encyclopedia, Ernst Issberner - Haldane (Berlin, 1922), Dr. Josef Ranald, Henry Rem
+// Bộ mẫu Chỉ tay & Tướng mặt hiển thị cho người dùng.
+// Nguồn tham khảo đầy đủ: xem TUONG_PHAP_SOURCES ở cuối file (hiện trong mục "Tìm hiểu thêm").
 
 export interface PalmPattern {
   id: string;
   name: string;
+  /** Nguồn ghi cho người dùng (lời thường, chỉ ghi nguồn có thật) */
   bookTitle: string;
   badge: string;
   badgeColor: string;
@@ -12,8 +13,10 @@ export interface PalmPattern {
   keyLines: string;
   description: string;
   analysisDetail: string;
-  healthNote?: string;
+  /** Hình tay trái (ngón cái bên phải khi nhìn vào lòng bàn tay) */
   svgImage: string;
+  /** Hình tay phải (ngón cái bên trái) */
+  svgImageRight: string;
 }
 
 export interface FacePattern {
@@ -41,635 +44,595 @@ export interface BodyPattern {
   svgImage: string;
 }
 
-// Hàm sinh SVG bàn tay chuẩn đồ họa cổ thư & nghiên cứu giải phẫu bàn tay
-function generatePalmSvg(type: 
-  'm_shape' | 'simian_line' | 'gold_ingot' | 'tam_tai' | 'mystic_cross' | 'fish_tail' |
-  'hand_nong_nay' | 'hand_lanh_dam' | 'hand_hon_gian' | 'hand_uong_nganh' | 'hand_spatula' | 'hand_tieu_thu'
-): string {
-  const commonDefs = `
-    <defs>
-      <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#0d0914" />
-        <stop offset="50%" stop-color="#180e28" />
-        <stop offset="100%" stop-color="#090510" />
-      </linearGradient>
-      <linearGradient id="handGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#2a1b42" stop-opacity="0.85" />
-        <stop offset="100%" stop-color="#1a102b" stop-opacity="0.95" />
-      </linearGradient>
-      <linearGradient id="goldLine" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#fef08a" />
-        <stop offset="50%" stop-color="#f59e0b" />
-        <stop offset="100%" stop-color="#d97706" />
-      </linearGradient>
-      <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-        <feGaussianBlur stdDeviation="3.5" result="blur" />
-        <feMerge>
-          <feMergeNode in="blur" />
-          <feMergeNode in="SourceGraphic" />
-        </feMerge>
-      </filter>
-      <filter id="goldGlow" x="-30%" y="-30%" width="160%" height="160%">
-        <feGaussianBlur stdDeviation="5" result="blur2" />
-        <feMerge>
-          <feMergeNode in="blur2" />
-          <feMergeNode in="SourceGraphic" />
-        </feMerge>
-      </filter>
-    </defs>
-  `;
+/** Lấy đúng hình mẫu theo tay đang chọn */
+export const palmImageFor = (p: PalmPattern, side: 'left' | 'right') =>
+  side === 'right' ? p.svgImageRight : p.svgImage;
 
-  // Bàn tay cơ bản (Palm Outline)
-  const handPath = `
-    <!-- Vòng hào quang cổ thư -->
-    <circle cx="250" cy="300" r="210" fill="none" stroke="#d97706" stroke-width="1" stroke-dasharray="4 6" opacity="0.3" />
-    <circle cx="250" cy="300" r="190" fill="none" stroke="#8b5cf6" stroke-width="0.8" opacity="0.25" />
+/** Ảnh đang hiển thị có phải hình mẫu chỉ tay này không */
+export const isPalmSampleImage = (p: PalmPattern | null, img: string | null) =>
+  !!p && !!img && (img === p.svgImage || img === p.svgImageRight);
 
-    <!-- Hình dáng bàn tay -->
-    <path d="M 175 480 
-             C 160 440, 140 370, 140 320
-             C 140 290, 110 260, 95 240
-             C 80 220, 90 200, 110 210
-             C 135 220, 165 260, 175 280
-             C 170 240, 160 170, 170 130
-             C 175 110, 195 110, 200 130
-             C 205 160, 210 230, 215 240
-             C 215 200, 218 120, 230 80
-             C 235 65, 255 65, 260 80
-             C 265 120, 265 210, 268 240
-             C 272 200, 280 140, 295 115
-             C 305 100, 320 105, 322 125
-             C 325 160, 320 225, 322 250
-             C 328 220, 342 180, 355 170
-             C 368 160, 378 175, 372 195
-             C 360 230, 345 320, 340 370
-             C 335 430, 320 480, 300 480
-             Z" 
-          fill="url(#handGrad)" 
-          stroke="#f59e0b" 
-          stroke-width="2.5" 
-          stroke-linejoin="round"
-          filter="url(#glow)" />
+// ===== Vẽ hình mẫu bàn tay: nền sáng, 4 đường chính tô 4 màu, dấu cần nhìn tô màu cam =====
+type PalmLine = 'heart' | 'head' | 'life' | 'fate';
+type LineStyle = 'normal' | 'bold' | 'faint' | 'hidden';
 
-    <!-- Vòng ngấn cổ tay -->
-    <path d="M 175 480 C 235 495, 280 492, 300 480" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" opacity="0.6" />
-    <path d="M 180 492 C 235 505, 275 502, 295 492" fill="none" stroke="#d97706" stroke-width="1.5" stroke-linecap="round" opacity="0.4" />
-  `;
+const LINE_INFO: Record<PalmLine, { d: string; color: string; label: string }> = {
+  heart: { d: 'M 342 300 C 295 296, 242 276, 198 268', color: '#e11d48', label: 'Đường tình cảm' },
+  head: { d: 'M 186 286 C 222 312, 262 340, 314 366', color: '#2563eb', label: 'Đường trí tuệ' },
+  life: { d: 'M 186 286 C 164 336, 170 398, 212 464', color: '#16a34a', label: 'Đường đời' },
+  fate: { d: 'M 250 452 C 251 384, 254 314, 258 246', color: '#9333ea', label: 'Đường sự nghiệp' },
+};
+const MARK = '#ea580c';
 
-  let patternContent = '';
+const HAND_OUTLINE = `M 175 480 C 160 440, 140 370, 140 320 C 140 290, 110 260, 95 240 C 80 220, 90 200, 110 210
+  C 135 220, 165 260, 175 280 C 170 240, 160 170, 170 130 C 175 110, 195 110, 200 130 C 205 160, 210 230, 215 240
+  C 215 200, 218 120, 230 80 C 235 65, 255 65, 260 80 C 265 120, 265 210, 268 240 C 272 200, 280 140, 295 115
+  C 305 100, 320 105, 322 125 C 325 160, 320 225, 322 250 C 328 220, 342 180, 355 170 C 368 160, 378 175, 372 195
+  C 360 230, 345 320, 340 370 C 335 430, 320 480, 300 480 Z`;
 
-  if (type === 'm_shape') {
-    patternContent = `
-      <path d="M 185 285 C 170 330, 175 390, 215 460" fill="none" stroke="url(#goldLine)" stroke-width="4.5" stroke-linecap="round" filter="url(#goldGlow)" />
-      <path d="M 185 285 C 220 310, 260 340, 310 365" fill="none" stroke="url(#goldLine)" stroke-width="4.5" stroke-linecap="round" filter="url(#goldGlow)" />
-      <path d="M 245 440 C 248 370, 252 300, 258 245" fill="none" stroke="url(#goldLine)" stroke-width="4" stroke-linecap="round" filter="url(#goldGlow)" />
-      <path d="M 335 305 C 290 300, 240 280, 205 275" fill="none" stroke="url(#goldLine)" stroke-width="4.5" stroke-linecap="round" filter="url(#goldGlow)" />
-      <circle cx="245" cy="325" r="18" fill="url(#goldLine)" fill-opacity="0.25" stroke="#f59e0b" stroke-width="1.5" filter="url(#goldGlow)" />
-    `;
-  } else if (type === 'simian_line') {
-    patternContent = `
-      <path d="M 185 285 C 170 330, 175 390, 215 460" fill="none" stroke="#ef4444" stroke-width="2.5" opacity="0.6" />
-      <line x1="165" y1="290" x2="335" y2="290" stroke="url(#goldLine)" stroke-width="6" stroke-linecap="round" filter="url(#goldGlow)" />
-      <circle cx="250" cy="290" r="14" fill="#f59e0b" fill-opacity="0.3" stroke="#f59e0b" stroke-width="2" filter="url(#goldGlow)" />
-    `;
-  } else if (type === 'gold_ingot') {
-    patternContent = `
-      <path d="M 185 285 C 170 330, 175 390, 215 460" fill="none" stroke="#ef4444" stroke-width="2.5" opacity="0.5" />
-      <path d="M 185 285 C 220 310, 260 340, 310 365" fill="none" stroke="#3b82f6" stroke-width="2.5" opacity="0.5" />
-      <polygon points="215,310 280,318 295,365 210,360" fill="url(#goldLine)" fill-opacity="0.35" stroke="url(#goldLine)" stroke-width="3" filter="url(#goldGlow)" />
-    `;
-  } else if (type === 'tam_tai') {
-    patternContent = `
-      <path d="M 185 285 C 165 330, 170 395, 215 465" fill="none" stroke="url(#goldLine)" stroke-width="4" stroke-linecap="round" filter="url(#glow)" />
-      <path d="M 185 285 C 225 315, 265 345, 315 370" fill="none" stroke="url(#goldLine)" stroke-width="4" stroke-linecap="round" filter="url(#glow)" />
-      <path d="M 335 305 C 290 300, 240 275, 205 270" fill="none" stroke="url(#goldLine)" stroke-width="4" stroke-linecap="round" filter="url(#glow)" />
-      <circle cx="215" cy="465" r="5" fill="#f59e0b" filter="url(#goldGlow)" />
-      <circle cx="315" cy="370" r="5" fill="#f59e0b" filter="url(#goldGlow)" />
-      <circle cx="335" cy="305" r="5" fill="#f59e0b" filter="url(#goldGlow)" />
-    `;
-  } else if (type === 'mystic_cross') {
-    patternContent = `
-      <path d="M 185 285 C 170 330, 175 390, 215 460" fill="none" stroke="#ef4444" stroke-width="2.5" opacity="0.6" />
-      <path d="M 185 285 C 220 310, 260 340, 310 365" fill="none" stroke="#3b82f6" stroke-width="2.5" opacity="0.6" />
-      <path d="M 335 305 C 290 300, 240 280, 205 275" fill="none" stroke="#ec4899" stroke-width="2.5" opacity="0.6" />
-      <line x1="235" y1="290" x2="265" y2="330" stroke="url(#goldLine)" stroke-width="4.5" stroke-linecap="round" filter="url(#goldGlow)" />
-      <line x1="265" y1="290" x2="235" y2="330" stroke="url(#goldLine)" stroke-width="4.5" stroke-linecap="round" filter="url(#goldGlow)" />
-      <circle cx="250" cy="310" r="28" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.7" />
-    `;
-  } else if (type === 'fish_tail') {
-    patternContent = `
-      <path d="M 185 285 C 220 310, 260 340, 310 365" fill="none" stroke="#3b82f6" stroke-width="2.5" opacity="0.6" />
-      <path d="M 335 305 C 290 300, 240 280, 205 275" fill="none" stroke="#ec4899" stroke-width="2.5" opacity="0.6" />
-      <path d="M 185 285 C 170 330, 175 390, 205 435" fill="none" stroke="url(#goldLine)" stroke-width="3.5" stroke-linecap="round" filter="url(#glow)" />
-      <path d="M 205 435 C 215 450, 230 465, 238 480" fill="none" stroke="url(#goldLine)" stroke-width="3.5" stroke-linecap="round" filter="url(#goldGlow)" />
-      <path d="M 205 435 C 195 450, 185 465, 178 480" fill="none" stroke="url(#goldLine)" stroke-width="3.5" stroke-linecap="round" filter="url(#goldGlow)" />
-    `;
-  } else if (type === 'hand_nong_nay') {
-    // Sắc thái bàn tay nóng nảy của Bác sĩ Josef Ranald (Tâm đạo dây thừng, ngón út ngắn, nhiều nếp nhăn)
-    patternContent = `
-      <!-- Tâm đạo dạng xoắn xích dây thừng -->
-      <path d="M 335 305 C 290 300, 240 270, 205 270" fill="none" stroke="#f43f5e" stroke-width="4" stroke-dasharray="6 3" filter="url(#glow)" />
-      <path d="M 335 302 C 290 297, 240 273, 205 273" fill="none" stroke="#fb7185" stroke-width="2" opacity="0.8" />
-      <!-- Nhiều chỉ tay chằng chịt lo âu & dục tốc -->
-      <line x1="205" y1="315" x2="235" y2="340" stroke="#fda4af" stroke-width="1.2" opacity="0.7" />
-      <line x1="225" y1="345" x2="255" y2="360" stroke="#fda4af" stroke-width="1.2" opacity="0.7" />
-      <line x1="260" y1="320" x2="285" y2="350" stroke="#fda4af" stroke-width="1.2" opacity="0.7" />
-      <line x1="240" y1="285" x2="270" y2="310" stroke="#fda4af" stroke-width="1.2" opacity="0.7" />
-      <line x1="180" y1="360" x2="210" y2="380" stroke="#fda4af" stroke-width="1.2" opacity="0.7" />
-      <!-- Đánh dấu ngón út ngắn -->
-      <circle cx="372" cy="195" r="16" fill="none" stroke="#f43f5e" stroke-width="2" stroke-dasharray="3 3" />
-    `;
-  } else if (type === 'hand_lanh_dam') {
-    // Sắc thái bàn tay lãnh đạm (mềm dày, ít chỉ tay, tàn nhang lấm chấm)
-    patternContent = `
-      <!-- Đốm tàn nhang lưng bàn tay -->
-      <circle cx="230" cy="420" r="1.8" fill="#93c5fd" opacity="0.9" />
-      <circle cx="245" cy="435" r="1.5" fill="#93c5fd" opacity="0.8" />
-      <circle cx="260" cy="415" r="2" fill="#93c5fd" opacity="0.9" />
-      <circle cx="275" cy="430" r="1.5" fill="#93c5fd" opacity="0.8" />
-      <circle cx="285" cy="410" r="1.8" fill="#93c5fd" opacity="0.9" />
-      <!-- Chỉ tay thưa thớt, mờ nhạt, biểu thị sự kiên nhẫn trầm lắng -->
-      <path d="M 185 285 C 170 330, 175 390, 215 460" fill="none" stroke="#60a5fa" stroke-width="2.5" opacity="0.45" />
-      <path d="M 185 285 C 220 310, 260 335, 305 355" fill="none" stroke="#60a5fa" stroke-width="2.5" opacity="0.45" />
-      <path d="M 335 305 C 290 300, 240 280, 205 275" fill="none" stroke="#60a5fa" stroke-width="2.5" opacity="0.45" />
-    `;
-  } else if (type === 'hand_hon_gian') {
-    // Sắc thái bàn tay hờn giận / tự ái (lòng bàn trũng, Trí đạo dài thẳng tắp, ngón cái rất dài)
-    patternContent = `
-      <!-- Lòng bàn tay trũng sâu (vùng chứa tham vọng & tự ái) -->
-      <ellipse cx="250" cy="330" rx="42" ry="28" fill="#d97706" fill-opacity="0.18" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 3" />
-      <!-- Trí đạo thẳng tắp, sâu đậm cắt ngang bàn tay -->
-      <line x1="185" y1="285" x2="335" y2="335" stroke="url(#goldLine)" stroke-width="4.5" stroke-linecap="round" filter="url(#goldGlow)" />
-      <!-- Đánh dấu ngón cái rất dài vươn cao -->
-      <line x1="110" y1="210" x2="75" y2="180" stroke="#f59e0b" stroke-width="2" stroke-dasharray="2 2" />
-      <circle cx="75" cy="180" r="5" fill="#f59e0b" />
-    `;
-  } else if (type === 'hand_uong_nganh') {
-    // Sắc thái bàn tay ương ngạnh (gò Kim Tinh nở vồng cứng chắc, chỉ tay son đậm)
-    patternContent = `
-      <!-- Gò Kim Tinh nổi cứng chắc và phát quang -->
-      <path d="M 160 300 C 135 340, 155 440, 205 465 C 215 420, 205 340, 160 300 Z" fill="#ec4899" fill-opacity="0.3" stroke="#f43f5e" stroke-width="2.5" filter="url(#glow)" />
-      <!-- 3 đường chỉ tay son đậm màu hồng -->
-      <path d="M 185 285 C 170 330, 175 390, 215 460" fill="none" stroke="#fb7185" stroke-width="4.5" stroke-linecap="round" filter="url(#glow)" />
-      <path d="M 185 285 C 220 310, 260 340, 310 365" fill="none" stroke="#fb7185" stroke-width="4.5" stroke-linecap="round" filter="url(#glow)" />
-      <path d="M 335 305 C 290 300, 240 280, 205 275" fill="none" stroke="#fb7185" stroke-width="4.5" stroke-linecap="round" filter="url(#glow)" />
-      <!-- Đánh dấu ngón cái ngắn -->
-      <circle cx="95" cy="235" r="14" fill="none" stroke="#f43f5e" stroke-width="1.8" stroke-dasharray="3 3" />
-    `;
-  } else if (type === 'hand_spatula') {
-    // Ngón tay hình cái bay (Doigts Spatulés của Henry Rem: Napoléon, Rembrandt, Rubens)
-    patternContent = `
-      <!-- Đầu các ngón nở bè hình cái bay / cái xẻng -->
-      <ellipse cx="200" cy="120" rx="16" ry="11" fill="#c084fc" fill-opacity="0.4" stroke="#c084fc" stroke-width="2" />
-      <ellipse cx="260" cy="72" rx="18" ry="12" fill="#c084fc" fill-opacity="0.4" stroke="#c084fc" stroke-width="2" />
-      <ellipse cx="322" cy="115" rx="16" ry="11" fill="#c084fc" fill-opacity="0.4" stroke="#c084fc" stroke-width="2" />
-      <!-- Gò Thái Dương rực sáng nghệ thuật & danh vọng -->
-      <circle cx="285" cy="225" r="16" fill="url(#goldLine)" fill-opacity="0.4" stroke="#f59e0b" stroke-width="2" filter="url(#goldGlow)" />
-    `;
-  } else {
-    // Bàn tay nhỏ tinh tế (Tiểu thủ mẫn tiệp)
-    patternContent = `
-      <!-- Vòng hào quang sáng tạo tỉ mỉ -->
-      <circle cx="250" cy="300" r="160" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.6" />
-      <!-- 3 đường chỉ tay thanh mảnh, sắc nét -->
-      <path d="M 185 285 C 170 330, 175 390, 215 460" fill="none" stroke="#38bdf8" stroke-width="2.5" />
-      <path d="M 185 285 C 220 310, 260 340, 310 365" fill="none" stroke="#38bdf8" stroke-width="2.5" />
-      <path d="M 335 305 C 290 300, 240 280, 205 275" fill="none" stroke="#38bdf8" stroke-width="2.5" />
-    `;
-  }
+interface PalmDrawing {
+  lines: Partial<Record<PalmLine, LineStyle>>;
+  extra?: string;
+  caption: string;
+  markLabel?: string;
+  handScale?: number;
+}
 
-  const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 580" width="100%" height="100%">
-      ${commonDefs}
-      <rect width="500" height="580" fill="url(#bgGrad)" />
-      ${handPath}
-      ${patternContent}
-    </svg>
-  `;
+const PALM_DRAWINGS: Record<string, PalmDrawing> = {
+  m_shape: {
+    lines: { heart: 'bold', head: 'bold', life: 'bold', fate: 'bold' },
+    extra: `<path d="M 205 455 L 186 286 L 250 340 L 300 296 L 315 366" fill="none" stroke="${MARK}" stroke-width="3" stroke-dasharray="8 6" opacity="0.85"/>`,
+    caption: '4 đường chính ghép thành hình chữ M',
+    markLabel: 'Nét đứt cam: hình chữ M',
+  },
+  simian_line: {
+    lines: { life: 'normal', fate: 'faint' },
+    extra: `<path d="M 168 290 C 220 296, 280 298, 340 300" fill="none" stroke="${MARK}" stroke-width="8" stroke-linecap="round"/>`,
+    caption: 'Đường tình cảm và trí tuệ nhập làm một',
+    markLabel: 'Cam: một đường ngang duy nhất',
+  },
+  gold_ingot: {
+    lines: { heart: 'normal', head: 'normal', life: 'normal', fate: 'normal' },
+    extra: `<polygon points="222,318 282,326 296,362 214,358" fill="${MARK}" fill-opacity="0.18" stroke="${MARK}" stroke-width="4" stroke-linejoin="round"/>`,
+    caption: 'Các đường khép thành ô hình thang',
+    markLabel: 'Cam: ô hình thang giữa lòng tay',
+  },
+  tam_tai: {
+    lines: { heart: 'bold', head: 'bold', life: 'bold' },
+    caption: 'Ba đường chính sâu, dài, liền mạch',
+  },
+  mystic_cross: {
+    lines: { heart: 'normal', head: 'normal', life: 'normal', fate: 'normal' },
+    extra: `<g stroke="${MARK}" stroke-width="6" stroke-linecap="round"><line x1="228" y1="290" x2="252" y2="322"/><line x1="252" y1="290" x2="228" y2="322"/></g>
+      <circle cx="240" cy="306" r="26" fill="none" stroke="${MARK}" stroke-width="2" stroke-dasharray="4 4"/>`,
+    caption: 'Dấu chữ thập giữa đường tình cảm và trí tuệ',
+    markLabel: 'Cam: dấu chữ thập',
+  },
+  fish_tail: {
+    lines: { heart: 'normal', head: 'normal', fate: 'faint' },
+    extra: `<path d="M 186 286 C 164 336, 170 398, 200 436" fill="none" stroke="${LINE_INFO.life.color}" stroke-width="5" stroke-linecap="round"/>
+      <path d="M 200 436 C 210 452, 224 466, 234 482" fill="none" stroke="${MARK}" stroke-width="5" stroke-linecap="round"/>
+      <path d="M 200 436 C 192 452, 184 466, 178 482" fill="none" stroke="${MARK}" stroke-width="5" stroke-linecap="round"/>`,
+    caption: 'Cuối đường đời tách hai nhánh như đuôi cá',
+    markLabel: 'Cam: hai nhánh đuôi cá',
+  },
+  hand_nong_nay: {
+    lines: { head: 'normal', life: 'normal' },
+    extra: `<path d="M 342 300 C 295 296, 242 276, 198 268" fill="none" stroke="${LINE_INFO.heart.color}" stroke-width="5" stroke-dasharray="7 4"/>
+      <g stroke="#a16207" stroke-width="1.6" opacity="0.8">
+        <line x1="205" y1="318" x2="232" y2="340"/><line x1="226" y1="348" x2="256" y2="362"/>
+        <line x1="262" y1="318" x2="284" y2="348"/><line x1="240" y1="288" x2="266" y2="308"/>
+        <line x1="182" y1="362" x2="208" y2="380"/><line x1="282" y1="380" x2="306" y2="398"/>
+      </g>
+      <circle cx="364" cy="186" r="20" fill="none" stroke="${MARK}" stroke-width="3" stroke-dasharray="5 4"/>`,
+    caption: 'Nhiều nếp nhăn li ti, ngón út ngắn',
+    markLabel: 'Cam: ngón út ngắn',
+  },
+  hand_lanh_dam: {
+    lines: { heart: 'faint', head: 'faint', life: 'faint' },
+    caption: 'Lòng tay dày mềm, rất ít chỉ tay',
+  },
+  hand_hon_gian: {
+    lines: { heart: 'normal', life: 'normal' },
+    extra: `<ellipse cx="252" cy="338" rx="46" ry="30" fill="${MARK}" fill-opacity="0.12" stroke="${MARK}" stroke-width="2.5" stroke-dasharray="5 4"/>
+      <line x1="186" y1="286" x2="336" y2="336" stroke="${LINE_INFO.head.color}" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="92" cy="222" r="20" fill="none" stroke="${MARK}" stroke-width="3" stroke-dasharray="5 4"/>`,
+    caption: 'Lòng tay trũng, trí tuệ thẳng, ngón cái dài',
+    markLabel: 'Cam: lòng tay trũng, ngón cái',
+  },
+  hand_uong_nganh: {
+    lines: { heart: 'bold', head: 'bold', life: 'bold' },
+    extra: `<path d="M 165 305 C 140 345, 158 438, 206 462 C 214 420, 204 342, 165 305 Z" fill="${MARK}" fill-opacity="0.22" stroke="${MARK}" stroke-width="3"/>`,
+    caption: 'Bàn tay dày, gò dưới ngón cái nổi chắc',
+    markLabel: 'Cam: gò dưới ngón cái',
+  },
+  hand_spatula: {
+    lines: { heart: 'normal', head: 'normal', life: 'normal' },
+    extra: `<g fill="${MARK}" fill-opacity="0.25" stroke="${MARK}" stroke-width="3">
+        <ellipse cx="185" cy="118" rx="20" ry="11"/><ellipse cx="245" cy="74" rx="22" ry="12"/>
+        <ellipse cx="309" cy="111" rx="20" ry="11"/><ellipse cx="364" cy="176" rx="17" ry="10"/>
+      </g>`,
+    caption: 'Đầu ngón tay bè rộng như cái bay',
+    markLabel: 'Cam: đầu ngón bè rộng',
+  },
+  hand_tieu_thu: {
+    lines: { heart: 'normal', head: 'normal', life: 'normal' },
+    handScale: 0.82,
+    caption: 'Bàn tay nhỏ, ngón thon mềm',
+  },
+};
 
+function generatePalmSvg(id: string, side: 'left' | 'right'): string {
+  const spec = PALM_DRAWINGS[id];
+  const styleOf = (s: LineStyle) =>
+    s === 'bold' ? 'stroke-width="7" opacity="1"' : s === 'faint' ? 'stroke-width="3" opacity="0.35"' : 'stroke-width="5" opacity="0.95"';
+
+  const drawn = (Object.keys(LINE_INFO) as PalmLine[]).filter(k => spec.lines[k] && spec.lines[k] !== 'hidden');
+  const lines = drawn
+    .map(k => `<path d="${LINE_INFO[k].d}" fill="none" stroke="${LINE_INFO[k].color}" stroke-linecap="round" ${styleOf(spec.lines[k]!)}/>`)
+    .join('');
+
+  const scale = spec.handScale || 1;
+  const scaleTf = scale !== 1 ? `translate(250 300) scale(${scale}) translate(-250 -300)` : '';
+  // Hình gốc vẽ tay phải (ngón cái bên trái); tay trái thì lật ngang phần bàn tay, chữ giữ nguyên.
+  const mirrorTf = side === 'left' ? 'translate(500 0) scale(-1 1)' : '';
+
+  const legendItems: { color: string; text: string }[] = drawn
+    .filter(k => spec.lines[k] !== 'faint')
+    .map(k => ({ color: LINE_INFO[k].color, text: LINE_INFO[k].label }));
+  if (spec.markLabel) legendItems.push({ color: MARK, text: spec.markLabel });
+
+  const legend = legendItems
+    .map((it, i) => {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const x = 30 + col * 230;
+      const y = 520 + row * 26;
+      return `<circle cx="${x + 7}" cy="${y - 5}" r="7" fill="${it.color}"/><text x="${x + 20}" y="${y}" font-size="17" fill="#3b2f25">${it.text}</text>`;
+    })
+    .join('');
+
+  const height = 520 + Math.ceil(legendItems.length / 2) * 26 + 8;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 ${height}" font-family="Quicksand, Arial, sans-serif">
+    <rect width="500" height="${height}" rx="28" fill="#fbf5e9"/>
+    <text x="250" y="38" text-anchor="middle" font-size="20" font-weight="700" fill="#7c2d12">${spec.caption}</text>
+    <g transform="${mirrorTf}"><g transform="${scaleTf}">
+      <path d="${HAND_OUTLINE}" fill="#f3d2b3" stroke="#8a5a3c" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M 175 480 C 235 495, 280 492, 300 480" fill="none" stroke="#8a5a3c" stroke-width="2" opacity="0.5"/>
+      ${lines}${spec.extra || ''}
+    </g></g>
+    ${legend}
+  </svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-// Danh sách 12 dạng chỉ tay và sắc thái bàn tay chuẩn sách hướng dẫn
+const palmImages = (id: string) => ({
+  svgImage: generatePalmSvg(id, 'left'),
+  svgImageRight: generatePalmSvg(id, 'right'),
+});
+
+const DAN_GIAN = 'Kinh nghiệm dân gian Á Đông (truyền miệng, chưa thấy ghi trong sách cổ)';
+const RANALD = 'Theo Josef Ranald, nhà xem chỉ tay người Mỹ, sách "How to Know People by Their Hands" (1938)';
+
+// Danh sách 12 mẫu chỉ tay
 export const PALM_PATTERNS: PalmPattern[] = [
-  // NHÓM 1: CÁC ĐƯỜNG CHỈ TAY CỔ THƯ CÁT TƯỜNG
+  // NHÓM 1: KINH NGHIỆM DÂN GIAN & SÁCH CHỈ TAY
   {
     id: 'm_shape',
     name: 'Chỉ Tay Chữ M',
-    bookTitle: 'Ma Y Cổ Thư • Phú Quý Song Toàn Quý Tướng',
-    badge: 'Quý Tướng Hiếm Có ⭐⭐⭐',
+    bookTitle: DAN_GIAN,
+    badge: 'Dân gian ⭐⭐⭐',
     badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-400/40',
     category: 'auspicious',
-    meaning: 'Trực giác bén nhạy, tài năng lãnh đạo, trung vận đại phát',
-    keyLines: '4 đường Sinh Đạo, Trí Đạo, Định Mệnh và Tâm Đạo liên kết thành hình chữ M rõ nét.',
-    description: 'Bàn tay chữ M là tướng tay của những người có tố chất lãnh đạo bẩm sinh, trực giác nhạy bén phi thường. Thời trẻ có thể thử thách nhưng từ tuổi 30 trở đi sự nghiệp bứt phá ngoạn mục, tiền tài vào như nước.',
-    analysisDetail: `[THỦ TƯỚNG HỌC LUẬN GIẢI CHỈ TAY CHỮ M]
-1. NHẬN DIỆN VÂN TAY:
-Bàn tay sở hữu thế "Chữ M Phú Quý" cực kỳ rõ nét. Sự giao thoa hiếm có giữa 4 đại lộ: Sinh Đạo (sức sống), Trí Đạo (tư duy), Định Mệnh (sự nghiệp) và Tâm Đạo (tâm tính).
-
-2. CÔNG DANH & TÀI LỘC:
-- Trực giác thương mại vô cùng nhạy bén, nhận biết thời cơ trước người khác một bước.
-- Trung vận (từ 32 đến 48 tuổi) là giai đoạn hoàng kim: công danh thăng tiến vượt bậc, khởi nghiệp kinh doanh dựng nên cơ đồ lớn.
-
-3. LỜI KHUYÊN CẢI VẬN CỦA THẦY:
-Tài năng lớn phải đi đôi với tâm đức dày. Hãy giữ chữ tín và biết chia sẻ phúc lộc cho cộng đồng, ắt hậu vận điền sản nứt đố đổ vách, con cháu vinh hiển!`,
-    svgImage: generatePalmSvg('m_shape')
+    meaning: 'Nhạy bén, có tố chất dẫn dắt, sự nghiệp lên dần theo tuổi',
+    keyLines: 'Đường đời, đường trí tuệ, đường sự nghiệp và đường tình cảm nối nhau thành hình chữ M.',
+    description: 'Dân gian cho rằng bàn tay chữ M thuộc về người nhạy bén, biết nắm thời cơ. Tuổi trẻ có thể vất vả, càng về sau càng vững.',
+    analysisDetail: `[PHAN_LOAI] Chỉ Tay Chữ M [/PHAN_LOAI]
+[DAC_DIEM]
+- Bốn đường chính (đời, trí tuệ, sự nghiệp, tình cảm) nối nhau thành hình chữ M.
+[/DAC_DIEM]
+[LUAN_BAN]
+Theo kinh nghiệm dân gian, người có chỉ tay chữ M nhạy bén, nhìn ra cơ hội sớm, hợp với việc tự làm chủ hoặc dẫn dắt người khác. Khoảng giữa đời thường là lúc công việc vững vàng nhất.
+[/LUAN_BAN]
+[LOI_KHUYEN]
+Giữ chữ tín và biết chia sẻ, thành quả sẽ bền lâu.
+[/LOI_KHUYEN]`,
+    ...palmImages('m_shape')
   },
   {
     id: 'simian_line',
-    name: 'Chỉ Tay Chữ Nhất (Simian Line)',
-    bookTitle: 'Liễu Trang Tướng Pháp • Quán Thông Thủ',
-    badge: 'Kỳ Tài Giang Hồ ⭐⭐⭐',
+    name: 'Chỉ Tay Chữ Nhất',
+    bookTitle: 'Dân gian gọi "đoạn chưởng". Theo MedlinePlus (Thư viện Y khoa Quốc gia Mỹ), nếp này gặp ở khoảng 1/30 người và thường hoàn toàn bình thường.',
+    badge: 'Ít gặp ⭐⭐',
     badgeColor: 'bg-yellow-500/20 text-yellow-300 border-yellow-400/40',
     category: 'auspicious',
-    meaning: 'Tâm trí hợp nhất, ý chí gang thép, làm nên việc long trời lở đất',
-    keyLines: 'Đường Tâm Đạo và Trí Đạo hòa làm một, chạy thẳng tắp vắt ngang lòng bàn tay.',
-    description: 'Cổ nhân có câu: "Bàn tay chữ Nhất nắm giang sơn". Người có tướng tay này một khi đã muốn điều gì thì theo đuổi tới cùng, kiên định phi thường và có tài năng kiệt xuất trong lĩnh vực của mình.',
-    analysisDetail: `[THỦ TƯỚNG HỌC LUẬN GIẢI CHỈ TAY CHỮ NHẤT]
-1. NHẬN DIỆN VÂN TAY:
-Lòng bàn tay có duy nhất một đường vân chính sâu đậm chạy ngang từ gò Mộc Tinh sang gò Thủy Tinh (Quán Thông Thủ). Trí tuệ và Cảm xúc hòa quyện làm một thể thống nhất.
-
-2. CỐT CÁCH & Ý CHÍ:
-- Ý chí sắt đá, quyết đoán, một khi đã hạ quyết tâm thì không chùn bước trước bất kỳ nghịch cảnh nào.
-- Thích hợp giữ vị trí chỉ huy, tiên phong khai phá, chuyên gia độc lập hoặc lãnh đạo tối cao.
-
-3. LỜI KHUYÊN CẢI VẬN CỦA THẦY:
-Ý chí mạnh dễ dẫn tới độc đoán. Cần học chữ "Nhu", lắng nghe cộng sự và gia đình để thành tựu thêm bền vững.`,
-    svgImage: generatePalmSvg('simian_line')
+    meaning: 'Dân gian cho là người quyết đoán, theo đuổi việc gì tới cùng',
+    keyLines: 'Đường tình cảm và đường trí tuệ nhập làm một đường ngang cắt qua lòng bàn tay.',
+    description: 'Dân gian có câu "đoạn chưởng nắm quyền", cho rằng người có đường ngang này rất quyết đoán, lý trí và tình cảm đi cùng một hướng.',
+    analysisDetail: `[PHAN_LOAI] Chỉ Tay Chữ Nhất [/PHAN_LOAI]
+[DAC_DIEM]
+- Thay vì hai đường riêng, lòng bàn tay có một đường ngang duy nhất chạy từ mép dưới ngón trỏ sang mép dưới ngón út.
+[/DAC_DIEM]
+[LUAN_BAN]
+Dân gian cho rằng người có chỉ tay này đã quyết thì làm tới cùng, hợp với việc cần tập trung cao hoặc tự đứng ra lo liệu.
+[/LUAN_BAN]
+[LOI_KHUYEN]
+Quyết đoán là điểm mạnh, nhưng hãy lắng nghe người thân và đồng nghiệp để việc lớn thêm vững.
+[/LOI_KHUYEN]`,
+    ...palmImages('simian_line')
   },
   {
     id: 'gold_ingot',
-    name: 'Chỉ Tay Thỏi Vàng (Nguyên Bảo)',
-    bookTitle: 'Ma Y Thần Tướng • Điền Trạch Tụ Tài Vân',
-    badge: 'Kho Tiền Trời Cho ⭐⭐⭐',
+    name: 'Chỉ Tay Thỏi Vàng',
+    bookTitle: DAN_GIAN,
+    badge: 'Dân gian ⭐⭐',
     badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-400/40',
     category: 'auspicious',
-    meaning: 'Giữ tiền cực giỏi, tài lộc dồi dào, hậu vận đất đai nhà cửa bề thế',
-    keyLines: 'Các đường vân nối với Sinh Đạo và Trí Đạo tạo thành một hình thang/tam giác khép kín ở giữa bàn tay.',
-    description: 'Vân Nguyên Bảo (Thỏi Vàng) là biểu tượng của kho chứa tài sản trời ban. Người có tướng tay này không bao giờ rơi vào cảnh túng thiếu, kiếm tiền giỏi và giữ tiền cực kỳ bền chặt.',
-    analysisDetail: `[THỦ TƯỚNG HỌC LUẬN GIẢI CHỈ TAY THỎI VÀNG]
-1. NHẬN DIỆN VÂN TAY:
-Khu vực trung tâm lòng bàn tay có các đường vân đan kín tạo thành hình thỏi vàng Nguyên Bảo vững chắc, không có kẽ hở thoát tài.
-
-2. TÀI CHÍNH & ĐIỀN SẢN:
-- Càng về tuổi trung niên và hậu vận càng tích lũy nhiều đất đai, nhà cửa.
-- Khả năng quản lý tài chính xuất sắc, tiền vào túi là giữ được và sinh sôi nảy nở.
-
-3. LỜI KHUYÊN CẢI VẬN CỦA THẦY:
-Tài khố dồi dào thì nên làm nhiều việc thiện nguyện để bồi đắp thêm phúc ấm cho con cháu hiển đạt vinh hoa.`,
-    svgImage: generatePalmSvg('gold_ingot')
+    meaning: 'Dân gian cho là người biết giữ tiền, chăm lo nhà cửa',
+    keyLines: 'Các đường chỉ khép lại thành một ô hình thang ở giữa lòng bàn tay.',
+    description: 'Dân gian ví ô hình thang giữa lòng tay như "thỏi vàng", tượng trưng cho người chi tiêu cẩn thận, tích góp đều đặn.',
+    analysisDetail: `[PHAN_LOAI] Chỉ Tay Thỏi Vàng [/PHAN_LOAI]
+[DAC_DIEM]
+- Giữa lòng bàn tay có một ô khép kín hình thang do các đường chỉ tạo thành.
+[/DAC_DIEM]
+[LUAN_BAN]
+Theo dân gian, người có ô "thỏi vàng" thường cẩn thận chuyện tiền bạc, càng về sau càng có của để dành, chăm lo nhà cửa tốt.
+[/LUAN_BAN]
+[LOI_KHUYEN]
+Có của thì nên giúp người khi cần, phúc sẽ dày thêm.
+[/LOI_KHUYEN]`,
+    ...palmImages('gold_ingot')
   },
   {
     id: 'tam_tai',
-    name: 'Ba Đường Cát Tướng (Tam Tài)',
-    bookTitle: 'Cổ Thư Tướng Pháp • Phúc Thọ Song Toàn',
-    badge: 'Bình An Trường Thọ ⭐⭐',
+    name: 'Ba Đường Tam Tài',
+    bookTitle: 'Ba đường chính theo sách chỉ tay của Cheiro, "Palmistry for All" (đầu thế kỷ 20)',
+    badge: 'Phổ biến ⭐⭐',
     badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
     category: 'auspicious',
-    meaning: 'Cuộc đời thanh nhàn, quý nhân nâng đỡ, gia đạo hòa thuận, sống thọ',
-    keyLines: '3 đường Sinh Đạo - Trí Đạo - Tâm Đạo sâu dài, rõ nét, cong mềm mại không đứt quãng.',
-    description: 'Tướng tay ba đường thanh tú là phúc tướng trời ban cho người có tâm tính thiện lương, cuộc đời êm đềm như dòng nước, ít gặp sóng to gió lớn, được mọi người quý mến giúp đỡ.',
-    analysisDetail: `[THỦ TƯỚNG HỌC LUẬN GIẢI TAM TÀI CÁT TƯỚNG]
-1. NHẬN DIỆN VÂN TAY:
-Ba đường Sinh Đạo, Trí Đạo, Tâm Đạo phân minh, thế tựa rồng bay phượng múa, không có vân tạp cắt phá.
-
-2. PHÚC KHÍ CUỘC ĐỜI:
-- Thân thể khỏe mạnh, ít ốm đau bệnh tật, tâm trí sáng suốt minh mẫn đến tuổi già.
-- Đời sống gia đạo thuận hòa, con cái hiếu thảo, luôn có quý nhân trợ lực khi cần.`,
-    svgImage: generatePalmSvg('tam_tai')
+    meaning: 'Ba đường rõ, liền mạch: tâm tính ổn định, đời sống êm',
+    keyLines: 'Đường đời, đường trí tuệ, đường tình cảm đều sâu, dài, rõ nét, không đứt quãng.',
+    description: 'Đây là dạng tay hay gặp nhất. Sách chỉ tay xem ba đường rõ ràng, liền mạch là dấu hiệu tâm tính ổn định, suy nghĩ mạch lạc.',
+    analysisDetail: `[PHAN_LOAI] Ba Đường Tam Tài [/PHAN_LOAI]
+[DAC_DIEM]
+- Đường đời, đường trí tuệ, đường tình cảm đều rõ, dài, ít đường nhỏ cắt ngang.
+[/DAC_DIEM]
+[LUAN_BAN]
+Người có ba đường rõ nét thường sống điềm đạm, suy nghĩ mạch lạc, gia đình êm ấm và được bạn bè quý mến.
+[/LUAN_BAN]
+[LOI_KHUYEN]
+Giữ nếp sống điều độ và lòng tử tế, cuộc sống sẽ tiếp tục an ổn.
+[/LOI_KHUYEN]`,
+    ...palmImages('tam_tai')
   },
   {
     id: 'mystic_cross',
-    name: 'Chữ X Huyền Bí (Mystic Cross)',
-    bookTitle: 'Tướng Pháp Bí Truyền • Giác Quan Thứ Sáu',
-    badge: 'Căn Duyên Huyền Học ⭐⭐⭐',
+    name: 'Chữ Thập Huyền Bí',
+    bookTitle: 'Cheiro, "Palmistry for All", mục La Croix Mystique (chữ thập huyền bí)',
+    badge: 'Sách chỉ tay ⭐⭐⭐',
     badgeColor: 'bg-purple-500/20 text-purple-300 border-purple-400/40',
     category: 'auspicious',
-    meaning: 'Trực giác tâm linh nhạy bén, linh cảm chuẩn xác, tai qua nạn khỏi kỳ diệu',
-    keyLines: 'Dấu chữ X sắc nét nằm giữa đường Tâm Đạo và Trí Đạo (khu vực Gò Hỏa Tinh).',
-    description: 'Chữ X Thần Bí là dấu hiệu của người có năng lượng tâm linh và trực giác siêu việt. Thường có khả năng tiên cảm điều sắp xảy ra, có quý nhân vô hình che chở thoát hiểm trong gang tấc.',
-    analysisDetail: `[THỦ TƯỚNG HỌC LUẬN GIẢI CHỮ X HUYỀN BÍ]
-1. NHẬN DIỆN VÂN TAY:
-Dấu chữ X cân đối nằm trọn giữa hai đường Tâm Đạo và Trí Đạo.
-
-2. TRỰC GIÁC & LINH CẢM:
-- Nhạy cảm với năng lượng xung quanh, đọc vị tâm lý người khác chỉ qua vài ánh nhìn.
-- Hợp với nghiên cứu, tư vấn, chữa lành, nghệ thuật hoặc quản trị nhân sự.`,
-    svgImage: generatePalmSvg('mystic_cross')
+    meaning: 'Trực giác tốt, quan tâm tới đời sống tinh thần',
+    keyLines: 'Một dấu chữ thập nằm ở khoảng giữa đường tình cảm và đường trí tuệ.',
+    description: 'Cheiro gọi dấu này là "chữ thập huyền bí", cho là người có trực giác tốt và hứng thú với những điều thuộc về tinh thần, tâm linh.',
+    analysisDetail: `[PHAN_LOAI] Chữ Thập Huyền Bí [/PHAN_LOAI]
+[DAC_DIEM]
+- Có dấu chữ thập rõ nét nằm giữa đường tình cảm và đường trí tuệ.
+[/DAC_DIEM]
+[LUAN_BAN]
+Người có dấu này thường nhạy cảm, đoán được tâm ý người khác, hợp với việc tư vấn, chăm sóc, nghiên cứu hay nghệ thuật.
+[/LUAN_BAN]
+[LOI_KHUYEN]
+Tin vào trực giác nhưng vẫn kiểm chứng bằng sự thật trước khi quyết việc lớn.
+[/LOI_KHUYEN]`,
+    ...palmImages('mystic_cross')
   },
   {
     id: 'fish_tail',
-    name: 'Đuôi Cá Hậu Vận (Ngư Vĩ Vân)',
-    bookTitle: 'Tướng Pháp Bí Truyền • Hậu Vận Phát Phúc',
-    badge: 'Khổ Trước Sướng Sau ⭐⭐',
+    name: 'Đuôi Cá Cuối Đường Đời',
+    bookTitle: DAN_GIAN,
+    badge: 'Dân gian ⭐⭐',
     badgeColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40',
     category: 'auspicious',
-    meaning: 'Tiền vận gian nan bươn chải, trung hậu vận đại phát, con cháu hiển vinh',
-    keyLines: 'Cuối đường Sinh Đạo phân thành 2 nhánh mềm mại hướng lên tựa đuôi cá chép vượt vũ môn.',
-    description: 'Vân Ngư Vĩ (Đuôi Cá) tượng trưng cho cá chép hóa rồng. Người sở hữu tướng tay này thường phải tự thân lập nghiệp, nhưng hậu vận lại cực kỳ rực rỡ, giàu sang phú quý vượt bậc.',
-    analysisDetail: `[THỦ TƯỚNG HỌC LUẬN GIẢI ĐUÔI CÁ NGƯ VĨ]
-1. NHẬN DIỆN VÂN TAY:
-Cuối đường Sinh Đạo chẽ thành hai nhánh mềm mại tựa đuôi cá bơi ngược dòng (ngư vĩ hóa long).
-
-2. VẬN THẾ CẢ ĐỜI:
-- Tuổi trẻ bôn ba tha hương từ hai bàn tay trắng. Sau 45 tuổi kinh tế bứt phá ngoạn mục, của cải dồi dào, gia sản bề thế. Con cháu thông minh, đỗ đạt.`,
-    svgImage: generatePalmSvg('fish_tail')
+    meaning: 'Dân gian cho là trước vất vả, sau an nhàn',
+    keyLines: 'Cuối đường đời (gần cổ tay) tách thành hai nhánh như đuôi cá.',
+    description: 'Dân gian ví dấu này với cá chép vượt vũ môn: tuổi trẻ tự lập, vất vả, về sau đời sống khá dần lên.',
+    analysisDetail: `[PHAN_LOAI] Đuôi Cá Cuối Đường Đời [/PHAN_LOAI]
+[DAC_DIEM]
+- Đoạn cuối đường đời, chỗ gần cổ tay, tách thành hai nhánh.
+[/DAC_DIEM]
+[LUAN_BAN]
+Theo dân gian, người có dấu đuôi cá thường tự lập sớm, chịu khó, càng về sau càng có của ăn của để và con cháu sum vầy.
+[/LUAN_BAN]
+[LOI_KHUYEN]
+Kiên nhẫn với chặng đường đầu, mỗi bước nhỏ đều đang góp cho về sau.
+[/LOI_KHUYEN]`,
+    ...palmImages('fish_tail')
   },
 
-  // NHÓM 2: 4 SẮC THÁI KHÍ CHẤT & BỆNH LÝ BÀN TAY (BÁC SĨ JOSEF RANALD)
+  // NHÓM 2: 4 KHÍ CHẤT BÀN TAY (JOSEF RANALD)
   {
     id: 'hand_nong_nay',
-    name: 'Bàn Tay Nóng Nảy (Hỏa Tướng)',
-    bookTitle: 'Bác Sĩ Josef Ranald • Khảo Cứu Sắc Thái Bàn Tay & Bệnh Lý',
-    badge: 'Dục Tốc & Sáng Tạo 🔥',
+    name: 'Bàn Tay Nóng Nảy',
+    bookTitle: RANALD,
+    badge: 'Nhanh nhạy 🔥',
     badgeColor: 'bg-rose-500/20 text-rose-300 border-rose-400/40',
     category: 'ranald_temperament',
-    meaning: 'Dục tốc, phản xạ siêu nhanh, tự cao, giàu trí tưởng tượng nhưng tính khí thất thường',
-    keyLines: 'Bàn tay nhỏ, dài, tam giác, nhiều nếp nhăn & nhiều chỉ tay li ti. Ngón út ngắn, da tay thô, đường Tâm Đạo vặn xoắn như dây thừng.',
-    description: 'Theo nghiên cứu của Bác sĩ Josef Ranald, bàn tay này đại diện cho người mang hỏa khí thịnh: làm việc gì cũng muốn có kết quả tức thì, thông minh sáng tạo đột phá nhưng thiếu nhẫn nại và dễ bốc đồng.',
-    analysisDetail: `[KHẢO CỨU Y HỌC & TƯỚNG PHÁP - BÀN TAY NÓNG NẢY (JOSEF RANALD)]
-1. ĐẶC ĐIỂM GIẢI PHẪU:
-- Bàn tay hẹp, hình tam giác, ngón mềm mỏng nhọn, ngón út ngắn hơn đốt thứ hai ngón áp út.
-- Đường Tâm Đạo có dạng xích vặn xoắn như dây thừng, nhiều vân phụ li ti đan chéo biểu lộ tâm tư luôn dao động.
-
-2. TÂM LÝ & CÁ TÍNH:
-- Phản xạ cực nhanh, giàu sức tưởng tượng, có nhiều ý tưởng độc đáo đi trước thời đại.
-- Nhược điểm: Dục tốc, nóng giận bất chợt, tự cao và dễ bỏ cuộc giữa chừng khi gặp trở ngại kéo dài.
-
-3. DẤU HIỆU BỆNH LÝ (BÁC SĨ RANALD LƯU Ý):
-- Dễ bị căng thẳng hệ thần kinh thực vật, tim đập nhanh, hồi hộp, huyết áp dao động thất thường do năng lượng đốt cháy quá nhanh.
-
-4. LỜI KHUYÊN CẢI VẬN CỦA THẦY:
-Tập hít thở sâu, trước khi ra quyết định lớn hãy dừng lại 3 giây. Thiền định và ăn nhiều rau xanh giải nhiệt sẽ giúp tâm an, sự nghiệp thăng hoa bền vững.`,
-    healthNote: 'Lưu ý tim mạch, huyết áp và căng thẳng thần kinh do thức khuya hay áp lực dồn dập.',
-    svgImage: generatePalmSvg('hand_nong_nay')
+    meaning: 'Nhanh nhạy, giàu tưởng tượng, đôi khi thiếu kiên nhẫn',
+    keyLines: 'Bàn tay nhỏ, dài, nhiều nếp nhăn li ti; ngón út ngắn; đường tình cảm như dây thừng xoắn.',
+    description: 'Người làm gì cũng muốn thấy kết quả ngay, nhiều ý tưởng mới, nhưng dễ nóng và dễ chán khi việc kéo dài.',
+    analysisDetail: `[PHAN_LOAI] Bàn Tay Nóng Nảy [/PHAN_LOAI]
+[DAC_DIEM]
+- Bàn tay nhỏ, dài, có nhiều đường nhỏ li ti.
+- Ngón út ngắn, đường tình cảm có dạng xoắn như dây thừng.
+[/DAC_DIEM]
+[LUAN_BAN]
+Người phản ứng nhanh, giàu trí tưởng tượng, hay có ý tưởng đi trước. Điểm cần để ý là tính nóng vội và dễ bỏ dở khi gặp trở ngại lâu.
+[/LUAN_BAN]
+[LOI_KHUYEN]
+Trước việc lớn, dừng lại hít thở vài nhịp rồi hãy quyết. Chia việc dài thành từng phần nhỏ để giữ hứng thú.
+[/LOI_KHUYEN]`,
+    ...palmImages('hand_nong_nay')
   },
   {
     id: 'hand_lanh_dam',
-    name: 'Bàn Tay Lãnh Đạm (Thủy Tướng)',
-    bookTitle: 'Bác Sĩ Josef Ranald • Khảo Cứu Sắc Thái Bàn Tay & Bệnh Lý',
-    badge: 'Trầm Mặc Đa Tình ❄️',
+    name: 'Bàn Tay Lãnh Đạm',
+    bookTitle: RANALD,
+    badge: 'Trầm tĩnh ❄️',
     badgeColor: 'bg-blue-500/20 text-blue-300 border-blue-400/40',
     category: 'ranald_temperament',
-    meaning: 'Trầm mặc, lạnh lùng kín đáo bên ngoài nhưng đa tình sâu sắc, chuộng lý luận logic',
-    keyLines: 'Lòng bàn tay mềm, dày, ẩm ướt, ít chỉ tay, da rộng trắng nhạt. Móng tay rộng, lưng bàn tay có lấm chấm tàn nhang.',
-    description: 'Nhóm người trầm tĩnh, ít biểu lộ cảm xúc ra ngoài mặt nhưng bên trong nội tâm vô cùng thâm sâu. Có tư duy logic sắc sảo, kiên nhẫn làm việc tới cùng và có khả năng giữ bí mật phi thường.',
-    analysisDetail: `[KHẢO CỨU Y HỌC & TƯỚNG PHÁP - BÀN TAY LÃNH ĐẠM (JOSEF RANALD)]
-1. ĐẶC ĐIỂM GIẢI PHẪU:
-- Lòng bàn tay mềm, dày dặn, ẩm ướt, sắc da trắng nhạt, ngón tay ngắn không đều, móng rộng. Lưng bàn tay có đốm tàn nhang nhỏ.
-- Lòng bàn tay rất ít chỉ tay, các đường chính mờ nhạt nhưng sâu kín.
-
-2. TÂM LÝ & CÁ TÍNH:
-- Người trầm mặc, lạnh lùng, bình thản trước biến cố, kiên nhẫn bền bỉ.
-- Rất chuộng lý luận và bằng chứng thực tế. Trong tình cảm là người chung thủy, đa tình nhưng không thích phô trương.
-
-3. DẤU HIỆU BỆNH LÝ (BÁC SĨ RANALD LƯU Ý):
-- Tuần hoàn máu ngoại vi kém, dễ lạnh chân tay, nhạy cảm với khí lạnh, thấp khớp hoặc hệ bài tiết thận.
-
-4. LỜI KHUYÊN CẢI VẬN CỦA THẦY:
-Nên cởi mở chia sẻ tâm tư với người thân, tăng cường vận động ngoài trời đón ánh nắng ban mai để kích hoạt dương khí, công danh sẽ hanh thông gấp bội.`,
-    healthNote: 'Lưu ý tuần hoàn máu, chứng lạnh bàn tay chân và các bệnh lý phong hàn thấp khớp.',
-    svgImage: generatePalmSvg('hand_lanh_dam')
+    meaning: 'Trầm tĩnh, kín đáo, chuộng lý lẽ, tình cảm sâu',
+    keyLines: 'Lòng bàn tay mềm, dày, ít chỉ tay, da sáng màu; móng tay rộng.',
+    description: 'Người ít bộc lộ cảm xúc nhưng nội tâm sâu sắc, suy nghĩ có lý lẽ, kiên nhẫn và giữ lời.',
+    analysisDetail: `[PHAN_LOAI] Bàn Tay Lãnh Đạm [/PHAN_LOAI]
+[DAC_DIEM]
+- Lòng bàn tay dày, mềm, rất ít đường chỉ phụ.
+[/DAC_DIEM]
+[LUAN_BAN]
+Người điềm tĩnh trước biến cố, làm việc bền bỉ, thích lý lẽ rõ ràng. Trong tình cảm thì chung thủy, ít phô trương.
+[/LUAN_BAN]
+[LOI_KHUYEN]
+Thỉnh thoảng hãy nói ra điều mình nghĩ với người thân, mọi người sẽ hiểu và giúp bạn nhiều hơn.
+[/LOI_KHUYEN]`,
+    ...palmImages('hand_lanh_dam')
   },
   {
     id: 'hand_hon_gian',
-    name: 'Bàn Tay Tự Ái / Hờn Giận (Kim Tướng)',
-    bookTitle: 'Bác Sĩ Josef Ranald • Khảo Cứu Sắc Thái Bàn Tay & Bệnh Lý',
-    badge: 'Khát Vọng Quyền Lực ⚡',
+    name: 'Bàn Tay Tự Ái',
+    bookTitle: RANALD,
+    badge: 'Cầu tiến ⚡',
     badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-400/40',
     category: 'ranald_temperament',
-    meaning: 'Tự ái cao, tham vọng lớn lao, tự kiêu, ý chí thống trị và vươn lên đỉnh cao mạnh mẽ',
-    keyLines: 'Bàn tay vuông/chữ nhật, nhiều thịt, nóng ấm, lòng bàn tay trũng sâu. Chỉ tay rõ nét sậm màu, ngón dài, đầu ngón bè ra, đường Trí Đạo dài thẳng, ngón cái rất dài.',
-    description: 'Người có lòng bàn tay trũng sâu và ngón cái dài vượt trội thường có tham vọng chính trị hoặc kinh doanh tột bậc. Lòng tự ái và danh dự cá nhân cực cao, một khi bị xúc phạm sẽ quyết tâm phục thù bằng thành công vượt bậc.',
-    analysisDetail: `[KHẢO CỨU Y HỌC & TƯỚNG PHÁP - BÀN TAY TỰ ÁI (JOSEF RANALD)]
-1. ĐẶC ĐIỂM GIẢI PHẪU:
-- Khung bàn tay vuông vức, lòng bàn tay trũng như lòng chảo tạo thế tụ tài. Ngón cái rất dài và khỏe.
-- Đường ngang dưới (Trí Đạo) dài và thẳng tắp cắt ngang qua gò Hỏa Tinh.
-
-2. TÂM LÝ & CÁ TÍNH:
-- Tự ái cao, ghét cảm giác bị coi thường. Ý chí tranh đấu mãnh liệt, không bao giờ chấp nhận vị trí thứ hai.
-- Có khả năng lãnh đạo, quản lý sát sao, đòi hỏi sự hoàn hảo ở bản thân và người khác.
-
-3. DẤU HIỆU BỆNH LÝ (BÁC SĨ RANALD LƯU Ý):
-- Năng lượng đốt cháy quá mức, dễ bị stress dạ dày, viêm loét đường tiêu hóa, gan nóng và huyết áp cao do áp lực ganh đua.
-
-4. LỜI KHUYÊN CẢI VẬN CỦA THẦY:
-Học cách buông bỏ chấp niệm hơn thua. "Lùi một bước trời cao biển rộng", bao dung với người khác chính là tích lũy thêm đại phúc để giữ vững ngai vàng.`,
-    healthNote: 'Lưu ý bệnh lý dạ dày, loét bao tử và huyết áp cao do làm việc căng thẳng quá độ.',
-    svgImage: generatePalmSvg('hand_hon_gian')
+    meaning: 'Tự trọng cao, nhiều hoài bão, muốn vươn lên',
+    keyLines: 'Bàn tay vuông, nhiều thịt, lòng bàn tay trũng; ngón cái dài; đường trí tuệ dài và thẳng.',
+    description: 'Người coi trọng danh dự, không chịu thua kém, có tài quản lý và đòi hỏi cao ở bản thân lẫn người khác.',
+    analysisDetail: `[PHAN_LOAI] Bàn Tay Tự Ái [/PHAN_LOAI]
+[DAC_DIEM]
+- Lòng bàn tay trũng, ngón cái dài và khỏe.
+- Đường trí tuệ dài, thẳng.
+[/DAC_DIEM]
+[LUAN_BAN]
+Người nhiều hoài bão, có ý chí vươn lên, giỏi tổ chức và quản lý. Điểm cần để ý là lòng tự ái cao, dễ để bụng chuyện hơn thua.
+[/LUAN_BAN]
+[LOI_KHUYEN]
+"Lùi một bước trời cao biển rộng." Bao dung hơn một chút, đường đi sẽ rộng hơn nhiều.
+[/LOI_KHUYEN]`,
+    ...palmImages('hand_hon_gian')
   },
   {
     id: 'hand_uong_nganh',
-    name: 'Bàn Tay Ương Ngạnh (Thổ Tướng)',
-    bookTitle: 'Bác Sĩ Josef Ranald • Khảo Cứu Sắc Thái Bàn Tay & Bệnh Lý',
-    badge: 'Cương Trực Bất Khuất ⛰️',
+    name: 'Bàn Tay Ương Ngạnh',
+    bookTitle: RANALD,
+    badge: 'Cương trực ⛰️',
     badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
     category: 'ranald_temperament',
-    meaning: 'Ngang ngạnh, khảng khái, không ưa sự giả tạo, có tư tưởng độc lập cao siêu',
-    keyLines: 'Bàn tay rộng, ngắn, dày, nóng ướt, màu hồng hào. Lưng bàn tay có lông, ngón cái ngắn, gò Kim Tinh nổi cứng chắc, chỉ tay đậm màu hồng nhưng ít đường rườm rà.',
-    description: 'Tướng tay của người bản lĩnh, nói là làm, không sợ cường quyền. Thích tranh luận bảo vệ chân lý, sống thẳng thắn không vụ lợi nhưng đôi khi quá cứng rắn khiến người khác e dè.',
-    analysisDetail: `[KHẢO CỨU Y HỌC & TƯỚNG PHÁP - BÀN TAY ƯƠNG NGẠNH (JOSEF RANALD)]
-1. ĐẶC ĐIỂM GIẢI PHẪU:
-- Bàn tay dày cộm, chắc nịch, gò Kim Tinh (dưới ngón cái) nở vồng cứng cáp như đá tảng.
-- Chỉ tay màu hồng son đậm, sắc nét, ít đường vân phụ li ti, ngón cái ngắn vững chãi.
-
-2. TÂM LÝ & CÁ TÍNH:
-- Cương trực, bất khuất, ghét thói nịnh bợ. Tư tưởng tự do, độc lập, không chịu gò bó theo khuôn mẫu định sẵn.
-- Trực tính, có tài hùng biện, dám đứng mũi chịu sào bảo vệ công lý.
-
-3. DẤU HIỆU BỆNH LÝ (BÁC SĨ RANALD LƯU Ý):
-- Thể lực dồi dào, sức đề kháng cao nhưng cần lưu ý gan mật, axit uric và bệnh xương khớp khi về già do thói quen ăn uống đạm bạc không điều độ.
-
-4. LỜI KHUYÊN CẢI VẬN CỦA THẦY:
-Cần rèn luyện sự mềm mỏng, "cương nhu tương tế". Tránh tranh cãi vô bổ, dồn sức lực vào việc ích quốc lợi dân ắt tạo dựng sự nghiệp lưu danh thiên cổ.`,
-    healthNote: 'Lưu ý chức năng gan mật, hạn chế rượu bia và thức ăn nhiều dầu mỡ cay nóng.',
-    svgImage: generatePalmSvg('hand_uong_nganh')
+    meaning: 'Thẳng thắn, độc lập, không ưa giả tạo',
+    keyLines: 'Bàn tay rộng, ngắn, dày; ngón cái ngắn; phần thịt dưới ngón cái nổi chắc; ít đường chỉ phụ.',
+    description: 'Người nói là làm, sống thẳng thắn, có chính kiến riêng, đôi khi cứng rắn quá khiến người khác e dè.',
+    analysisDetail: `[PHAN_LOAI] Bàn Tay Ương Ngạnh [/PHAN_LOAI]
+[DAC_DIEM]
+- Bàn tay dày, chắc, phần thịt dưới ngón cái nổi rõ.
+- Đường chỉ đậm, ít đường phụ.
+[/DAC_DIEM]
+[LUAN_BAN]
+Người cương trực, ghét nịnh bợ, thích tự do và có chính kiến, dám đứng ra bảo vệ lẽ phải.
+[/LUAN_BAN]
+[LOI_KHUYEN]
+Cứng mà biết mềm đúng lúc ("cương nhu tương tế") thì việc gì cũng thuận hơn.
+[/LOI_KHUYEN]`,
+    ...palmImages('hand_uong_nganh')
   },
 
-  // NHÓM 3: TƯỚNG BÀN TAY BẬC DANH NHÂN THẾ GIỚI (HENRY REM & ISSBERNER HALDANE)
+  // NHÓM 3: HÌNH DÁNG BÀN TAY
   {
     id: 'hand_spatula',
-    name: 'Ngón Tay Cái Bay (Doigts Spatulés)',
-    bookTitle: 'Henry Rem & Ernst Issberner - Haldane (Berlin 1922)',
-    badge: 'Tướng Bậc Danh Nhân 🎨',
+    name: 'Bàn Tay Hình Cái Bay',
+    bookTitle: 'Một trong 7 loại bàn tay của C. S. d\'Arpentigny (Pháp, 1839), Cheiro thuật lại trong "Palmistry for All"',
+    badge: 'Hành động 🛠️',
     badgeColor: 'bg-purple-500/20 text-purple-300 border-purple-400/40',
     category: 'celebrity',
-    meaning: 'Tướng tay của các bậc danh tướng (Napoléon II) & danh họa bậc thầy (Rubens, Rembrandt)',
-    keyLines: 'Đầu các ngón tay nở bè ra hai bên hình chiếc bay/cái xẻng thợ nề (spatulé), khớp xương nổi rõ, gò Thái Dương & Hỏa Tinh phát triển rực rỡ.',
-    description: 'Nhà nghiên cứu Henry Rem thống kê các vĩ nhân lịch sử có bàn tay hình chiếc bay đều sở hữu năng lực thực tế và óc sáng tạo siêu phàm: từ Hoàng đế Napoléon II, triết gia Lamennais, đến các đại danh họa Rembrandt, Rubens, Bouguereau...',
-    analysisDetail: `[KHẢO CỨU DANH NHÂN THẾ GIỚI - NGÓN TAY CÁI BAY (HENRY REM)]
-1. ĐẶC ĐIỂM GIẢI PHẪU CỔ THƯ:
-- Đầu ngón tay nở rộng như hình cái xẻng (doigts spatulés), gò Thái Dương (nghệ thuật - danh vọng) nổi trội.
-- Khớp xương rõ ràng, đại diện cho năng lượng hành động thực tiễn bùng nổ.
-
-2. SỨ MỆNH & TÀI NĂNG BẬC THẦY:
-- Ghét lý thuyết suông, luôn hiện thực hóa ý tưởng thành tác phẩm, công trình hoặc chiến lược cụ thể.
-- Tinh thần tiên phong mở đường, không ngại khó khăn thử thách, có khả năng tạo ra bước ngoặt lịch sử trong chuyên môn.
-
-3. LỜI KHUYÊN CẢI VẬN CỦA THẦY:
-Hãy tập trung toàn bộ năng lượng vào một đam mê cốt lõi lớn nhất. Sự kiên trì và tài hoa thực tế của bạn sẽ để lại di sản trường tồn với thời gian!`,
-    svgImage: generatePalmSvg('hand_spatula')
+    meaning: 'Năng động, thực tế, thích bắt tay vào làm',
+    keyLines: 'Đầu các ngón tay bè rộng ra như cái bay thợ nề.',
+    description: 'Trong cách chia 7 loại tay của d\'Arpentigny, tay "hình cái bay" (spatulate) thuộc về người hoạt động, thích làm hơn nói, ưa khám phá cái mới.',
+    analysisDetail: `[PHAN_LOAI] Bàn Tay Hình Cái Bay [/PHAN_LOAI]
+[DAC_DIEM]
+- Đầu ngón tay bè rộng, khớp ngón rõ.
+[/DAC_DIEM]
+[LUAN_BAN]
+Người năng động, thực tế, thích biến ý tưởng thành việc cụ thể, không ngại thử thách và thường mở ra cách làm mới.
+[/LUAN_BAN]
+[LOI_KHUYEN]
+Dồn sức vào một mục tiêu chính, sự bền bỉ sẽ cho kết quả lớn.
+[/LOI_KHUYEN]`,
+    ...palmImages('hand_spatula')
   },
   {
     id: 'hand_tieu_thu',
-    name: 'Bàn Tay Nhỏ Tinh Tế (Tiểu Thủ Tinh Tú)',
-    bookTitle: 'Tài Liệu Thư Viện Bodleian (Đại Học Oxford, Thế Kỷ 13)',
-    badge: 'Mẫn Tiệp Khéo Léo 💡',
+    name: 'Bàn Tay Nhỏ Tinh Tế',
+    bookTitle: DAN_GIAN,
+    badge: 'Khéo léo 💡',
     badgeColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40',
     category: 'celebrity',
-    meaning: 'Tỉ mỉ, khéo léo bẩm sinh, có tài bắt chước, suy đoán và nhận thức nhanh nhạy phi thường',
-    keyLines: 'Kích thước bàn tay nhỏ nhắn so với tỷ lệ chiều cao cơ thể, ngón tay thanh thoát mềm dẻo, chỉ tay sắc bén.',
-    description: 'Người có bàn tay nhỏ nhắn so với tỷ lệ thân thể sở hữu trực giác quan sát tinh tế đến từng tiểu tiết. Có tài suy đoán tâm lý người khác, học một biết mười, rất khéo léo trong ngoại giao và nghệ thuật.',
-    analysisDetail: `[KHẢO CỨU CỔ THƯ OXFORD - TIỂU THỦ TINH TÚ]
-1. ĐẶC ĐIỂM HÌNH HỌC:
-- Bàn tay nhỏ nhắn, các ngón thuôn dài uyển chuyển, độ linh hoạt của khớp tay cực cao.
-
-2. TRÍ TUỆ & CÔNG DANH:
-- Khả năng nhận thức vấn đề trong chớp mắt, bắt chước và phát triển kỹ năng với tốc độ kinh ngạc.
-- Rất giỏi trong giao tiếp, đàm phán thương mãi, chế tác tinh xảo hoặc ngoại giao chiến lược.
-
-3. LỜI KHUYÊN CẢI VẬN CỦA THẦY:
-Tránh sa đà vào việc lo nghĩ những chuyện vụn vặt gây hao tổn nguyên khí. Hãy rèn luyện tầm nhìn đại cục để công danh rạng rỡ muôn nơi!`,
-    svgImage: generatePalmSvg('hand_tieu_thu')
+    meaning: 'Tỉ mỉ, khéo tay, học nhanh',
+    keyLines: 'Bàn tay nhỏ so với dáng người, ngón thon, mềm.',
+    description: 'Dân gian cho rằng người có bàn tay nhỏ, ngón thon thường tỉ mỉ, quan sát kỹ và khéo léo trong giao tiếp.',
+    analysisDetail: `[PHAN_LOAI] Bàn Tay Nhỏ Tinh Tế [/PHAN_LOAI]
+[DAC_DIEM]
+- Bàn tay nhỏ, ngón thon và linh hoạt.
+[/DAC_DIEM]
+[LUAN_BAN]
+Người để ý từng chi tiết nhỏ, học nhanh, khéo tay và khéo nói, hợp với việc cần sự tinh tế.
+[/LUAN_BAN]
+[LOI_KHUYEN]
+Đừng để chuyện vụn vặt làm mệt mình, hãy nhìn bức tranh lớn để chọn việc đáng làm.
+[/LOI_KHUYEN]`,
+    ...palmImages('hand_tieu_thu')
   }
 ];
-
-// Danh sách các loại tướng mặt chuẩn sách hướng dẫn (Thập Diện Tướng Pháp - Ma Y Thần Tướng & Liễu Trang Tướng Pháp)
+// Danh sách 8 dạng mặt. Cách gọi theo chữ Hán (田, 圓, 甲, 由, 同, 目) là lối "thập tự diện" quen dùng trong tướng thuật Trung Hoa.
 export const FACE_PATTERNS: FacePattern[] = [
   {
     id: 'face_dien',
     name: 'Tướng Mặt Chữ Điền',
-    bookTitle: 'Ma Y Thần Tướng • Trung Hậu Thành Cơ',
+    bookTitle: 'Dạng mặt chữ Điền (田), cách gọi dạng mặt theo chữ Hán trong tướng thuật Trung Hoa',
     badge: 'Phúc Hậu Vững Vàng ⭐⭐⭐',
     badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-400/40',
     meaning: 'Khuôn mặt vuông vức đầy đặn, sống có tình có nghĩa, hậu vận giàu sang',
     description: 'Mặt chữ Điền là chuẩn mực của người trung thực, đáng tin cậy, có ý chí bền bỉ vượt bậc, gầy dựng sự nghiệp vững như bàn thạch.',
-    analysisDetail: `[NHÂN DIỆN HỌC LUẬN GIẢI TƯỚNG MẶT CHỮ ĐIỀN]
-1. ĐẶC ĐIỂM NHẬN DIỆN:
+    analysisDetail: `[PHAN_LOAI] Tướng Mặt Chữ Điền [/PHAN_LOAI]
+[DAC_DIEM]
 Trán vuông vức, xương hàm nở nang đầy đặn, khuôn mặt cân đối hình chữ Điền (田).
-
-2. TÍNH CÁCH & VẬN SỐ:
+[/DAC_DIEM]
+[LUAN_BAN]
 - Tính tình cương trực, trọng chữ tín, làm việc cẩn trọng và kiên nhẫn.
-- Là trụ cột vững chắc của gia đình và tổ chức. Trung vận tích lũy tài sản rất lớn.`,
+- Là trụ cột vững chắc của gia đình và tổ chức. Trung vận tích lũy tài sản rất lớn.
+[/LUAN_BAN]`,
     imageUrl: '/assets/tuong_mat_chu_dien.jpg'
   },
   {
     id: 'face_vien',
     name: 'Tướng Mặt Chữ Viên',
-    bookTitle: 'Thần Tướng Toàn Thư • Viên Mãn Phú Khí',
+    bookTitle: 'Dạng mặt chữ Viên (圓), cách gọi dạng mặt theo chữ Hán trong tướng thuật Trung Hoa',
     badge: 'Phúc Đức Đôn Hậu ⭐⭐⭐',
     badgeColor: 'bg-rose-500/20 text-rose-300 border-rose-400/40',
     meaning: 'Khuôn mặt tròn trịa đầy đặn, tính tình hòa nhã, kinh doanh buôn bán đại phát',
     description: 'Mặt chữ Viên (Hình Thủy) chủ về tính tình khoan dung độ lượng, duyên ăn nói khéo léo, tiền tài dồi dào, hậu vận ấm no sung túc.',
-    analysisDetail: `[NHÂN DIỆN HỌC LUẬN GIẢI TƯỚNG MẶT CHỮ VIÊN (MẶT TRÒN)]
-1. ĐẶC ĐIỂM NHẬN DIỆN:
+    analysisDetail: `[PHAN_LOAI] Tướng Mặt Chữ Viên [/PHAN_LOAI]
+[DAC_DIEM]
 Khuôn mặt tròn trịa, gò má và cằm đầy đặn, da dẻ nhuận hồng, mắt sáng miệng hay cười thân thiện.
-
-2. TÀI LỘC & NHÂN DUYÊN:
+[/DAC_DIEM]
+[LUAN_BAN]
 - Tính tình cởi mở, bao dung, dễ kết giao và rất được lòng mọi người xung quanh.
-- Duyên kinh thương buôn bán cực vượng, tụ tài tụ lộc, gia đình hòa thuận an vui.`,
+- Duyên kinh thương buôn bán cực vượng, tụ tài tụ lộc, gia đình hòa thuận an vui.
+[/LUAN_BAN]`,
     imageUrl: '/assets/tuong_mat_chu_vien.jpg'
   },
   {
     id: 'face_xoan',
     name: 'Tướng Mặt Trái Xoan',
-    bookTitle: 'Liễu Trang Tướng Pháp • Thanh Tú Quý Tướng',
+    bookTitle: 'Cách gọi dân gian Việt Nam',
     badge: 'Quý Nhân Phù Trợ ⭐⭐⭐',
     badgeColor: 'bg-purple-500/20 text-purple-300 border-purple-400/40',
     meaning: 'Khuôn mặt thanh thoát thon gọn, thông minh khéo léo, duyên phận tốt lành',
     description: 'Mặt trái xoan thanh tú chủ về người thông minh, nhạy bén trong giao tiếp, được quý nhân yêu thương che chở, cuộc đời hanh thông.',
-    analysisDetail: `[NHÂN DIỆN HỌC LUẬN GIẢI TƯỚNG MẶT TRÁI XOAN]
-1. ĐẶC ĐIỂM NHẬN DIỆN:
+    analysisDetail: `[PHAN_LOAI] Tướng Mặt Trái Xoan [/PHAN_LOAI]
+[DAC_DIEM]
 Đường nét khuôn mặt mềm mại, cằm thon tròn, trán cao vừa phải, khí sắc quang minh nhuận hồng.
-
-2. NHÂN DUYÊN & TÀI LỘC:
+[/DAC_DIEM]
+[LUAN_BAN]
 - Rất giỏi ngoại giao và nghệ thuật, được mọi người xung quanh nâng đỡ.
-- Đời sống tinh thần phong phú, gia đạo êm ấm viên mãn.`,
+- Đời sống tinh thần phong phú, gia đạo êm ấm viên mãn.
+[/LUAN_BAN]`,
     imageUrl: '/assets/tuong_mat_trai_xoan.jpg'
   },
   {
     id: 'face_giap',
     name: 'Tướng Mặt Chữ Giáp',
-    bookTitle: 'Liễu Trang Tướng Pháp • Thông Minh Tuệ Giác',
+    bookTitle: 'Dạng mặt chữ Giáp (甲), cách gọi dạng mặt theo chữ Hán trong tướng thuật Trung Hoa',
     badge: 'Tài Hoa Xuất Chúng ⭐⭐⭐',
     badgeColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40',
     meaning: 'Trán cao rộng, cằm thon thanh tú, trí tuệ siêu quần, tiền vận thăng tiến vinh hiển',
     description: 'Mặt chữ Giáp (甲) có thượng đình phát triển vượt trội, chủ về người học rộng tài cao, sáng tạo xuất chúng, sớm thành công trong học thuật và nghệ thuật.',
-    analysisDetail: `[NHÂN DIỆN HỌC LUẬN GIẢI TƯỚNG MẶT CHỮ GIÁP]
-1. ĐẶC ĐIỂM NHẬN DIỆN:
+    analysisDetail: `[PHAN_LOAI] Tướng Mặt Chữ Giáp [/PHAN_LOAI]
+[DAC_DIEM]
 Trán cao rộng và nở nang biểu trưng cho tư duy uyên bác; khuôn mặt thon gọn dần về phía cằm thanh tú.
-
-2. CÔNG DANH & TRÍ TUỆ:
+[/DAC_DIEM]
+[LUAN_BAN]
 - Khả năng tiếp thu và xử lý thông tin cực nhanh, có năng khiếu đặc biệt về chiến lược và sáng tạo.
-- Tiền vận đỗ đạt hoặc tạo dựng danh tiếng sớm, cuộc sống phong lưu nho nhã.`,
+- Tiền vận đỗ đạt hoặc tạo dựng danh tiếng sớm, cuộc sống phong lưu nho nhã.
+[/LUAN_BAN]`,
     imageUrl: '/assets/tuong_mat_chu_giap.jpg'
   },
   {
     id: 'face_do',
     name: 'Tướng Mặt Chữ Do',
-    bookTitle: 'Ma Y Thần Tướng • Khổ Tận Cam Lai',
+    bookTitle: 'Dạng mặt chữ Do (由), cách gọi dạng mặt theo chữ Hán trong tướng thuật Trung Hoa',
     badge: 'Hậu Vận Đại Phát ⭐⭐⭐',
     badgeColor: 'bg-amber-600/20 text-amber-200 border-amber-500/40',
     meaning: 'Trán hẹp cằm nở, cần cù chịu khó, trung và hậu vận tích lũy điền sản rất lớn',
     description: 'Mặt chữ Do (由) có hạ đình nở nang vững chắc, chủ về người tự lực cánh sinh, bền bỉ kiên trì, càng lớn tuổi càng giàu sang phú quý.',
-    analysisDetail: `[NHÂN DIỆN HỌC LUẬN GIẢI TƯỚNG MẶT CHỮ DO]
-1. ĐẶC ĐIỂM NHẬN DIỆN:
+    analysisDetail: `[PHAN_LOAI] Tướng Mặt Chữ Do [/PHAN_LOAI]
+[DAC_DIEM]
 Thượng đình (trán) hơi hẹp, nhưng từ gò má xuống xương hàm và cằm nở nang vững chãi, cằm dày thịt.
-
-2. VẬN MỆNH & ĐIỀN SẢN:
+[/DAC_DIEM]
+[LUAN_BAN]
 - Thời trẻ bươn chải kiên cường, tôi rèn bản lĩnh, không bao giờ bỏ cuộc trước nghịch cảnh.
-- Bước vào trung và hậu vận đại cát đại phát, tài sản đất đai tích tụ dồi dào, con cháu hiếu thuận.`,
+- Bước vào trung và hậu vận đại cát đại phát, tài sản đất đai tích tụ dồi dào, con cháu hiếu thuận.
+[/LUAN_BAN]`,
     imageUrl: '/assets/tuong_mat_chu_do.jpg'
   },
   {
     id: 'face_dong',
     name: 'Tướng Mặt Chữ Đồng',
-    bookTitle: 'Thái Ất Thần Tướng • Ngũ Nhạc Triều Quy',
+    bookTitle: 'Dạng mặt chữ Đồng (同), cách gọi dạng mặt theo chữ Hán trong tướng thuật Trung Hoa',
     badge: 'Vương Giả Lãnh Tụ ⭐⭐⭐',
     badgeColor: 'bg-yellow-500/20 text-yellow-300 border-yellow-400/40',
     meaning: 'Mặt vuông tròn hài hòa, ngũ nhạc triều quy, cốt cách đại tướng, danh lừng bốn bể',
     description: 'Mặt chữ Đồng (同) là tướng mạo hoàn mỹ của bậc lãnh đạo, khí phách phi phàm, tài đức vẹn toàn, quyền uy hiển hách được muôn người kính trọng.',
-    analysisDetail: `[NHÂN DIỆN HỌC LUẬN GIẢI TƯỚNG MẶT CHỮ ĐỒNG]
-1. ĐẶC ĐIỂM NHẬN DIỆN:
+    analysisDetail: `[PHAN_LOAI] Tướng Mặt Chữ Đồng [/PHAN_LOAI]
+[DAC_DIEM]
 Khuôn mặt hình chữ nhật vuông vức nhưng góc cạnh tròn trịa đầy đặn, mày rậm mắt sáng, ngũ quan tương xứng quy về sống mũi.
-
-2. QUYỀN UY & SỰ NGHIỆP:
+[/DAC_DIEM]
+[LUAN_BAN]
 - Tố chất thủ lĩnh bẩm sinh, tầm nhìn sâu rộng, quyết đoán và có sức hiệu triệu lớn.
-- Thường nắm giữ vị trí chủ chốt hoặc đứng đầu các tổ chức lớn, để lại sự nghiệp rạng danh.`,
+- Thường nắm giữ vị trí chủ chốt hoặc đứng đầu các tổ chức lớn, để lại sự nghiệp rạng danh.
+[/LUAN_BAN]`,
     imageUrl: '/assets/tuong_mat_chu_dong.jpg'
   },
   {
     id: 'face_muc',
     name: 'Tướng Mặt Chữ Mục',
-    bookTitle: 'Quản Lạc Nhân Tướng • Thanh Cao Diên Thọ',
+    bookTitle: 'Dạng mặt chữ Mục (目), cách gọi dạng mặt theo chữ Hán trong tướng thuật Trung Hoa',
     badge: 'Thâm Trầm Trường Thọ ⭐⭐⭐',
     badgeColor: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/40',
     meaning: 'Khuôn mặt thon dài thanh nhã, thâm trầm kín đáo, thích tư duy triết lý, phúc thọ an khang',
     description: 'Mặt chữ Mục (目 • Hình Mộc) chủ về người có chiều sâu nội tâm, phong thái nho nhã, sống thanh tao thoát tục, trường thọ diên niên.',
-    analysisDetail: `[NHÂN DIỆN HỌC LUẬN GIẢI TƯỚNG MẶT CHỮ MỤC]
-1. ĐẶC ĐIỂM NHẬN DIỆN:
+    analysisDetail: `[PHAN_LOAI] Tướng Mặt Chữ Mục [/PHAN_LOAI]
+[DAC_DIEM]
 Khuôn mặt thon dài, sống mũi cao thẳng, khoảng cách các bộ vị thanh nhã, ánh mắt tĩnh lặng thâm thúy.
-
-2. TÂM TÍNH & TUỔI THỌ:
+[/DAC_DIEM]
+[LUAN_BAN]
 - Thích sự tĩnh lặng, nghiên cứu sâu sắc về đạo lý, chuyên môn hoặc học thuật đỉnh cao.
-- Tâm tính an nhiên, không chuộng phù hoa náo nhiệt, hưởng tuổi thọ cao và hậu vận an nhàn.`,
+- Tâm tính an nhiên, không chuộng phù hoa náo nhiệt, hưởng tuổi thọ cao và hậu vận an nhàn.
+[/LUAN_BAN]`,
     imageUrl: '/assets/tuong_mat_chu_muc.jpg'
   },
   {
     id: 'face_tam_dinh',
     name: 'Tướng Mặt Tam Đình Bình Quân',
-    bookTitle: 'Thần Tướng Toàn Thư • Tam Đình Cân Đối',
+    bookTitle: 'Tam Đình (ba phần mặt), được chép trong sách tướng "Thần Tướng Toàn Biên" (神相全編)',
     badge: 'Công Thành Danh Toại ⭐⭐⭐',
     badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
     meaning: 'Thượng đình, Trung đình, Hạ đình đều tăm tắp, cả đời phú quý thọ khang',
-    description: 'Khoảng cách từ chân tóc đến chân mày, từ chân mày đến đầu mũi, và từ đầu mũi đến cằm chia đều tỉ lệ vàng 1:1:1. Tướng người hoàn hảo cả tiền - trung - hậu vận.',
-    analysisDetail: `[NHÂN DIỆN HỌC LUẬN GIẢI TAM ĐÌNH BÌNH QUÂN]
-1. ĐẶC ĐIỂM NHẬN DIỆN:
+    description: 'Khoảng cách từ chân tóc đến chân mày, từ chân mày đến đầu mũi, và từ đầu mũi đến cằm dài gần bằng nhau. Tướng người hoàn hảo cả tiền - trung - hậu vận.',
+    analysisDetail: `[PHAN_LOAI] Tướng Mặt Tam Đình Bình Quân [/PHAN_LOAI]
+[DAC_DIEM]
 Thượng Đình (Trí tuệ), Trung Đình (Công danh sự nghiệp) và Hạ Đình (Hậu vận con cháu) cân xứng tuyệt mỹ.
-
-2. VẬN HẠN CẢ ĐỜI:
+[/DAC_DIEM]
+[LUAN_BAN]
 - Cả ba giai đoạn tiền vận, trung vận và hậu vận đều phát triển thuận lợi, không có thăng trầm đứt gãy lớn.
-- Số đại cát đại lợi, tuổi thọ cao và phúc đức truyền đời.`,
+- Số đại cát đại lợi, tuổi thọ cao và phúc đức truyền đời.
+[/LUAN_BAN]`,
     imageUrl: '/assets/tuong_mat_tam_dinh.jpg'
   }
 ];
@@ -964,46 +927,90 @@ export const BODY_PATTERNS: BodyPattern[] = [
 ];
 
 // CẨM NANG KHẢO CỨU THỦ TƯỚNG HỌC (HISTORICAL & SCIENTIFIC DATABASE)
-export const PALMISTRY_HISTORICAL_DOC = {
-  title: 'Tổng Hợp Khoa Học & Cổ Thư Khảo Cứu Chỉ Tay (Chiromancy)',
-  author: 'Funk & Wagnalls New Encyclopedia (1992) • Bác Sĩ Josef Ranald • Henry Rem',
-  summary: 'Hệ thống tài liệu nghiên cứu xuyên suốt từ thời Chaldeans, Ai Cập Cổ Đại, triết học Aristotle & Plato (thế kỷ 4 TCN), thư viện Bodleian Oxford (thế kỷ 13), công trình John Lydgate (1420), Ernst Issberner - Haldane (Berlin, 1922) đến các nghiên cứu y khoa, tâm lý học và chẩn đoán bệnh lý của Josef Ranald.',
+export interface ReadingDocSource {
+  label: string;
+  url: string;
+}
+
+export interface ReadingDoc {
+  title: string;
+  summary: string;
+  sections: { title: string; content: string }[];
+  sources: ReadingDocSource[];
+  note: string;
+}
+
+const COMMON_NOTE = 'Xem tướng, xem chỉ tay là nét văn hóa lâu đời, kết quả chỉ để tham khảo và chiêm nghiệm. Khoa học hiện nay chưa chứng minh được chỉ tay hay khuôn mặt cho biết trước vận mệnh. Mọi chuyện sức khỏe, bạn hãy hỏi bác sĩ.';
+
+// Phần "Tìm hiểu thêm" về chỉ tay (người dùng mở khi muốn đọc sâu)
+export const PALMISTRY_HISTORICAL_DOC: ReadingDoc = {
+  title: 'Xem chỉ tay: nguồn gốc và cách đọc',
+  summary: 'Theo Bách khoa toàn thư Britannica, thuật xem chỉ tay có thể bắt nguồn từ Ấn Độ cổ, rồi lan sang Trung Hoa, Ba Tư, Ai Cập và Hy Lạp. Ở châu Âu, thuật này nở rộ lại vào thế kỷ 19 với C. S. d\'Arpentigny và Cheiro.',
   sections: [
     {
-      title: 'I. Lịch Sử Phát Triển Hơn 4.000 Năm',
-      content: `Thuật xem chỉ tay (Palmistry / Chiromancy) là một bộ môn tìm hiểu đời người phát triển từ lâu đời. Theo Funk & Wagnalls New Encyclopedia (1992), thuật này được biết đến từ thời cực thịnh của người Chaldeans, Assyrians, người Ai Cập Cổ Đại và người Hebrews.
-
-Những triết gia vĩ đại như Plato (428 - 347 TCN) và Aristotle (384 - 322 TCN) đã lưu tâm sâu sắc đến mối liên hệ giữa các dấu hiệu trên bàn tay với cá tính và bệnh lý con người.
-
-Tại thư viện Bodleian ở Đại học Oxford, các nhà nghiên cứu đã tìm thấy các tư liệu và tranh vẽ dạng thể bàn tay từ thế kỷ 13. Năm 1420, John Lydgate tiếp tục hệ thống hóa. Đến năm 1922, Ernst Issberner - Haldane xuất bản công trình danh tiếng "Die Wissenschaftliche Handlesekunst Chirosophie" tại Berlin mô tả chi tiết ảnh hưởng và biểu tượng của các gò và đường chỉ tay.`
+      title: '1. Bốn đường chính',
+      content: `- Đường tình cảm (Tâm đạo): đường trên cùng, chạy ngang dưới chân các ngón tay.
+- Đường trí tuệ (Trí đạo): đường ở giữa, chạy ngang lòng bàn tay.
+- Đường đời (Sinh đạo): đường cong ôm quanh phần thịt dưới ngón cái.
+- Đường sự nghiệp (Định mệnh): đường dọc từ cổ tay đi lên phía ngón giữa. Không phải ai cũng có đường này.`
     },
     {
-      title: 'II. Mối Liên Hệ Y Khoa, Tâm Lý Học & Chẩn Đoán Bệnh Lý',
-      content: `Ngày nay, các nhà khoa học, đặc biệt là các nhà sinh lý học và tâm lý học (Corman, Kurt Lewin, Haymaaus, Kretchmer, Binet Simon, Le Senne, Wiersma, Henry Rem, Charlotte Wolfe, Josef Ranald, V.Pardo Costello...) đã chứng minh sự liên quan mật thiết giữa hệ thần kinh, não bộ với các nếp nhăn và vân tay.
-
-Bàn tay phản ánh tình trạng khí huyết, hoạt động của các tuyến nội tiết và hệ thần kinh thực vật. Sự thay đổi màu sắc, độ sâu, các dấu hiệu cắt phá trên đường Sinh Đạo, Trí Đạo, Tâm Đạo giúp chẩn đoán sớm các nguy cơ về tim mạch, huyết áp, suy nhược thần kinh hay rối loạn tiêu hóa.`
+      title: '2. Xem tay nào?',
+      content: `- Lệ Á Đông "nam tả nữ hữu": nam xem tay trái, nữ xem tay phải.
+- Cheiro khuyên xem cả hai tay: tay trái cho thấy nết bẩm sinh, tay phải cho thấy điều mình tự rèn luyện.`
     },
     {
-      title: 'III. Bốn Sắc Thái Khí Chất Của Bác Sĩ Josef Ranald',
-      content: `Bác sĩ Josef Ranald đã phân loại 4 sắc thái khí chất cốt lõi dựa trên giải phẫu bàn tay:
-
-1. Bàn tay Nóng Nảy: Bàn tay tam giác nhỏ dài, nhiều nếp nhăn, ngón út ngắn, da tay thô, đường Tâm Đạo như dây thừng vặn xoắn. Cá tính nóng nảy, dục tốc, tự cao, giàu tưởng tượng nhưng tính khí thất thường. Sức khỏe dễ căng thẳng tim mạch, huyết áp.
-
-2. Bàn tay Lãnh Đạm: Lòng bàn tay mềm, dày, ẩm ướt, ngón ngắn không đều, ít chỉ tay, da trắng nhạt, có lấm chấm tàn nhang. Cá tính trầm mặc, lạnh lùng bề ngoài nhưng đa tình sâu sắc, chuộng lý luận logic. Sức khỏe lưu ý tuần hoàn máu và phong hàn thấp khớp.
-
-3. Bàn tay Hờn Giận (Tự Ái): Bàn tay vuông/chữ nhật, nhiều thịt, lòng bàn tay trũng, chỉ tay rõ nét sậm màu, ngón cái rất dài, Trí Đạo dài thẳng tắp. Cá tính tự ái cao, tham vọng quyền lực tột bậc. Bác sĩ Ranald cảnh báo người mang tướng tay này dễ tổn hao sức lực do stress dạ dày và ganh đua.
-
-4. Bàn tay Ương Ngạnh: Bàn tay rộng ngắn dày, nóng ướt, màu hồng son, gò Kim Tinh nổi cứng chắc, ngón cái ngắn, chỉ tay đậm hồng nhưng ít đường vụn vặt. Cá tính cương nghị, bất khuất, thẳng thắn, không nể nang ai, có tư tưởng độc lập cao siêu.`
+      title: '3. Hình dáng bàn tay',
+      content: `C. S. d'Arpentigny (Pháp, sách "La Chirognomie", 1839) chia bàn tay làm 7 loại: sơ khai, vuông, hình cái bay, triết lý, hình nón, nhọn và hỗn hợp. Cheiro thuật lại cách chia này trong "Palmistry for All". Mẫu "Bàn tay hình cái bay" trong app lấy từ đây.`
     },
     {
-      title: 'IV. Ngón Tay Hình Cái Bay (Doigts Spatulés) Của Bậc Danh Nhân',
-      content: `Nhà nghiên cứu Henry Rem phát hiện nhóm ngón tay hình chiếc bay/chiếc xẻng thợ nề (doigts spatulés) đặc trưng cho những người có năng lượng hành động thực tiễn phi thường và sáng tạo kiệt xuất:
-
-- Về chính khách & quân sự: Hoàng đế Napoléon II, Lamennais, Fernand Lubori...
-- Về hội họa danh họa: Rembrandt, Rubens, Jordaens, Bouguereau...
-- Về kịch nghệ & nghệ thuật: Faure de L'Opéra, Antoine...
-
-Người có ngón tay hình cái bay luôn biến lý thuyết thành hành động thực tiễn, thích khai phá những con đường mới và gặt hái những thành tựu để đời cho nhân loại.`
+      title: '4. Bốn khí chất bàn tay',
+      content: `Bốn mẫu Nóng nảy, Lãnh đạm, Tự ái, Ương ngạnh trong app theo cách chia của Josef Ranald, nhà xem chỉ tay người Mỹ, sách "How to Know People by Their Hands" (1938).`
+    },
+    {
+      title: '5. Chỉ tay chữ Nhất dưới góc nhìn y học',
+      content: `Theo MedlinePlus (Thư viện Y khoa Quốc gia Mỹ), nếp gấp ngang duy nhất trên lòng bàn tay gặp ở khoảng 1/30 người, nam nhiều gấp đôi nữ, và thường hoàn toàn bình thường.`
+    },
+    {
+      title: '6. Các mẫu dân gian',
+      content: `Chữ M, Thỏi vàng, Đuôi cá, Bàn tay nhỏ là kinh nghiệm truyền miệng ở Á Đông. Các mẫu này được ghi rõ là dân gian để phân biệt với nội dung có trong sách.`
     }
-  ]
+  ],
+  sources: [
+    { label: 'Encyclopaedia Britannica: Palmistry', url: 'https://www.britannica.com/topic/palmistry' },
+    { label: 'Cheiro, Palmistry for All (Project Gutenberg)', url: 'https://www.gutenberg.org/ebooks/20480' },
+    { label: 'Leo Markun, What You Should Know About Palmistry, 1927 (Project Gutenberg)', url: 'https://www.gutenberg.org/ebooks/79270' },
+    { label: 'MedlinePlus: Single palmar crease', url: 'https://medlineplus.gov/ency/article/003290.htm' },
+    { label: 'Wikipedia: Palmistry', url: 'https://en.wikipedia.org/wiki/Palmistry' }
+  ],
+  note: COMMON_NOTE
+};
+
+// Phần "Tìm hiểu thêm" về tướng mặt
+export const FACE_READING_DOC: ReadingDoc = {
+  title: 'Xem tướng mặt: Tam Đình và các dạng mặt',
+  summary: 'Nhân tướng học Trung Hoa xem hình dáng và tỉ lệ khuôn mặt để luận tính cách. Một bộ sách tướng cổ hay được trích dẫn là "Thần Tướng Toàn Biên" (神相全編).',
+  sections: [
+    {
+      title: '1. Tam Đình (ba phần mặt)',
+      content: `- Thượng đình: từ chân tóc tới chân mày, ứng với tuổi trẻ.
+- Trung đình: từ chân mày tới chóp mũi, ứng với tuổi trung niên.
+- Hạ đình: từ chóp mũi tới cằm, ứng với tuổi già.
+Ba phần dài gần bằng nhau được xem là cân đối.`
+    },
+    {
+      title: '2. Các dạng mặt gọi theo chữ Hán',
+      content: `Người xưa ví khuôn mặt với hình một chữ Hán, gọi là "thập tự diện" (mười dạng mặt): 田 Điền (vuông), 圓 Viên (tròn), 甲 Giáp (trán rộng cằm nhọn), 由 Do (trán hẹp hàm rộng), 同 Đồng (dài vuông), 目 Mục (dài hẹp)... App dùng 6 dạng hay gặp nhất, thêm mặt trái xoan (cách gọi dân gian Việt Nam) và mẫu Tam Đình cân đối.`
+    },
+    {
+      title: '3. Chụp ảnh thế nào cho đúng',
+      content: `Nhìn thẳng vào máy, bỏ kính, vén tóc để lộ trán, đứng chỗ ánh sáng đều (không ngược sáng), giữ nét mặt tự nhiên.`
+    }
+  ],
+  sources: [
+    { label: 'Wikipedia tiếng Trung: 面相學 (có trích Thần Tướng Toàn Biên về Tam Đình)', url: 'https://zh.wikipedia.org/wiki/面相學' },
+    { label: 'Wikipedia: Mien Shiang (tướng mặt Trung Hoa)', url: 'https://en.wikipedia.org/wiki/Mien_Shiang' },
+    { label: 'Wikipedia: Physiognomy (lịch sử và đánh giá khoa học)', url: 'https://en.wikipedia.org/wiki/Physiognomy' }
+  ],
+  note: COMMON_NOTE
 };
