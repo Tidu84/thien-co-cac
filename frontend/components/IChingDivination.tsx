@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { IChingLine, IChingResult } from '../types';
 import { HEXAGRAMS_MAP } from '../constants';
+import { castHexagram } from '../services/ichingService';
 import { explainIChingWithGemini } from '../services/geminiService';
 import { getActiveDossierName } from '../services/dossierService';
 import { Sparkles, Coins, RotateCcw, Loader2, CheckCircle2 } from 'lucide-react';
@@ -121,18 +122,8 @@ export const IChingDivination: React.FC<IChingProps> = ({ initialQuestion = '', 
 
   // Xác định tên quẻ từ 6 hào
   const finalizeHexagram = async (completedLines: IChingLine[]) => {
-    // Map binary of 6 lines to a hexagram
-    const yangCount = completedLines.filter(l => l.isYang).length;
-    let hexNumber = 11; // Default Địa Thiên Thái
-    if (yangCount === 6) hexNumber = 1; // Thuần Càn
-    else if (yangCount === 0) hexNumber = 2; // Thuần Khôn
-    else if (yangCount === 5) hexNumber = 14; // Đại Hữu
-    else if (yangCount === 1) hexNumber = 24; // Địa Lôi Phục
-    else if (yangCount === 3 && completedLines[0].isYang) hexNumber = 63; // Ký Tế
-    else if (yangCount === 3 && !completedLines[0].isYang) hexNumber = 64; // Vị Tế
-    else if (yangCount === 4) hexNumber = 42; // Ích
-    else if (yangCount === 2) hexNumber = 29; // Khảm
-    else hexNumber = 30; // Ly
+    // Tra quẻ theo quẻ thượng / quẻ hạ (thứ tự Văn Vương); hào đầu tiên gieo là hào sơ (dưới cùng)
+    const { primaryNumber: hexNumber } = castHexagram(completedLines);
 
     const hexInfo = HEXAGRAMS_MAP[hexNumber] || {
       name: `Quẻ Dịch Số ${hexNumber}`,
