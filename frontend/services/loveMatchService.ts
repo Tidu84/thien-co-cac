@@ -13,25 +13,10 @@ export function calculateCungPhi(lunarYear: number, gender: 'nam' | 'nu'): { cun
     sum = String(sum).split('').reduce((acc, digit) => acc + parseInt(digit, 10), 0);
   }
 
-  let code = 1;
-  if (lunarYear < 2000) {
-    if (gender === 'nam') {
-      code = (11 - sum) % 9;
-      if (code === 0) code = 9;
-    } else {
-      code = (4 + sum) % 9;
-      if (code === 0) code = 9;
-    }
-  } else {
-    // Năm từ 2000 trở đi
-    if (gender === 'nam') {
-      code = (10 - sum) % 9;
-      if (code === 0) code = 9;
-    } else {
-      code = (5 + sum) % 9;
-      if (code === 0) code = 9;
-    }
-  }
+  // Tổng chữ số năm sinh đồng dư với năm sinh theo mod 9, nên một công thức dùng đúng cho mọi thế kỷ
+  // (Kiểm chứng: nam 1999 Khảm, nam 2000 Ly, nữ 2000 Càn, nam 2001 Cấn).
+  let code = gender === 'nam' ? (11 - sum) % 9 : (4 + sum) % 9;
+  if (code <= 0) code += 9;
 
   // Quy chuẩn số 5: Nam quy về Khôn (2), Nữ quy về Cấn (8)
   if (code === 5) {
