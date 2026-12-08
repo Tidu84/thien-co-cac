@@ -503,7 +503,15 @@ app.post('/api-proxy', async (req, res) => {
 
 // --- Xem tướng mặt / chỉ tay / toàn thân ---
 // Lời dặn gửi máy luận nằm ở tuongPhap.js (tầng hậu trường), không gửi xuống trình duyệt.
-const TUONG_PHAP_MODEL = process?.env?.TUONG_PHAP_MODEL || 'gemini-2.5-flash';
+// Máy luận: Gemini 3.1 Pro (bản xem trước). Không dùng dòng Gemini 4.
+// Bản 3.1 Pro trên Vertex AI chỉ có ở vùng "global", nên gọi qua máy chủ chung aiplatform.googleapis.com.
+const TUONG_PHAP_MODEL = process?.env?.TUONG_PHAP_MODEL || 'gemini-3.1-pro-preview';
+const MAY_LUAN_LOCATION = process?.env?.MAY_LUAN_LOCATION || 'global';
+const MAY_LUAN_HOST = MAY_LUAN_LOCATION === 'global'
+  ? 'aiplatform.googleapis.com'
+  : `${MAY_LUAN_LOCATION}-aiplatform.googleapis.com`;
+const mayLuanUrl = () =>
+  `https://${MAY_LUAN_HOST}/v1/projects/${GOOGLE_CLOUD_PROJECT}/locations/${MAY_LUAN_LOCATION}/publishers/google/models/${TUONG_PHAP_MODEL}:generateContent`;
 const TUONG_PHAP_TYPES = new Set(['face', 'palm', 'body']);
 const IMAGE_DATA_URL = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/;
 
@@ -530,7 +538,7 @@ app.post('/api/xem-tuong', async (req, res) => {
   try {
     const accessToken = await getAccessToken(res);
     if (!accessToken) return;
-    const apiUrl = `https://aiplatform.clients6.google.com/v1/projects/${GOOGLE_CLOUD_PROJECT}/locations/${GOOGLE_CLOUD_LOCATION}/publishers/google/models/${TUONG_PHAP_MODEL}:generateContent`;
+    const apiUrl = mayLuanUrl();
     const apiResponse = await fetch(apiUrl, {
       method: 'POST',
       headers: getRequestHeaders(accessToken),
@@ -572,7 +580,7 @@ app.post('/api/thay-luan', async (req, res) => {
   try {
     const accessToken = await getAccessToken(res);
     if (!accessToken) return;
-    const apiUrl = `https://aiplatform.clients6.google.com/v1/projects/${GOOGLE_CLOUD_PROJECT}/locations/${GOOGLE_CLOUD_LOCATION}/publishers/google/models/${TUONG_PHAP_MODEL}:generateContent`;
+    const apiUrl = mayLuanUrl();
     const body = { contents: built.contents };
     if (built.systemInstruction) body.systemInstruction = { parts: [{ text: built.systemInstruction }] };
     const apiResponse = await fetch(apiUrl, { method: 'POST', headers: getRequestHeaders(accessToken), body: JSON.stringify(body) });
