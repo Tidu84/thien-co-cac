@@ -78,8 +78,11 @@ const isVietnameseVoice = (voice: SpeechSynthesisVoice) => {
 };
 
 const normalizedVoiceName = (voice: SpeechSynthesisVoice) => (voice.name || '').toLocaleLowerCase('vi-VN');
-const hasFemaleName = (voice: SpeechSynthesisVoice) => /female|woman|nữ|hoaimy/i.test(normalizedVoiceName(voice));
-const hasMaleName = (voice: SpeechSynthesisVoice) => /namminh|microsoft\s+nam|(^|[^a-z])male([^a-z]|$)|(^|[^a-z])man([^a-z]|$)/i.test(normalizedVoiceName(voice));
+// Giọng nữ tiếng Việt đã biết: HoaiMy (Microsoft), "Google Tiếng Việt" (Chrome), Linh (Apple).
+const hasFemaleName = (voice: SpeechSynthesisVoice) => /female|woman|nữ|hoaimy|google.*(tiếng việt|vietnamese)|(^|[^a-z])linh([^a-z]|$)/i.test(normalizedVoiceName(voice));
+// Giọng nam tiếng Việt đã biết: NamMinh (Microsoft Edge, giọng tự nhiên), An (Microsoft, có sẵn khi cài gói giọng nói tiếng Việt của Windows).
+const isMicrosoftAn = (voice: SpeechSynthesisVoice) => /microsoft\s+an([^a-z]|$)/i.test(normalizedVoiceName(voice));
+const hasMaleName = (voice: SpeechSynthesisVoice) => isMicrosoftAn(voice) || /namminh|microsoft\s+nam|(^|[^a-z])male([^a-z]|$)|(^|[^a-z])man([^a-z]|$)/i.test(normalizedVoiceName(voice));
 
 type VoiceSelection = { voice?: SpeechSynthesisVoice; isFemaleVoice: boolean };
 
@@ -107,11 +110,16 @@ const chooseVietnameseVoice = (voices: SpeechSynthesisVoice[], gender?: 'male' |
   const selectedMaleVoice =
     vietnameseVoices.find(voice => /microsoft\s+namminh.*online.*natural.*vietnamese/i.test(normalizedVoiceName(voice)))
     ?? vietnameseVoices.find(voice => /namminh/i.test(normalizedVoiceName(voice)))
+    ?? vietnameseVoices.find(isMicrosoftAn)
     ?? vietnameseVoices.find(hasMaleName)
-    ?? vietnameseVoices.find(voice => !hasFemaleName(voice))
-    ?? vietnameseVoices[0];
+    ?? vietnameseVoices.find(voice => !hasFemaleName(voice));
 
   if (selectedMaleVoice) return { voice: selectedMaleVoice, isFemaleVoice: false };
+  // Máy không có giọng nam tiếng Việt: đành dùng giọng có sẵn, hạ giọng xuống.
+  if (vietnameseVoices.length > 0) {
+    console.warn('[VoiceContext] Không có giọng nam tiếng Việt trên máy, dùng tạm:', vietnameseVoices[0].name);
+    return { voice: vietnameseVoices[0], isFemaleVoice: true };
+  }
   return { isFemaleVoice: false };
 };
 
@@ -421,8 +429,10 @@ export const VoiceProvider: React.FC<React.PropsWithChildren> = ({ children }) =
         utterance.lang = 'vi-VN';
       }
 
+      // Giọng nam thật (NamMinh, An) giữ cao độ gần tự nhiên cho khỏi méo; chỉ hạ sâu khi máy chỉ có giọng nữ.
+      const realMaleVoice = isMale && !selectedVoice.isFemaleVoice && options.pitch === undefined;
       utterance.rate = Math.min(1.3, Math.max(0.7, safeRate));
-      utterance.pitch = Math.min(1.3, Math.max(0.65, safePitch));
+      utterance.pitch = realMaleVoice ? 0.92 : Math.min(1.3, Math.max(0.65, safePitch));
       utterance.volume = 1.0;
 
       (window as any).__activeUtterance = utterance;
