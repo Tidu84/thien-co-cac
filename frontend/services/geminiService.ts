@@ -6,11 +6,20 @@ import { interpretTuViChartAuthentic } from './tuviInterpretationEngine';
 const APP_PROXY_HEADER = '92Duj0VCLcRcFpuPQ1ywxI33dJsDwGU9';
 
 async function goiThayLuan(kind: string, data: unknown): Promise<string> {
-  const res = await fetch('/api/thay-luan', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-App-Proxy': APP_PROXY_HEADER },
-    body: JSON.stringify({ kind, data }),
-  });
+  // Không để nút "đang luận" quay mãi: quá 2 phút thì dừng và dùng lời có sẵn.
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 120000);
+  let res: Response;
+  try {
+    res = await fetch('/api/thay-luan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-App-Proxy': APP_PROXY_HEADER },
+      body: JSON.stringify({ kind, data }),
+      signal: ctrl.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
   if (!res.ok) throw new Error(`thay-luan ${res.status}`);
   const out = await res.json();
   const text = typeof out?.text === 'string' ? out.text.trim() : '';

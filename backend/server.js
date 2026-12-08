@@ -50,6 +50,8 @@ const proxyLimiter = rateLimit({
 app.use('/api-proxy', proxyLimiter);
 app.use('/api/xem-tuong', proxyLimiter);
 app.use('/api/thay-luan', proxyLimiter);
+// Giọng đọc gửi nhiều đoạn ngắn liên tiếp nên có giới hạn riêng, rộng hơn.
+app.use('/api/doc-giong', rateLimit({ windowMs: 15 * 60 * 1000, max: 600, standardHeaders: true, legacyHeaders: false }));
 
 const API_CLIENT_MAP = [
  {
@@ -510,6 +512,8 @@ const MAY_LUAN_LOCATION = process?.env?.MAY_LUAN_LOCATION || 'global';
 const MAY_LUAN_HOST = MAY_LUAN_LOCATION === 'global'
   ? 'aiplatform.googleapis.com'
   : `${MAY_LUAN_LOCATION}-aiplatform.googleapis.com`;
+// Mức suy nghĩ "low" cho thầy trả lời nhanh hơn (bản Pro mặc định nghĩ lâu).
+const MAY_LUAN_GEN_CONFIG = { thinkingConfig: { thinkingLevel: process?.env?.MAY_LUAN_THINKING || 'low' } };
 const mayLuanUrl = () =>
   `https://${MAY_LUAN_HOST}/v1/projects/${GOOGLE_CLOUD_PROJECT}/locations/${MAY_LUAN_LOCATION}/publishers/google/models/${TUONG_PHAP_MODEL}:generateContent`;
 const TUONG_PHAP_TYPES = new Set(['face', 'palm', 'body']);
@@ -550,6 +554,7 @@ app.post('/api/xem-tuong', async (req, res) => {
             { text: prompt },
           ],
         }],
+        generationConfig: MAY_LUAN_GEN_CONFIG,
       }),
     });
     const data = await apiResponse.json();
@@ -581,7 +586,7 @@ app.post('/api/thay-luan', async (req, res) => {
     const accessToken = await getAccessToken(res);
     if (!accessToken) return;
     const apiUrl = mayLuanUrl();
-    const body = { contents: built.contents };
+    const body = { contents: built.contents, generationConfig: MAY_LUAN_GEN_CONFIG };
     if (built.systemInstruction) body.systemInstruction = { parts: [{ text: built.systemInstruction }] };
     const apiResponse = await fetch(apiUrl, { method: 'POST', headers: getRequestHeaders(accessToken), body: JSON.stringify(body) });
     const out = await apiResponse.json();
@@ -748,3 +753,54 @@ server.on('upgrade', async (request, socket, head) => {
 });
 
 
+
+
+// --- Giọng đọc của thầy (Google Cloud Text-to-Speech) ---
+// Điện thoại thường không có giọng nam tiếng Việt, nên máy chủ đọc rồi gửi âm thanh xuống.
+let giongNamCache = null;
+async function chonGiongNam(accessToken) {
+  if (process?.env?.DOC_GIONG_NAM) return process.env.DOC_GIONG_NAM;
+  if (giongNamCache) return giongNamCache;
+  const r = await fetch('https://texttospeech.googleapis.com/v1/voices?languageCode=vi-VN', { headers: getRequestHeaders(accessToken) });
+  const out = await r.json();
+  if (!r.ok) throw Object.assign(new Error('voices'), { status: r.status, detail: out });
+  const nam = (out.voices || []).filter(v => v.ssmlGender === 'MALE' && (v.languageCodes || []).includes('vi-VN'));
+  const hang = (n) => /Chirp3-HD/.test(n) ? 0 : /Neural2/.test(n) ? 1 : /Wavenet/.test(n) ? 2 : /Standard/.test(n) ? 3 : 4;
+  nam.sort((a, b) => hang(a.name) - hang(b.name) || a.name.localeCompare(b.name));
+  if (!nam.length) throw Object.assign(new Error('no_male_voice'), { status: 404 });
+  giongNamCache = nam[0].name;
+  console.log('[Doc giong] Giọng nam được chọn:', giongNamCache);
+  return giongNamCache;
+}
+
+app.post('/api/doc-giong', async (req, res) => {
+  if (req.headers['x-app-proxy'] !== PROXY_HEADER) {
+    return res.status(403).json({ error: 'forbidden' });
+  }
+  const text = typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 1500) : '';
+  if (!text) return res.status(400).json({ error: 'empty' });
+  try {
+    const accessToken = await getAccessToken(res);
+    if (!accessToken) return;
+    const name = await chonGiongNam(accessToken);
+    const r = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize', {
+      method: 'POST',
+      headers: getRequestHeaders(accessToken),
+      body: JSON.stringify({
+        input: { text },
+        voice: { languageCode: 'vi-VN', name },
+        audioConfig: { audioEncoding: 'MP3', speakingRate: 0.95 },
+      }),
+    });
+    const out = await r.json();
+    if (!r.ok || !out.audioContent) {
+      console.error('[Doc giong] Upstream error', r.status, JSON.stringify(out).slice(0, 500));
+      return res.status(502).json({ error: 'upstream' });
+    }
+    res.set('Cache-Control', 'no-store');
+    res.json({ audio: out.audioContent });
+  } catch (error) {
+    console.error('[Doc giong] Error', error?.status, JSON.stringify(error?.detail || error?.message || '').slice(0, 500));
+    res.status(502).json({ error: 'upstream' });
+  }
+});

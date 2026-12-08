@@ -308,6 +308,8 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  // Ô chụp ảnh bằng máy ảnh của điện thoại: dùng được cả khi trang không phải https (camera trong trang bị chặn).
+  const cameraCaptureRef = useRef<HTMLInputElement | null>(null);
   const cameraViewportRef = useRef<HTMLDivElement | null>(null);
 
   // Hàm tự động nạp ảnh đã lưu của hồ sơ đang chọn
@@ -384,6 +386,15 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
   // Mở webcam
   const startCamera = async (facing?: 'user' | 'environment') => {
     const wanted = facing || (activeMode === 'palm' ? 'environment' : 'user');
+    // Trình duyệt không cho mở camera trong trang (thường gặp trên điện thoại khi trang chạy http):
+    // mở thẳng máy ảnh của điện thoại để chụp.
+    if (!navigator.mediaDevices?.getUserMedia) {
+      if (cameraCaptureRef.current) {
+        cameraCaptureRef.current.setAttribute('capture', wanted);
+        cameraCaptureRef.current.click();
+      }
+      return;
+    }
     try {
       stopCamera();
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -405,7 +416,10 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
       }, 150);
     } catch (err) {
       console.error("Lỗi mở camera:", err);
-      alert("Chưa mở được camera. Bạn kiểm tra quyền dùng máy ảnh, hoặc bấm \"Tải ảnh lên\" để chọn ảnh có sẵn.");
+      setAnalysisError('Chưa mở được camera trong trang. Bạn bấm "Chụp bằng máy ảnh" hoặc "Tải ảnh lên" ở ngay dưới để chụp hay chọn ảnh có sẵn.');
+      setTimeout(() => {
+        cameraViewportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 150);
     }
   };
 
@@ -1370,12 +1384,28 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
               <span>Tải ảnh lên</span>
             </button>
 
+            <button
+              onClick={() => cameraCaptureRef.current?.click()}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs sm:text-sm font-semibold transition active:scale-95 shadow"
+            >
+              <Camera className="w-4 h-4 text-slate-400" />
+              <span>Chụp bằng máy ảnh</span>
+            </button>
+
             <input
               type="file"
               ref={fileInputRef}
               accept="image/*"
               className="hidden"
-              onChange={handleFileChange}
+              onChange={(e) => { handleFileChange(e); e.target.value = ''; }}
+            />
+            <input
+              type="file"
+              ref={cameraCaptureRef}
+              accept="image/*"
+              capture={activeMode === 'palm' ? 'environment' : 'user'}
+              className="hidden"
+              onChange={(e) => { handleFileChange(e); e.target.value = ''; }}
             />
 
             {/* Phân tích luận giải */}

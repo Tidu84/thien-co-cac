@@ -765,7 +765,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                 {loading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Đang bấm quẻ an sao...</span>
+                    <span>Thầy đang luận lá số, chờ chừng một phút...</span>
                   </>
                 ) : (
                   <>
@@ -1335,7 +1335,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
             <div className="p-4 sm:p-6 rounded-3xl bg-gradient-to-r from-amber-500/15 via-purple-950/70 to-amber-500/15 border-2 border-amber-400/60 shadow-2xl space-y-4 relative overflow-hidden backdrop-blur-xl">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-amber-400/30 pb-3.5">
                 <div className="flex items-center gap-3.5">
-                  <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl border-2 border-amber-400 overflow-hidden flex-shrink-0 shadow-lg relative bg-slate-900 ring-2 ring-amber-400/40">
+                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border-2 border-amber-400 overflow-hidden flex-shrink-0 shadow-lg relative bg-slate-900 ring-2 ring-amber-400/40">
                     <img
                       src="/assets/manga_master.jpg"
                       alt="Thầy Bói Giang Hồ"

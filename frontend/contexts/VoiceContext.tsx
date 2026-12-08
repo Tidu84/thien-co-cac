@@ -72,6 +72,38 @@ function splitIntoAudioChunks(text: string): string[] {
   return chunks.filter(c => c.length > 0 && !/^[,.;!?:_\-\s]+$/.test(c));
 }
 
+// Chia lời dài thành các đoạn vừa phải (theo câu) để máy chủ đọc từng đoạn.
+function splitForServerVoice(text: string, max = 600): string[] {
+  const parts = text.split(/(?<=[.!?…\n])\s+/);
+  const out: string[] = [];
+  let cur = '';
+  for (const part of parts) {
+    if (!part) continue;
+    if ((cur + ' ' + part).trim().length <= max) cur = (cur + ' ' + part).trim();
+    else {
+      if (cur) out.push(cur);
+      cur = part.length > max ? part.slice(0, max) : part;
+    }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+const APP_PROXY_HEADER = '92Duj0VCLcRcFpuPQ1ywxI33dJsDwGU9';
+
+async function taiGiongMayChu(text: string, signal: AbortSignal): Promise<string> {
+  const res = await fetch('/api/doc-giong', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-App-Proxy': APP_PROXY_HEADER },
+    body: JSON.stringify({ text }),
+    signal,
+  });
+  if (!res.ok) throw new Error(`doc-giong ${res.status}`);
+  const out = await res.json();
+  if (typeof out?.audio !== 'string' || !out.audio) throw new Error('doc-giong empty');
+  return `data:audio/mpeg;base64,${out.audio}`;
+}
+
 const isVietnameseVoice = (voice: SpeechSynthesisVoice) => {
   const lang = (voice.lang || '').toLowerCase();
   return lang.includes('vi') || lang.startsWith('vi-') || lang.startsWith('vi_');
@@ -317,6 +349,59 @@ export const VoiceProvider: React.FC<React.PropsWithChildren> = ({ children }) =
     playNext();
   }, []);
 
+  // Giọng nam do máy chủ đọc (dùng khi máy không có giọng nam tiếng Việt, như điện thoại).
+  const playServerVoice = useCallback((spokenText: string, options: VoiceOptions, currentUtteranceId: number, onFail: () => void) => {
+    const chunks = splitForServerVoice(spokenText);
+    if (chunks.length === 0) { options.onEnd?.(); return; }
+    const ctrl = new AbortController();
+    let isCancelled = false;
+    let activeAudio: HTMLAudioElement | null = null;
+    let started = false;
+    const pending: Promise<string>[] = [];
+    const load = (i: number) => {
+      if (i < chunks.length && !pending[i]) {
+        pending[i] = taiGiongMayChu(chunks[i], ctrl.signal);
+        pending[i].catch(() => {});
+      }
+      return pending[i];
+    };
+    const alive = () => !isCancelled && currentUtteranceId === utteranceIdRef.current;
+
+    const playAt = async (i: number) => {
+      if (!alive()) return;
+      if (i >= chunks.length) { options.onEnd?.(); return; }
+      let src: string;
+      try {
+        src = await load(i);
+      } catch (e) {
+        if (!alive()) return;
+        console.warn('[VoiceContext] Máy chủ chưa đọc được, dùng giọng của máy:', e);
+        if (!started) onFail(); else options.onEnd?.();
+        return;
+      }
+      if (!alive()) return;
+      load(i + 1);
+      const audio = new Audio(src);
+      activeAudio = audio;
+      (window as any).__activeAudioElement = audio;
+      audio.onplay = () => { if (!started) { started = true; options.onStart?.(); } };
+      audio.onended = () => playAt(i + 1);
+      audio.onerror = () => playAt(i + 1);
+      audio.play().catch(err => {
+        console.warn('[VoiceContext] Không phát được giọng máy chủ:', err);
+        if (!started) onFail(); else options.onError?.();
+      });
+    };
+
+    cancelActiveAudioStreamRef.current = () => {
+      isCancelled = true;
+      ctrl.abort();
+      if (activeAudio) { activeAudio.pause(); activeAudio = null; }
+      (window as any).__activeAudioElement = null;
+    };
+    playAt(0);
+  }, []);
+
   const speak = useCallback((text: string, options: VoiceOptions = {}) => {
     // Nếu người dùng chạm vào nhân vật hoặc force=true, tự động bật giọng đọc
     if (!voiceEnabledRef.current) {
@@ -413,7 +498,9 @@ export const VoiceProvider: React.FC<React.PropsWithChildren> = ({ children }) =
       }
 
       const selectedVoice = chooseVietnameseVoice(voices, requestedGender);
+      const hasRealMaleVoice = !!selectedVoice.voice && !selectedVoice.isFemaleVoice;
 
+      const noiBangTrinhDuyet = (): boolean => {
       // Nếu không có voice tiếng Việt trên máy ảo/máy thật, chuyển thẳng sang Lớp 3 (Audio Stream)
       if (!selectedVoice.voice && (!voices || !voices.some(isVietnameseVoice))) {
         console.log('[Voice] Không tìm thấy gói giọng tiếng Việt trong hệ thống, chuyển sang Audio Stream');
@@ -458,16 +545,31 @@ export const VoiceProvider: React.FC<React.PropsWithChildren> = ({ children }) =
         return true;
       } catch (err) {
         console.warn('[Voice] speechSynthesis.speak error:', err);
+        return false;
       }
+      };
+
+      // Thầy (giọng nam) mà máy không có giọng nam tiếng Việt: nhờ máy chủ đọc, lỗi thì quay về giọng của máy.
+      if (isMale && !hasRealMaleVoice) {
+        playServerVoice(spokenText, options, utteranceId, () => {
+          if (utteranceId === utteranceIdRef.current) noiBangTrinhDuyet();
+        });
+        return true;
+      }
+      if (noiBangTrinhDuyet()) return true;
     }
 
     // =========================================================================
     // LỚP 3: DỰ PHÒNG TOÀN NĂNG - GOOGLE TTS AUDIO STREAM (HOẠT ĐỘNG 100% TRÊN MỌI MÁY ẢO)
     // =========================================================================
     console.log('[Voice] Kích hoạt chế độ Universal Audio Stream cho máy ảo');
+    if (isMale) {
+      playServerVoice(spokenText, options, utteranceId, () => playFallbackAudioStream(spokenText, options, utteranceId, isMale));
+      return true;
+    }
     playFallbackAudioStream(spokenText, options, utteranceId, isMale);
     return true;
-  }, [stopSpeaking, syncVoiceList, setVoiceEnabled, playFallbackAudioStream]);
+  }, [stopSpeaking, syncVoiceList, setVoiceEnabled, playFallbackAudioStream, playServerVoice]);
 
   const toggleVoice = useCallback((introText?: string) => {
     const nextState = !voiceEnabledRef.current;
