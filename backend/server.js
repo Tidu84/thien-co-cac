@@ -516,6 +516,46 @@ const MAY_LUAN_HOST = MAY_LUAN_LOCATION === 'global'
 const MAY_LUAN_GEN_CONFIG = { thinkingConfig: { thinkingLevel: process?.env?.MAY_LUAN_THINKING || 'low' } };
 const mayLuanUrl = () =>
   `https://${MAY_LUAN_HOST}/v1/projects/${GOOGLE_CLOUD_PROJECT}/locations/${MAY_LUAN_LOCATION}/publishers/google/models/${TUONG_PHAP_MODEL}:generateContent`;
+
+// --- Máy luận miễn phí (Gemini API của Google AI Studio) ---
+// Có GEMINI_API_KEY trong backend/.env (file này không lên git) thì gọi bản miễn phí, thử lần lượt từ bản mạnh nhất;
+// bản nào hết lượt trong ngày (429) hoặc không có (404) thì chuyển sang bản kế. Không có khóa thì vẫn dùng Vertex như cũ.
+// Lưu ý: bản miễn phí cho phép Google dùng nội dung gửi lên để cải thiện sản phẩm.
+const GEMINI_API_KEY = process?.env?.GEMINI_API_KEY || '';
+const MAY_LUAN_MIEN_PHI = (process?.env?.MAY_LUAN_MIEN_PHI ||
+  'gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-3-flash-preview,gemini-3.5-flash-lite,gemini-3.1-flash-lite')
+  .split(',').map((m) => m.trim()).filter(Boolean);
+const tamNghi = new Map(); // model -> thời điểm được thử lại
+
+async function goiMayLuan(body, res, nhan) {
+  if (!GEMINI_API_KEY) {
+    const accessToken = await getAccessToken(res);
+    if (!accessToken) return null;
+    const r = await fetch(mayLuanUrl(), { method: 'POST', headers: getRequestHeaders(accessToken), body: JSON.stringify(body) });
+    const out = await r.json();
+    if (!r.ok) { console.error(`[${nhan}] Upstream error`, r.status, JSON.stringify(out).slice(0, 500)); return { loi: true }; }
+    return { out, model: TUONG_PHAP_MODEL };
+  }
+  for (const model of MAY_LUAN_MIEN_PHI) {
+    if ((tamNghi.get(model) || 0) > Date.now()) continue;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    const headers = { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY };
+    let r = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) });
+    if (r.status === 400 && body.generationConfig) {
+      // Bản nào không nhận mức suy nghĩ thì gửi lại không kèm.
+      const { generationConfig, ...rest } = body;
+      r = await fetch(url, { method: 'POST', headers, body: JSON.stringify(rest) });
+    }
+    const out = await r.json().catch(() => ({}));
+    if (r.ok) return { out, model };
+    console.error(`[${nhan}] ${model}`, r.status, JSON.stringify(out).slice(0, 300));
+    if (r.status === 404) tamNghi.set(model, Date.now() + 24 * 3600e3);
+    else if (r.status === 429) tamNghi.set(model, Date.now() + 3600e3);
+    else if (r.status === 400 || r.status === 403) return { loi: true };
+  }
+  return { loi: true };
+}
+
 const TUONG_PHAP_TYPES = new Set(['face', 'palm', 'body']);
 const IMAGE_DATA_URL = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/;
 
@@ -540,28 +580,19 @@ app.post('/api/xem-tuong', async (req, res) => {
   });
 
   try {
-    const accessToken = await getAccessToken(res);
-    if (!accessToken) return;
-    const apiUrl = mayLuanUrl();
-    const apiResponse = await fetch(apiUrl, {
-      method: 'POST',
-      headers: getRequestHeaders(accessToken),
-      body: JSON.stringify({
-        contents: [{
-          role: 'user',
-          parts: [
-            { inlineData: { mimeType: `image/${match[1]}`, data: match[2] } },
-            { text: prompt },
-          ],
-        }],
-        generationConfig: MAY_LUAN_GEN_CONFIG,
-      }),
-    });
-    const data = await apiResponse.json();
-    if (!apiResponse.ok) {
-      console.error('[Xem tuong] Upstream error', apiResponse.status, JSON.stringify(data).slice(0, 500));
-      return res.status(502).json({ error: 'upstream' });
-    }
+    const kq = await goiMayLuan({
+      contents: [{
+        role: 'user',
+        parts: [
+          { inlineData: { mimeType: `image/${match[1]}`, data: match[2] } },
+          { text: prompt },
+        ],
+      }],
+      generationConfig: MAY_LUAN_GEN_CONFIG,
+    }, res, 'Xem tuong');
+    if (!kq) return;
+    if (kq.loi) return res.status(502).json({ error: 'upstream' });
+    const data = kq.out;
     const text = (data?.candidates?.[0]?.content?.parts || [])
       .map((p) => p.text || '')
       .join('')
@@ -583,17 +614,12 @@ app.post('/api/thay-luan', async (req, res) => {
   const built = typeof kind === 'string' ? buildThayLuan(kind, data) : null;
   if (!built) return res.status(400).json({ error: 'bad_kind' });
   try {
-    const accessToken = await getAccessToken(res);
-    if (!accessToken) return;
-    const apiUrl = mayLuanUrl();
     const body = { contents: built.contents, generationConfig: MAY_LUAN_GEN_CONFIG };
     if (built.systemInstruction) body.systemInstruction = { parts: [{ text: built.systemInstruction }] };
-    const apiResponse = await fetch(apiUrl, { method: 'POST', headers: getRequestHeaders(accessToken), body: JSON.stringify(body) });
-    const out = await apiResponse.json();
-    if (!apiResponse.ok) {
-      console.error('[Thay luan] Upstream error', apiResponse.status, JSON.stringify(out).slice(0, 500));
-      return res.status(502).json({ error: 'upstream' });
-    }
+    const kq = await goiMayLuan(body, res, 'Thay luan');
+    if (!kq) return;
+    if (kq.loi) return res.status(502).json({ error: 'upstream' });
+    const out = kq.out;
     const text = (out?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').trim();
     if (!text) return res.status(502).json({ error: 'empty' });
     return res.json({ text });
