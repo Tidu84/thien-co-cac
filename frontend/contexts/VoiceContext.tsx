@@ -143,8 +143,10 @@ const chooseVietnameseVoice = (voices: SpeechSynthesisVoice[], gender?: 'male' |
     vietnameseVoices.find(voice => /microsoft\s+namminh.*online.*natural.*vietnamese/i.test(normalizedVoiceName(voice)))
     ?? vietnameseVoices.find(voice => /namminh/i.test(normalizedVoiceName(voice)))
     ?? vietnameseVoices.find(isMicrosoftAn)
-    ?? vietnameseVoices.find(hasMaleName)
-    ?? vietnameseVoices.find(voice => !hasFemaleName(voice));
+    ?? vietnameseVoices.find(hasMaleName);
+  // LƯU Ý: không đoán giọng lạ là giọng nam. Trên điện thoại, giọng tiếng Việt có sẵn
+  // thường mang tên chung chung (vd "Tiếng Việt", "vi-VN") nhưng lại là giọng nữ;
+  // trước đây app coi các giọng này là nam nên không gọi máy chủ đọc giọng nam.
 
   if (selectedMaleVoice) return { voice: selectedMaleVoice, isFemaleVoice: false };
   // Máy không có giọng nam tiếng Việt: đành dùng giọng có sẵn, hạ giọng xuống.
@@ -220,6 +222,19 @@ export const VoiceProvider: React.FC<React.PropsWithChildren> = ({ children }) =
         if (ctx.state === 'suspended') {
           ctx.resume().catch(() => {});
         }
+      }
+      // 1b. Mở khóa sẵn một thẻ âm thanh dùng chung cho giọng máy chủ (điện thoại chặn phát
+      // âm thanh nếu không gắn với một lần chạm; thẻ đã được "mở" trong lần chạm thì phát tiếp được).
+      const shared: HTMLAudioElement = (window as any).__thayAudio || new Audio();
+      (window as any).__thayAudio = shared;
+      if (!(window as any).__thayAudioUnlocked) {
+        shared.src = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
+        shared.muted = true;
+        shared.play().then(() => {
+          shared.pause();
+          shared.muted = false;
+          (window as any).__thayAudioUnlocked = true;
+        }).catch(() => { shared.muted = false; });
       }
       // 2. Đánh thức Web Speech API nếu có
       if ('speechSynthesis' in window) {
@@ -381,7 +396,12 @@ export const VoiceProvider: React.FC<React.PropsWithChildren> = ({ children }) =
       }
       if (!alive()) return;
       load(i + 1);
-      const audio = new Audio(src);
+      const audio: HTMLAudioElement = (window as any).__thayAudio || new Audio();
+      (window as any).__thayAudio = audio;
+      audio.onplay = null; audio.onended = null; audio.onerror = null;
+      audio.muted = false;
+      audio.playbackRate = 1;
+      audio.src = src;
       activeAudio = audio;
       (window as any).__activeAudioElement = audio;
       audio.onplay = () => { if (!started) { started = true; options.onStart?.(); } };
@@ -446,7 +466,7 @@ export const VoiceProvider: React.FC<React.PropsWithChildren> = ({ children }) =
     // ĐẶC BIỆT: THIẾT LẬP THÔNG SỐ TÁCH BIỆT RÕ RÀNG GIỮA NAM (CHÂN NHÂN) & NỮ (TIÊN NƯƠNG)
     // Giọng Nam (Chân Nhân): Trầm ấm, uy nghiêm, đĩnh đạc -> pitch hạ sâu 0.70, rate hơi chậm 0.90
     // Giọng Nữ (Tiên Nương): Thanh thoát, dịu dàng, trong trẻo -> pitch cao 1.20, rate nhanh nhẹn 1.02
-    const safeRate = options.rate ?? (isMale ? 0.90 : 1.02);
+    const safeRate = options.rate ?? (isMale ? 1.0 : 1.02);
     const safePitch = options.pitch ?? (isMale ? 0.70 : 1.20);
 
     // =========================================================================

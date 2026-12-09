@@ -789,7 +789,7 @@ app.post('/api/doc-giong', async (req, res) => {
       body: JSON.stringify({
         input: { text },
         voice: { languageCode: 'vi-VN', name },
-        audioConfig: { audioEncoding: 'MP3', speakingRate: 0.95 },
+        audioConfig: { audioEncoding: 'MP3', speakingRate: Number(process?.env?.DOC_GIONG_TOC_DO) || 1.1 },
       }),
     });
     const out = await r.json();

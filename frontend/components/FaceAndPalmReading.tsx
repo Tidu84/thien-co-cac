@@ -1038,13 +1038,23 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
             <Sparkles className="w-4 h-4 text-amber-400 shrink-0 mt-0.5 sm:mt-0 animate-pulse" />
             <span>💡 Hồ sơ của <strong className="text-amber-300">{userName}</strong> chưa lưu ảnh {activeMode === 'face' ? 'khuôn mặt' : activeMode === 'palm' ? 'lòng bàn tay' : 'toàn thân'}. Bạn hãy bấm <strong>Mở Camera</strong> hoặc <strong>Tải ảnh lên</strong> để tiến hành luận giải!</span>
           </div>
-          <button 
-            type="button"
-            onClick={() => startCamera()}
-            className="px-3.5 py-1.5 bg-gradient-to-r from-amber-400 to-yellow-400 hover:brightness-110 text-slate-950 font-black text-xs rounded-xl shadow-lg shrink-0 transition active:scale-95 self-end sm:self-auto"
-          >
-            Mở Camera Chụp
-          </button>
+          <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+            <button 
+              type="button"
+              onClick={() => startCamera()}
+              className="px-3.5 py-1.5 bg-gradient-to-r from-amber-400 to-yellow-400 hover:brightness-110 text-slate-950 font-black text-xs rounded-xl shadow-lg transition active:scale-95"
+            >
+              Mở Camera Chụp
+            </button>
+            <button 
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900/80 hover:bg-slate-800 text-amber-200 border border-amber-400/50 font-bold text-xs rounded-xl shadow-lg transition active:scale-95"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              Tải ảnh lên
+            </button>
+          </div>
         </div>
       )}
 
