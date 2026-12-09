@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { chonGiongThay } from '../services/giongThay';
 
 type VoiceTone = 'mystic' | 'lively' | 'neutral';
 
@@ -91,11 +92,11 @@ function splitForServerVoice(text: string, max = 600): string[] {
 
 const APP_PROXY_HEADER = '92Duj0VCLcRcFpuPQ1ywxI33dJsDwGU9';
 
-async function taiGiongMayChu(text: string, signal: AbortSignal): Promise<string> {
+async function taiGiongMayChu(text: string, signal: AbortSignal, gioi: 'nam' | 'nu'): Promise<string> {
   const res = await fetch('/api/doc-giong', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-App-Proxy': APP_PROXY_HEADER },
-    body: JSON.stringify({ text }),
+    body: JSON.stringify({ text, gioi }),
     signal,
   });
   if (!res.ok) throw new Error(`doc-giong ${res.status}`);
@@ -375,7 +376,7 @@ export const VoiceProvider: React.FC<React.PropsWithChildren> = ({ children }) =
     const pending: Promise<string>[] = [];
     const load = (i: number) => {
       if (i < chunks.length && !pending[i]) {
-        pending[i] = taiGiongMayChu(chunks[i], ctrl.signal);
+        pending[i] = taiGiongMayChu(chunks[i], ctrl.signal, options.gender === 'female' ? 'nu' : 'nam');
         pending[i].catch(() => {});
       }
       return pending[i];
@@ -435,7 +436,9 @@ export const VoiceProvider: React.FC<React.PropsWithChildren> = ({ children }) =
     const spokenText = prepareVoiceText(text);
     if (!spokenText) return false;
 
-    const requestedGender: 'male' | 'female' = options.gender ?? options.voiceGender ?? 'male';
+    // Chỗ nào không nói rõ giọng thì theo giọng chung của app (người xem nam: giọng nữ; nữ hoặc chưa rõ: giọng nam).
+    const requestedGender: 'male' | 'female' = options.gender ?? options.voiceGender ?? chonGiongThay();
+    options = { ...options, gender: requestedGender, voiceGender: requestedGender };
     const isMale = requestedGender === 'male';
 
     // Phát âm thanh chuông huyền diệu (Web Audio API): Nam = 432Hz (trầm ấm), Nữ = 528Hz (trong trẻo)
@@ -569,8 +572,9 @@ export const VoiceProvider: React.FC<React.PropsWithChildren> = ({ children }) =
       }
       };
 
-      // Thầy (giọng nam) mà máy không có giọng nam tiếng Việt: nhờ máy chủ đọc, lỗi thì quay về giọng của máy.
-      if (isMale && !hasRealMaleVoice) {
+      // Giọng nữ luôn nhờ máy chủ đọc cho đều trên mọi máy; giọng nam cũng vậy nếu máy không có giọng nam tiếng Việt.
+      // Máy chủ lỗi thì quay về giọng của máy.
+      if (!isMale || !hasRealMaleVoice) {
         playServerVoice(spokenText, options, utteranceId, () => {
           if (utteranceId === utteranceIdRef.current) noiBangTrinhDuyet();
         });
@@ -583,11 +587,7 @@ export const VoiceProvider: React.FC<React.PropsWithChildren> = ({ children }) =
     // LỚP 3: DỰ PHÒNG TOÀN NĂNG - GOOGLE TTS AUDIO STREAM (HOẠT ĐỘNG 100% TRÊN MỌI MÁY ẢO)
     // =========================================================================
     console.log('[Voice] Kích hoạt chế độ Universal Audio Stream cho máy ảo');
-    if (isMale) {
-      playServerVoice(spokenText, options, utteranceId, () => playFallbackAudioStream(spokenText, options, utteranceId, isMale));
-      return true;
-    }
-    playFallbackAudioStream(spokenText, options, utteranceId, isMale);
+    playServerVoice(spokenText, options, utteranceId, () => playFallbackAudioStream(spokenText, options, utteranceId, isMale));
     return true;
   }, [stopSpeaking, syncVoiceList, setVoiceEnabled, playFallbackAudioStream, playServerVoice]);
 

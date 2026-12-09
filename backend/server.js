@@ -757,20 +757,22 @@ server.on('upgrade', async (request, socket, head) => {
 
 // --- Giọng đọc của thầy (Google Cloud Text-to-Speech) ---
 // Điện thoại thường không có giọng nam tiếng Việt, nên máy chủ đọc rồi gửi âm thanh xuống.
-let giongNamCache = null;
-async function chonGiongNam(accessToken) {
-  if (process?.env?.DOC_GIONG_NAM) return process.env.DOC_GIONG_NAM;
-  if (giongNamCache) return giongNamCache;
+const giongCache = {};
+async function chonGiong(accessToken, gioi) {
+  const envName = gioi === 'nu' ? process?.env?.DOC_GIONG_NU : process?.env?.DOC_GIONG_NAM;
+  if (envName) return envName;
+  if (giongCache[gioi]) return giongCache[gioi];
   const r = await fetch('https://texttospeech.googleapis.com/v1/voices?languageCode=vi-VN', { headers: getRequestHeaders(accessToken) });
   const out = await r.json();
   if (!r.ok) throw Object.assign(new Error('voices'), { status: r.status, detail: out });
-  const nam = (out.voices || []).filter(v => v.ssmlGender === 'MALE' && (v.languageCodes || []).includes('vi-VN'));
+  const gt = gioi === 'nu' ? 'FEMALE' : 'MALE';
+  const ds = (out.voices || []).filter(v => v.ssmlGender === gt && (v.languageCodes || []).includes('vi-VN'));
   const hang = (n) => /Chirp3-HD/.test(n) ? 0 : /Neural2/.test(n) ? 1 : /Wavenet/.test(n) ? 2 : /Standard/.test(n) ? 3 : 4;
-  nam.sort((a, b) => hang(a.name) - hang(b.name) || a.name.localeCompare(b.name));
-  if (!nam.length) throw Object.assign(new Error('no_male_voice'), { status: 404 });
-  giongNamCache = nam[0].name;
-  console.log('[Doc giong] Giọng nam được chọn:', giongNamCache);
-  return giongNamCache;
+  ds.sort((a, b) => hang(a.name) - hang(b.name) || a.name.localeCompare(b.name));
+  if (!ds.length) throw Object.assign(new Error('no_voice'), { status: 404 });
+  giongCache[gioi] = ds[0].name;
+  console.log('[Doc giong] Giọng', gioi, 'được chọn:', giongCache[gioi]);
+  return giongCache[gioi];
 }
 
 app.post('/api/doc-giong', async (req, res) => {
@@ -782,7 +784,8 @@ app.post('/api/doc-giong', async (req, res) => {
   try {
     const accessToken = await getAccessToken(res);
     if (!accessToken) return;
-    const name = await chonGiongNam(accessToken);
+    const gioi = req.body?.gioi === 'nu' ? 'nu' : 'nam';
+    const name = await chonGiong(accessToken, gioi);
     const r = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize', {
       method: 'POST',
       headers: getRequestHeaders(accessToken),

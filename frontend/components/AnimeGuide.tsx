@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useAppVoice } from '../contexts/VoiceContext';
 import { CharacterMood, ChatMessage, NavTab } from '../types';
 import { chatWithLinhNhi } from '../services/geminiService';
+import { giongTheoNguoiXem, PERSONA_KEY } from '../services/giongThay';
 import { Character3D, FortuneTellerStyle } from './Character3D';
 import {
   upsertUserDossier,
@@ -36,8 +37,9 @@ interface AnimeGuideProps {
 
 export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavigateTab }) => {
   const { voiceEnabled, toggleVoice: toggleAppVoice, unlockAudio, speak, stopSpeaking } = useAppVoice();
-  const [userGender, setUserGender] = useState<'nam' | 'nu'>(() => {
-    try { return normalizeDossierGender(getActiveDossier()?.gender) ?? 'nam'; } catch { return 'nam'; }
+  // Chưa biết giới tính người xem thì để null: Chân Nhân (giọng nam) ra đón.
+  const [userGender, setUserGender] = useState<'nam' | 'nu' | null>(() => {
+    try { return normalizeDossierGender(getActiveDossier()?.gender); } catch { return null; }
   });
   const [manualPersona, setManualPersona] = useState<GuidePersona | null>(() => {
     try {
@@ -48,7 +50,7 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
       return null;
     }
   });
-  const guidePersona: GuidePersona = manualPersona ?? (userGender === 'nam' ? 'female' : 'male');
+  const guidePersona: GuidePersona = manualPersona ?? giongTheoNguoiXem(userGender);
   const guideName = guidePersona === 'female' ? 'Nguyệt Cơ Tiên Nương' : 'Thiên Cơ Chân Nhân';
   const guideAddress = guidePersona === 'female'
     ? userGender === 'nam' ? 'tiên sinh' : userGender === 'nu' ? 'nữ thí chủ' : 'bạn hữu'
@@ -69,14 +71,14 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
     const syncGenderFromActiveDossier = () => {
       try {
         const activeDossier = getActiveDossier();
-        const gender = normalizeDossierGender(activeDossier?.gender) ?? 'nam';
+        const gender = normalizeDossierGender(activeDossier?.gender);
         setUserGender(gender);
         if (manualPersona === null) {
           setCurrentFortuneTellerStyle(gender === 'nam' ? 'female_oracle' : 'manga_cool');
         }
       } catch {
-        setUserGender('nam');
-        if (manualPersona === null) setCurrentFortuneTellerStyle('female_oracle');
+        setUserGender(null);
+        if (manualPersona === null) setCurrentFortuneTellerStyle('manga_cool');
       }
     };
     window.addEventListener('thien_co_cac_dossier_updated', syncGenderFromActiveDossier);
@@ -113,9 +115,10 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
       if (newName) setUserName(newName);
 
       const activeDossier = e.detail?.dossier ?? getActiveDossier();
-      const newGender = normalizeDossierGender(activeDossier?.gender) ?? 'nam';
+      const newGender = normalizeDossierGender(activeDossier?.gender);
       setUserGender(newGender);
       setManualPersona(null);
+      try { localStorage.removeItem(PERSONA_KEY); } catch {}
       setCurrentFortuneTellerStyle(newGender === 'nam' ? 'female_oracle' : 'manga_cool');
     };
     window.addEventListener('thien_co_cac_active_name_changed', handleActiveChange);
@@ -409,14 +412,14 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
       const labels: Record<string, string> = {
         iching: "🪙 Đến Gieo Quẻ Kinh Dịch",
         tuvi: "📜 An Sao Lá Số Tử Vi",
-        compass: "🧭 Mở La Bàn Bát Trạch",
+        compass: "🧭 Mở La Bàn Phong Thủy",
         numerology: "🔢 Tra Cứu Thần Số Học",
-        love_match: "❤️ Chấm Điểm Tình Duyên",
+        love_match: "❤️ Xem Hợp Duyên",
         facepalm: "👁️ Soi Tướng Mặt & Chỉ Tay",
         western: "🃏 Rút Bài Tarot"
       };
       actionObj = {
-        label: labels[response.suggestedTab] || "Khám Phá Vận Mệnh",
+        label: labels[response.suggestedTab] || "Xem Vận Mệnh",
         targetTab: response.suggestedTab === 'iching' ? 'home' : (response.suggestedTab as NavTab)
       };
     }
@@ -505,7 +508,7 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
                 stopSpeaking();
                 unlockAudio();
                 setManualPersona('male');
-                try { localStorage.setItem('thien_co_cac_selected_persona', 'male'); } catch {}
+                try { localStorage.setItem(PERSONA_KEY, 'male'); } catch {}
                 setCurrentFortuneTellerStyle('manga_cool');
                 setHasIntroAppeared(true);
                 speakText("Thiên Cơ Chân Nhân ta đây! Có điều gì trăn trở cứ việc cất lời.", 'male');
@@ -525,7 +528,7 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
                 stopSpeaking();
                 unlockAudio();
                 setManualPersona('female');
-                try { localStorage.setItem('thien_co_cac_selected_persona', 'female'); } catch {}
+                try { localStorage.setItem(PERSONA_KEY, 'female'); } catch {}
                 setCurrentFortuneTellerStyle('female_oracle');
                 setHasIntroAppeared(true);
                 speakText(introForPersona('female'), 'female');
@@ -735,7 +738,7 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
                   >
                     <div className="flex items-center gap-2 text-xs font-bold text-amber-300">
                       <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                      <span>Nhập quý danh của bạn:</span>
+                      <span>Bạn tên gì:</span>
                     </div>
 
                     <div className="flex items-center gap-2">
@@ -759,7 +762,7 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
                   /* BƯỚC 2: CHỈ CHO CHỌN 3 MỤC CƠ BẢN (TỬ VI, CHỈ TAY, TƯỚNG MẠO) */
                   <div className="p-3 bg-slate-900/70 backdrop-blur-md rounded-2xl border border-amber-400/30 space-y-2">
                     <div className="flex items-center justify-between text-xs font-bold text-amber-300">
-                      <span>Chọn phương pháp luận đoán:</span>
+                      <span>Muốn xem gì:</span>
                       <button
                         onClick={() => {
                           setUserName('');
@@ -799,7 +802,7 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
                       >
                         <span className="text-lg group-hover:scale-110 transition-transform">👁️</span>
                         <span className="text-xs font-bold text-purple-300">Xem Tướng Mạo</span>
-                        <span className="text-[10px] text-slate-400">Khuôn mặt & Khí sắc</span>
+                        <span className="text-[10px] text-slate-400">Khuôn mặt & thần sắc</span>
                       </button>
                     </div>
                   </div>
