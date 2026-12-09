@@ -52,23 +52,48 @@ export const palmImageFor = (p: PalmPattern, side: 'left' | 'right') =>
 export const isPalmSampleImage = (p: PalmPattern | null, img: string | null) =>
   !!p && !!img && (img === p.svgImage || img === p.svgImageRight);
 
-// ===== Vẽ hình mẫu bàn tay: nền sáng, 4 đường chính tô 4 màu, dấu cần nhìn tô màu cam =====
+// ===== Vẽ hình mẫu bàn tay kiểu truyện tranh bút bi =====
+// Nét mực xanh như bút bi, đổ bóng bằng nét gạch, 4 đường chính tô bút dạ màu và ghi tên ngay trên hình.
+// Vị trí 4 đường theo cách mô tả chung của sách xem chỉ tay (Cheiro, "Cheiro's Language of the Hand"):
+// - Đường tình cảm: từ mép bàn tay dưới ngón út, chạy ngang về phía ngón trỏ / ngón giữa.
+// - Đường trí tuệ: bắt đầu giữa ngón cái và ngón trỏ (thường chung gốc với đường đời), chạy ngang lòng tay.
+// - Đường đời: cùng gốc đó, vòng quanh gò dưới ngón cái, xuống phía cổ tay.
+// - Đường sự nghiệp (đường định mệnh): từ gần cổ tay chạy thẳng lên phía ngón giữa.
+// Hình gốc là tay phải nhìn vào lòng bàn tay (ngón cái bên trái); tay trái thì lật ngang.
 type PalmLine = 'heart' | 'head' | 'life' | 'fate';
 type LineStyle = 'normal' | 'bold' | 'faint' | 'hidden';
 
-const LINE_INFO: Record<PalmLine, { d: string; color: string; label: string }> = {
-  heart: { d: 'M 342 300 C 295 296, 242 276, 198 268', color: '#e11d48', label: 'Đường tình cảm' },
-  head: { d: 'M 186 286 C 222 312, 262 340, 314 366', color: '#2563eb', label: 'Đường trí tuệ' },
-  life: { d: 'M 186 286 C 164 336, 170 398, 212 464', color: '#16a34a', label: 'Đường đời' },
-  fate: { d: 'M 250 452 C 251 384, 254 314, 258 246', color: '#9333ea', label: 'Đường sự nghiệp' },
-};
+const INK = '#1e3a8a';
+const INK_SOFT = '#3b5bb5';
+const PAPER = '#fdfaf1';
+const SKIN = '#fff4e6';
 const MARK = '#ea580c';
 
-const HAND_OUTLINE = `M 175 480 C 160 440, 140 370, 140 320 C 140 290, 110 260, 95 240 C 80 220, 90 200, 110 210
-  C 135 220, 165 260, 175 280 C 170 240, 160 170, 170 130 C 175 110, 195 110, 200 130 C 205 160, 210 230, 215 240
-  C 215 200, 218 120, 230 80 C 235 65, 255 65, 260 80 C 265 120, 265 210, 268 240 C 272 200, 280 140, 295 115
-  C 305 100, 320 105, 322 125 C 325 160, 320 225, 322 250 C 328 220, 342 180, 355 170 C 368 160, 378 175, 372 195
-  C 360 230, 345 320, 340 370 C 335 430, 320 480, 300 480 Z`;
+const LINE_INFO: Record<PalmLine, { d: string; color: string; label: string; short: string; tag: [number, number, number, number] }> = {
+  // tag: [x điểm trên đường, y, x chữ, y chữ] (toạ độ của tay phải)
+  heart: { d: 'M 388 336 C 345 330, 292 318, 240 300', color: '#e11d48', label: 'Đường tình cảm', short: 'Tình cảm', tag: [372, 333, 398, 296] },
+  head: { d: 'M 200 340 C 244 354, 302 372, 352 404', color: '#2563eb', label: 'Đường trí tuệ', short: 'Trí tuệ', tag: [342, 398, 398, 432] },
+  life: { d: 'M 200 340 C 172 384, 176 462, 240 532', color: '#16a34a', label: 'Đường đời', short: 'Đường đời', tag: [180, 470, 150, 512] },
+  fate: { d: 'M 286 532 C 283 462, 277 382, 272 302', color: '#9333ea', label: 'Đường sự nghiệp', short: 'Sự nghiệp', tag: [284, 500, 318, 584] },
+};
+
+const HAND_OUTLINE = `M 190 546 C 180 500, 168 452, 166 410
+  C 150 380, 112 332, 90 284 C 80 262, 92 238, 112 246 C 132 256, 166 300, 196 320
+  C 192 280, 189 200, 192 152 C 194 122, 230 120, 233 150 C 237 200, 240 250, 245 274
+  C 246 230, 246 140, 250 106 C 253 79, 291 79, 294 106 C 298 150, 297 230, 297 270
+  C 300 230, 302 162, 306 132 C 310 106, 345 108, 346 135 C 347 182, 344 242, 343 278
+  C 348 250, 352 216, 358 196 C 366 172, 396 178, 392 204 C 389 242, 386 282, 387 312
+  C 391 382, 386 450, 372 490 C 362 520, 346 540, 330 548
+  C 286 558, 236 558, 190 546 Z`;
+
+// Nếp gấp ở đốt ngón tay và gốc ngón, cho bàn tay giống thật.
+const CREASES = `
+  M 196 236 Q 214 242 237 235 M 194 188 Q 213 194 234 187
+  M 248 205 Q 271 211 296 204 M 250 150 Q 272 156 295 149
+  M 302 220 Q 323 226 344 219 M 305 170 Q 325 175 346 169
+  M 352 254 Q 369 259 388 253 M 357 224 Q 372 228 390 222
+  M 118 296 Q 132 284 146 270 M 202 292 Q 222 300 242 292
+  M 250 284 Q 272 290 294 282 M 300 288 Q 320 294 340 286`;
 
 interface PalmDrawing {
   lines: Partial<Record<PalmLine, LineStyle>>;
@@ -81,19 +106,20 @@ interface PalmDrawing {
 const PALM_DRAWINGS: Record<string, PalmDrawing> = {
   m_shape: {
     lines: { heart: 'bold', head: 'bold', life: 'bold', fate: 'bold' },
-    extra: `<path d="M 205 455 L 186 286 L 250 340 L 300 296 L 315 366" fill="none" stroke="${MARK}" stroke-width="3" stroke-dasharray="8 6" opacity="0.85"/>`,
+    extra: `<path d="M 236 528 L 200 340 L 262 362 L 288 316 L 352 404" fill="none" stroke="${MARK}" stroke-width="3.5" stroke-dasharray="9 6" stroke-linejoin="round"/>`,
     caption: '4 đường chính ghép thành hình chữ M',
     markLabel: 'Nét đứt cam: hình chữ M',
   },
   simian_line: {
     lines: { life: 'normal', fate: 'faint' },
-    extra: `<path d="M 168 290 C 220 296, 280 298, 340 300" fill="none" stroke="${MARK}" stroke-width="8" stroke-linecap="round"/>`,
+    extra: `<path d="M 184 342 C 250 348, 320 344, 388 338" fill="none" stroke="${MARK}" stroke-width="12" stroke-linecap="round" opacity="0.4"/>
+      <path d="M 184 342 C 250 348, 320 344, 388 338" fill="none" stroke="#9a3412" stroke-width="3.5" stroke-linecap="round"/>`,
     caption: 'Đường tình cảm và trí tuệ nhập làm một',
     markLabel: 'Cam: một đường ngang duy nhất',
   },
   gold_ingot: {
     lines: { heart: 'normal', head: 'normal', life: 'normal', fate: 'normal' },
-    extra: `<polygon points="222,318 282,326 296,362 214,358" fill="${MARK}" fill-opacity="0.18" stroke="${MARK}" stroke-width="4" stroke-linejoin="round"/>`,
+    extra: `<polygon points="236,314 300,322 318,384 226,366" fill="${MARK}" fill-opacity="0.18" stroke="${MARK}" stroke-width="3.5" stroke-linejoin="round"/>`,
     caption: 'Các đường khép thành ô hình thang',
     markLabel: 'Cam: ô hình thang giữa lòng tay',
   },
@@ -103,28 +129,29 @@ const PALM_DRAWINGS: Record<string, PalmDrawing> = {
   },
   mystic_cross: {
     lines: { heart: 'normal', head: 'normal', life: 'normal', fate: 'normal' },
-    extra: `<g stroke="${MARK}" stroke-width="6" stroke-linecap="round"><line x1="228" y1="290" x2="252" y2="322"/><line x1="252" y1="290" x2="228" y2="322"/></g>
-      <circle cx="240" cy="306" r="26" fill="none" stroke="${MARK}" stroke-width="2" stroke-dasharray="4 4"/>`,
+    extra: `<g stroke="${MARK}" stroke-width="5" stroke-linecap="round"><line x1="300" y1="328" x2="322" y2="354"/><line x1="322" y1="328" x2="300" y2="354"/></g>
+      <circle cx="311" cy="341" r="24" fill="none" stroke="${MARK}" stroke-width="2" stroke-dasharray="4 4"/>`,
     caption: 'Dấu chữ thập giữa đường tình cảm và trí tuệ',
     markLabel: 'Cam: dấu chữ thập',
   },
   fish_tail: {
     lines: { heart: 'normal', head: 'normal', fate: 'faint' },
-    extra: `<path d="M 186 286 C 164 336, 170 398, 200 436" fill="none" stroke="${LINE_INFO.life.color}" stroke-width="5" stroke-linecap="round"/>
-      <path d="M 200 436 C 210 452, 224 466, 234 482" fill="none" stroke="${MARK}" stroke-width="5" stroke-linecap="round"/>
-      <path d="M 200 436 C 192 452, 184 466, 178 482" fill="none" stroke="${MARK}" stroke-width="5" stroke-linecap="round"/>`,
+    extra: `<path d="M 200 340 C 172 384, 174 452, 216 500" fill="none" stroke="${LINE_INFO.life.color}" stroke-width="12" stroke-linecap="round" opacity="0.3"/>
+      <path d="M 200 340 C 172 384, 174 452, 216 500" fill="none" stroke="#166534" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M 216 500 C 226 516, 236 528, 246 540 M 216 500 C 208 516, 202 528, 198 540" fill="none" stroke="${MARK}" stroke-width="4" stroke-linecap="round"/>`,
     caption: 'Cuối đường đời tách hai nhánh như đuôi cá',
     markLabel: 'Cam: hai nhánh đuôi cá',
   },
   hand_nong_nay: {
     lines: { head: 'normal', life: 'normal' },
-    extra: `<path d="M 342 300 C 295 296, 242 276, 198 268" fill="none" stroke="${LINE_INFO.heart.color}" stroke-width="5" stroke-dasharray="7 4"/>
-      <g stroke="#a16207" stroke-width="1.6" opacity="0.8">
-        <line x1="205" y1="318" x2="232" y2="340"/><line x1="226" y1="348" x2="256" y2="362"/>
-        <line x1="262" y1="318" x2="284" y2="348"/><line x1="240" y1="288" x2="266" y2="308"/>
-        <line x1="182" y1="362" x2="208" y2="380"/><line x1="282" y1="380" x2="306" y2="398"/>
+    extra: `<path d="${'M 388 336 C 345 330, 292 318, 240 300'}" fill="none" stroke="#be123c" stroke-width="3" stroke-dasharray="7 5"/>
+      <g stroke="${INK_SOFT}" stroke-width="1.4" stroke-linecap="round">
+        <line x1="222" y1="380" x2="246" y2="398"/><line x1="256" y1="404" x2="282" y2="414"/>
+        <line x1="300" y1="350" x2="320" y2="374"/><line x1="262" y1="330" x2="286" y2="342"/>
+        <line x1="212" y1="430" x2="236" y2="444"/><line x1="320" y1="430" x2="344" y2="444"/>
+        <line x1="290" y1="450" x2="312" y2="470"/><line x1="340" y1="360" x2="362" y2="372"/>
       </g>
-      <circle cx="364" cy="186" r="20" fill="none" stroke="${MARK}" stroke-width="3" stroke-dasharray="5 4"/>`,
+      <circle cx="376" cy="192" r="22" fill="none" stroke="${MARK}" stroke-width="3" stroke-dasharray="5 4"/>`,
     caption: 'Nhiều nếp nhăn li ti, ngón út ngắn',
     markLabel: 'Cam: ngón út ngắn',
   },
@@ -134,23 +161,24 @@ const PALM_DRAWINGS: Record<string, PalmDrawing> = {
   },
   hand_hon_gian: {
     lines: { heart: 'normal', life: 'normal' },
-    extra: `<ellipse cx="252" cy="338" rx="46" ry="30" fill="${MARK}" fill-opacity="0.12" stroke="${MARK}" stroke-width="2.5" stroke-dasharray="5 4"/>
-      <line x1="186" y1="286" x2="336" y2="336" stroke="${LINE_INFO.head.color}" stroke-width="6" stroke-linecap="round"/>
-      <circle cx="92" cy="222" r="20" fill="none" stroke="${MARK}" stroke-width="3" stroke-dasharray="5 4"/>`,
+    extra: `<ellipse cx="286" cy="414" rx="48" ry="30" fill="${MARK}" fill-opacity="0.12" stroke="${MARK}" stroke-width="2.5" stroke-dasharray="5 4"/>
+      <line x1="200" y1="340" x2="360" y2="392" stroke="${LINE_INFO.head.color}" stroke-width="12" stroke-linecap="round" opacity="0.3"/>
+      <line x1="200" y1="340" x2="360" y2="392" stroke="#1e40af" stroke-width="3.2" stroke-linecap="round"/>
+      <circle cx="98" cy="262" r="24" fill="none" stroke="${MARK}" stroke-width="3" stroke-dasharray="5 4"/>`,
     caption: 'Lòng tay trũng, trí tuệ thẳng, ngón cái dài',
     markLabel: 'Cam: lòng tay trũng, ngón cái',
   },
   hand_uong_nganh: {
     lines: { heart: 'bold', head: 'bold', life: 'bold' },
-    extra: `<path d="M 165 305 C 140 345, 158 438, 206 462 C 214 420, 204 342, 165 305 Z" fill="${MARK}" fill-opacity="0.22" stroke="${MARK}" stroke-width="3"/>`,
+    extra: `<path d="M 168 412 C 170 470, 192 520, 236 530 C 184 470, 178 402, 198 344 C 184 366, 172 390, 168 412 Z" fill="${MARK}" fill-opacity="0.22" stroke="${MARK}" stroke-width="3"/>`,
     caption: 'Bàn tay dày, gò dưới ngón cái nổi chắc',
     markLabel: 'Cam: gò dưới ngón cái',
   },
   hand_spatula: {
     lines: { heart: 'normal', head: 'normal', life: 'normal' },
     extra: `<g fill="${MARK}" fill-opacity="0.25" stroke="${MARK}" stroke-width="3">
-        <ellipse cx="185" cy="118" rx="20" ry="11"/><ellipse cx="245" cy="74" rx="22" ry="12"/>
-        <ellipse cx="309" cy="111" rx="20" ry="11"/><ellipse cx="364" cy="176" rx="17" ry="10"/>
+        <ellipse cx="213" cy="134" rx="21" ry="11"/><ellipse cx="272" cy="92" rx="23" ry="12"/>
+        <ellipse cx="326" cy="120" rx="21" ry="11"/><ellipse cx="377" cy="186" rx="17" ry="10"/>
       </g>`,
     caption: 'Đầu ngón tay bè rộng như cái bay',
     markLabel: 'Cam: đầu ngón bè rộng',
@@ -162,45 +190,92 @@ const PALM_DRAWINGS: Record<string, PalmDrawing> = {
   },
 };
 
+const escapeXml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
 function generatePalmSvg(id: string, side: 'left' | 'right'): string {
   const spec = PALM_DRAWINGS[id];
-  const styleOf = (s: LineStyle) =>
-    s === 'bold' ? 'stroke-width="7" opacity="1"' : s === 'faint' ? 'stroke-width="3" opacity="0.35"' : 'stroke-width="5" opacity="0.95"';
+  const scale = spec.handScale || 1;
+  const cx = 280, cy = 330;
+  // Toạ độ điểm sau khi thu nhỏ và lật (để đặt chữ, chữ không bị lật ngược).
+  const place = (x: number, y: number): [number, number] => {
+    let px = cx + (x - cx) * scale;
+    const py = cy + (y - cy) * scale;
+    if (side === 'left') px = 500 - px;
+    return [px, py];
+  };
 
   const drawn = (Object.keys(LINE_INFO) as PalmLine[]).filter(k => spec.lines[k] && spec.lines[k] !== 'hidden');
-  const lines = drawn
-    .map(k => `<path d="${LINE_INFO[k].d}" fill="none" stroke="${LINE_INFO[k].color}" stroke-linecap="round" ${styleOf(spec.lines[k]!)}/>`)
-    .join('');
+  const lines = drawn.map(k => {
+    const st = spec.lines[k]!;
+    const info = LINE_INFO[k];
+    if (st === 'faint') {
+      return `<path d="${info.d}" fill="none" stroke="${INK_SOFT}" stroke-width="1.8" stroke-dasharray="3 5" stroke-linecap="round" opacity="0.7"/>`;
+    }
+    const w = st === 'bold' ? 4.6 : 3.2;
+    const hl = st === 'bold' ? 16 : 12;
+    // Lớp bút dạ màu ở dưới, nét bút bi đậm ở trên.
+    return `<path d="${info.d}" fill="none" stroke="${info.color}" stroke-width="${hl}" stroke-linecap="round" opacity="0.28"/>
+      <path d="${info.d}" fill="none" stroke="${info.color}" stroke-width="${w}" stroke-linecap="round" filter="url(#pen)"/>`;
+  }).join('');
 
-  const scale = spec.handScale || 1;
-  const scaleTf = scale !== 1 ? `translate(250 300) scale(${scale}) translate(-250 -300)` : '';
-  // Hình gốc vẽ tay phải (ngón cái bên trái); tay trái thì lật ngang phần bàn tay, chữ giữ nguyên.
+  // Nhãn tên đường viết tay ngay trên hình, có gạch nối tới đường.
+  const tags = drawn.filter(k => spec.lines[k] !== 'faint').map(k => {
+    const info = LINE_INFO[k];
+    const [ax, ay] = place(info.tag[0], info.tag[1]);
+    let tx = info.tag[2], ty = info.tag[3];
+    if (side === 'left') tx = 500 - tx;
+    const anchor = (side === 'left') === (info.tag[2] > 250) ? 'end' : 'start';
+    const textX = anchor === 'start' ? tx - 4 : tx + 4;
+    return `<path d="M ${ax.toFixed(1)} ${ay.toFixed(1)} Q ${((ax + tx) / 2).toFixed(1)} ${(ty - 6).toFixed(1)} ${tx} ${ty - 6}" fill="none" stroke="${INK}" stroke-width="1.3" stroke-dasharray="2 3"/>
+      <circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="3" fill="${INK}"/>
+      <text x="${textX}" y="${ty}" text-anchor="${anchor}" font-size="16" font-weight="700" fill="${info.color}" stroke="${PAPER}" stroke-width="4" paint-order="stroke">${info.short}</text>`;
+  }).join('');
+
+  const scaleTf = scale !== 1 ? `translate(${cx} ${cy}) scale(${scale}) translate(${-cx} ${-cy})` : '';
   const mirrorTf = side === 'left' ? 'translate(500 0) scale(-1 1)' : '';
 
   const legendItems: { color: string; text: string }[] = drawn
     .filter(k => spec.lines[k] !== 'faint')
     .map(k => ({ color: LINE_INFO[k].color, text: LINE_INFO[k].label }));
+  if (drawn.some(k => spec.lines[k] === 'faint')) legendItems.push({ color: INK_SOFT, text: 'Nét chấm: đường mờ, khó thấy' });
   if (spec.markLabel) legendItems.push({ color: MARK, text: spec.markLabel });
 
+  const top = 616;
   const legend = legendItems
     .map((it, i) => {
-      const col = i % 2;
-      const row = Math.floor(i / 2);
-      const x = 30 + col * 230;
-      const y = 520 + row * 26;
-      return `<circle cx="${x + 7}" cy="${y - 5}" r="7" fill="${it.color}"/><text x="${x + 20}" y="${y}" font-size="17" fill="#3b2f25">${it.text}</text>`;
+      const y = top + i * 27;
+      return `<rect x="34" y="${y - 13}" width="22" height="10" rx="3" fill="${it.color}" opacity="0.85"/><text x="66" y="${y}" font-size="17" fill="#1f2937">${escapeXml(it.text)}</text>`;
     })
     .join('');
 
-  const height = 520 + Math.ceil(legendItems.length / 2) * 26 + 8;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 ${height}" font-family="Quicksand, Arial, sans-serif">
-    <rect width="500" height="${height}" rx="28" fill="#fbf5e9"/>
-    <text x="250" y="38" text-anchor="middle" font-size="20" font-weight="700" fill="#7c2d12">${spec.caption}</text>
+  const height = top + legendItems.length * 27 + 6;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 ${height}" font-family="Quicksand, 'Comic Sans MS', Arial, sans-serif">
+    <defs>
+      <filter id="pen" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/>
+        <feDisplacementMap in="SourceGraphic" scale="2.4"/>
+      </filter>
+      <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+        <line x1="0" y1="0" x2="0" y2="7" stroke="${INK_SOFT}" stroke-width="1.1"/>
+      </pattern>
+      <clipPath id="hand"><path d="${HAND_OUTLINE}"/></clipPath>
+    </defs>
+    <rect width="500" height="${height}" rx="26" fill="${PAPER}"/>
+    <rect x="10" y="10" width="480" height="${height - 20}" rx="20" fill="none" stroke="${INK}" stroke-width="2" opacity="0.5"/>
+    <text x="250" y="44" text-anchor="middle" font-size="20" font-weight="700" fill="${INK}">${escapeXml(spec.caption)}</text>
     <g transform="${mirrorTf}"><g transform="${scaleTf}">
-      <path d="${HAND_OUTLINE}" fill="#f3d2b3" stroke="#8a5a3c" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M 175 480 C 235 495, 280 492, 300 480" fill="none" stroke="#8a5a3c" stroke-width="2" opacity="0.5"/>
+      <path d="${HAND_OUTLINE}" fill="${SKIN}"/>
+      <g clip-path="url(#hand)" opacity="0.32">
+        <ellipse cx="176" cy="456" rx="36" ry="70" fill="url(#hatch)"/>
+        <ellipse cx="392" cy="430" rx="26" ry="90" fill="url(#hatch)"/>
+        <rect x="150" y="530" width="260" height="30" fill="url(#hatch)"/>
+      </g>
+      <path d="${CREASES}" fill="none" stroke="${INK_SOFT}" stroke-width="1.5" stroke-linecap="round" opacity="0.75" filter="url(#pen)"/>
+      <path d="${HAND_OUTLINE}" fill="none" stroke="${INK}" stroke-width="3" stroke-linejoin="round" filter="url(#pen)"/>
+      <path d="${HAND_OUTLINE}" fill="none" stroke="${INK}" stroke-width="1" stroke-linejoin="round" opacity="0.45" transform="translate(1.6 1.2)"/>
       ${lines}${spec.extra || ''}
     </g></g>
+    ${tags}
     ${legend}
   </svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
