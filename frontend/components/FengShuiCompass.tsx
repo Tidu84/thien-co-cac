@@ -297,7 +297,7 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({ onSaveResult }
 - Gia chủ: ${compassProfile.name} (${compassProfile.gender === 'nam' ? 'Nam' : 'Nữ'})
 - Năm sinh: ${compassProfile.birthYear} (${compassProfile.canChiYear})
 - Bản mệnh Nạp Âm: ${compassProfile.napAm}
-- Cung Phi Bát Trạch: ${compassProfile.cungPhi} • ${compassProfile.menhQuai}
+- Cung mệnh (theo hướng nhà): ${compassProfile.cungPhi} • ${compassProfile.menhQuai}
 
 1. BỐN HƯỚNG TỐT (CÁT KHÍ):
 ${compassProfile.directions.filter(d => d.isGood).map(d => `+ Hướng ${d.directionName}: Đắc ${d.quality} (${d.starName}) -> ${d.meaning}\n  Lời khuyên: ${d.advice}`).join('\n')}
@@ -305,7 +305,7 @@ ${compassProfile.directions.filter(d => d.isGood).map(d => `+ Hướng ${d.direc
 2. BỐN HƯỚNG XẤU (HUNG KHÍ CẦN HÓA GIẢI):
 ${compassProfile.directions.filter(d => !d.isGood).map(d => `+ Hướng ${d.directionName}: Phạm ${d.quality} (${d.starName}) -> ${d.meaning}\n  Hóa giải: ${d.advice}`).join('\n')}
 
-HƯỚNG ĐANG ĐO:
+HƯỚNG ĐANG CHỈ:
 - Góc: ${heading}° (${currentFacingDir.directionName} - ${currentFacingDir.quality})
 - Đánh giá: ${currentFacingDir.isGood ? 'HƯỚNG TỐT ĐẠI CÁT' : 'HƯỚNG XẤU CẦN TRÁNH HOẶC TRẤN YỂM'}`;
 
@@ -333,11 +333,11 @@ HƯỚNG ĐANG ĐO:
               <div className="flex items-center gap-2">
                 <span className="text-xl">🧭</span>
                 <h2 className="font-mystic font-bold text-lg sm:text-xl text-emerald-300">
-                  La Bàn Phong Thủy Bát Trạch Số Hóa
+                  La bàn phong thủy
                 </h2>
               </div>
               <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
-                Xoay theo cảm biến la bàn thực tế hoặc điều khiển 360°, tự động định 4 hướng tốt (Sinh Khí, Diên Niên, Thiên Y, Phục Vị) và 4 hướng hung hiểm.
+                Cầm điện thoại xoay theo hướng nhà, hoặc tự kéo vòng la bàn. Thầy chỉ ra 4 hướng tốt và 4 hướng nên tránh hợp với tuổi bạn.
               </p>
             </div>
           </div>
@@ -365,15 +365,15 @@ HƯỚNG ĐANG ĐO:
               </div>
               <p className="text-[11px] text-slate-400 mt-0.5">
                 {hasBirthYear
-                  ? `Năm sinh ${birthYear} và giới tính (${gender === 'nam' ? 'Nam' : 'Nữ'}) đã được lấy tự động từ hồ sơ đương số.`
-                  : '⚠️ Hồ sơ này hiện chưa có năm sinh. Vui lòng chọn năm sinh dưới đây để định Cung Phi chính xác!'}
+                  ? `Năm sinh ${birthYear} và giới tính (${gender === 'nam' ? 'Nam' : 'Nữ'}) lấy sẵn từ hồ sơ của bạn.`
+                  : '⚠️ Hồ sơ này chưa có năm sinh. Chọn năm sinh bên dưới để thầy tìm hướng hợp tuổi.'}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 text-xs font-bold">
             <span className="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
-              {gender === 'nam' ? 'Nam Mạng' : 'Nữ Mạng'}
+              {gender === 'nam' ? 'Nam' : 'Nữ'}
             </span>
             <span className="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-400/30">
               Năm sinh: {birthYear}
@@ -387,10 +387,10 @@ HƯỚNG ĐANG ĐO:
             <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
             <div>
               <h4 className="font-bold text-xs sm:text-sm text-amber-300">
-                Cần bổ sung Năm sinh cho gia chủ "{userName}"
+                Cần năm sinh của "{userName}"
               </h4>
               <p className="text-xs text-slate-300 mt-0.5">
-                Phong thủy Bát Trạch cần năm sinh và giới tính để tính Cung Phi (Càn, Khảm, Cấn, Chấn, Tốn, Ly, Khôn, Đoài). Xin vui lòng chọn năm sinh vào ô bên dưới, hệ thống sẽ tự động lưu vào hồ sơ!
+                Thầy cần năm sinh và bạn là nam hay nữ để biết hướng nào hợp. Chọn năm sinh ở ô bên dưới, app sẽ tự ghi vào hồ sơ.
               </p>
             </div>
           </div>
@@ -401,7 +401,7 @@ HƯỚNG ĐANG ĐO:
           <div className="sm:col-span-4">
             <label className="block text-xs font-semibold text-emerald-200 mb-1 flex items-center gap-1.5">
               <User className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Họ tên gia chủ:</span>
+              <span>Họ tên chủ nhà:</span>
             </label>
             <input
               type="text"
@@ -423,7 +423,7 @@ HƯỚNG ĐANG ĐO:
                     : 'bg-slate-950 text-slate-400 border-slate-700'
                 }`}
               >
-                Nam Mạng
+                Nam
               </button>
               <button
                 type="button"
@@ -434,7 +434,7 @@ HƯỚNG ĐANG ĐO:
                     : 'bg-slate-950 text-slate-400 border-slate-700'
                 }`}
               >
-                Nữ Mạng
+                Nữ
               </button>
             </div>
           </div>
@@ -442,7 +442,7 @@ HƯỚNG ĐANG ĐO:
           <div className="sm:col-span-4">
             <label className="block text-xs font-semibold text-emerald-200 mb-1 flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Năm sinh (Âm lịch):</span>
+              <span>Năm sinh (âm lịch):</span>
               {!hasBirthYear && <span className="text-rose-400 font-bold">* (Cần bổ sung)</span>}
             </label>
             <select
@@ -467,19 +467,19 @@ HƯỚNG ĐANG ĐO:
         {compassProfile && (
           <div className="mt-4 p-4 bg-slate-950/80 rounded-2xl border border-emerald-400/40 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div className="p-2.5 bg-slate-900/80 rounded-xl border border-slate-800">
-              <span className="text-slate-400 block">Năm Can Chi:</span>
+              <span className="text-slate-400 block">Tuổi:</span>
               <span className="text-sm font-bold text-amber-300">{compassProfile.canChiYear}</span>
             </div>
             <div className="p-2.5 bg-slate-900/80 rounded-xl border border-slate-800">
-              <span className="text-slate-400 block">Bản Mệnh Nạp Âm:</span>
+              <span className="text-slate-400 block">Mệnh:</span>
               <span className="text-sm font-bold text-yellow-300">{compassProfile.napAm}</span>
             </div>
             <div className="p-2.5 bg-slate-900/80 rounded-xl border border-emerald-500/40">
-              <span className="text-emerald-300 block font-semibold">Cung Phi Bát Trạch:</span>
+              <span className="text-emerald-300 block font-semibold">Cung hướng nhà:</span>
               <span className="text-sm font-bold text-emerald-300">{compassProfile.cungPhi}</span>
             </div>
             <div className="p-2.5 bg-slate-900/80 rounded-xl border border-emerald-500/40">
-              <span className="text-emerald-300 block font-semibold">Mệnh Quái:</span>
+              <span className="text-emerald-300 block font-semibold">Nhóm hướng hợp:</span>
               <span className="text-sm font-bold text-amber-300">{compassProfile.menhQuai}</span>
             </div>
           </div>
@@ -654,7 +654,7 @@ HƯỚNG ĐANG ĐO:
                 disabled={isLocked}
                 className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700 disabled:opacity-40"
               >
-                Về Bắc 0°
+                Về hướng Bắc
               </button>
             </div>
 
@@ -684,11 +684,11 @@ HƯỚNG ĐANG ĐO:
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-emerald-400" />
                 <h3 className="font-mystic font-bold text-sm sm:text-base text-emerald-300">
-                  4 Hướng Cát Lợi (Tốt)
+                  4 hướng tốt
                 </h3>
               </div>
               <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 font-bold">
-                Nên mở Cửa • Đặt Bàn Thờ
+                Hợp mở cửa, đặt bàn thờ
               </span>
             </div>
 
@@ -737,11 +737,11 @@ HƯỚNG ĐANG ĐO:
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5 text-rose-400" />
                 <h3 className="font-mystic font-bold text-sm sm:text-base text-rose-300">
-                  4 Hướng Hung Hiểm (Cần Tránh)
+                  4 hướng nên tránh
                 </h3>
               </div>
               <span className="text-[10px] px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-800 font-bold">
-                Đặt Bếp/Vệ sinh để Trấn
+                Hợp đặt bếp, nhà vệ sinh
               </span>
             </div>
 
@@ -801,7 +801,7 @@ HƯỚNG ĐANG ĐO:
             <div className="p-4 bg-slate-900/80 rounded-2xl border border-slate-800">
               <h4 className="font-bold text-amber-300 flex items-center gap-1.5 mb-1.5">
                 <Home className="w-4 h-4 text-emerald-400" />
-                <span>1. Hướng Cửa Chính & Phòng Khách:</span>
+                <span>1. Cửa chính & phòng khách:</span>
               </h4>
               <p className="text-slate-400 leading-relaxed">
                 Nên quay về các hướng cát: <strong className="text-emerald-300">{compassProfile.directions.filter(d => d.isGood).map(d => d.directionName.split(' ')[0]).join(', ')}</strong> để đón trọn vẹn sinh khí và tài lộc ngập tràn.
@@ -811,17 +811,17 @@ HƯỚNG ĐANG ĐO:
             <div className="p-4 bg-slate-900/80 rounded-2xl border border-slate-800">
               <h4 className="font-bold text-amber-300 flex items-center gap-1.5 mb-1.5">
                 <Bed className="w-4 h-4 text-indigo-400" />
-                <span>2. Hướng Ban Thờ & Giường Ngủ:</span>
+                <span>2. Bàn thờ & giường ngủ:</span>
               </h4>
               <p className="text-slate-400 leading-relaxed">
-                Ban thờ ưu tiên hướng <strong className="text-emerald-300">Phục Vị</strong> hoặc <strong className="text-emerald-300">Sinh Khí</strong> để tọa cát hướng cát. Đầu giường ngủ nên quay về hướng <strong className="text-emerald-300">Thiên Y</strong> để dưỡng sức khỏe và bình an.
+                Ban thờ ưu tiên hướng <strong className="text-emerald-300">Phục Vị</strong> hoặc <strong className="text-emerald-300">Sinh Khí</strong> để vừa ngồi chỗ tốt vừa nhìn về hướng tốt. Đầu giường ngủ nên quay về hướng <strong className="text-emerald-300">Thiên Y</strong> để dưỡng sức khỏe và bình an.
               </p>
             </div>
 
             <div className="p-4 bg-slate-900/80 rounded-2xl border border-slate-800">
               <h4 className="font-bold text-amber-300 flex items-center gap-1.5 mb-1.5">
                 <Flame className="w-4 h-4 text-rose-400" />
-                <span>3. Nguyên Tắc Đặt Bếp (Tọa Hung Hướng Cát):</span>
+                <span>3. Đặt bếp (lưng bếp tựa hướng xấu, mặt bếp nhìn hướng tốt):</span>
               </h4>
               <p className="text-slate-400 leading-relaxed">
                 Bếp đun đặt đè lên các hướng xấu: <strong className="text-rose-300">{compassProfile.directions.filter(d => !d.isGood).map(d => d.directionName.split(' ')[0]).join(', ')}</strong> để thiêu đốt hung khí, và mặt bếp hướng về cung lành cát tường.

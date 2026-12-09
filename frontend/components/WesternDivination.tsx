@@ -110,9 +110,9 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
     const finalPersonName = activePersonName.trim() || 'Hữu Duyên Khách';
 
     onSaveResult({
-      title: `Nhà Tiên Tri Pha Lê: Sấm Truyền`,
+      title: `Quả cầu trả lời`,
       personName: finalPersonName,
-      summary: `Hỏi: "${crystalQuestion || 'Xin sấm truyền tương lai'}"`,
+      summary: `Hỏi: "${crystalQuestion || 'Hỏi về tương lai'}"`,
       fullContent: prophecy,
       type: 'crystal'
     });
@@ -126,14 +126,14 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
           <div className="flex items-center gap-2">
             <span className="text-amber-400 font-bold flex items-center gap-1.5">
               <span>🔮</span>
-              <span>Đương số chiêm bái:</span>
+              <span>Người hỏi:</span>
             </span>
             <strong className="text-amber-300 font-bold bg-slate-950/80 px-2 py-0.5 rounded border border-amber-500/30">
               {activePersonName}
             </strong>
           </div>
           <span className="text-[11px] text-emerald-400 font-semibold hidden sm:inline">
-            ✓ Kết quả bài Tarot & Thần Dụ tự động lưu vào hồ sơ
+            ✓ Kết quả tự lưu vào hồ sơ
           </span>
         </div>
       )}
@@ -150,7 +150,7 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
             }`}
           >
             <span>🃏</span>
-            <span>Bói Bài Tarot 3 Lá</span>
+            <span>Bói bài Tarot</span>
           </button>
           <button
             onClick={() => setSubTab('crystal')}
@@ -171,16 +171,16 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
         <div className="bg-slate-900/80 border border-purple-500/30 rounded-2xl p-5 sm:p-7 shadow-2xl">
           <div className="border-b border-slate-800 pb-3 mb-5">
             <h2 className="font-mystic text-xl sm:text-2xl font-bold text-purple-300">
-              Trải Bài Tarot Quá Khứ • Hiện Tại • Tương Lai
+              Ba lá bài: Quá khứ • Hiện tại • Tương lai
             </h2>
             <p className="text-xs sm:text-sm text-slate-400 mt-1">
-              Rút 3 lá bài từ bộ Ẩn Phụ & Ẩn Chính để lắng nghe thông điệp chỉ lối từ trực giác vũ trụ
+              Rút ba lá bài, nghe xem chúng muốn nhắn gì với bạn
             </p>
           </div>
 
           <div className="mb-6">
             <label className="block text-xs font-semibold text-purple-200 uppercase tracking-wider mb-2">
-              Câu hỏi hoặc vấn đề bạn muốn xin thông điệp:
+              Bạn muốn hỏi điều gì:
             </label>
             <div className="flex flex-col sm:flex-row gap-3">
               <input
@@ -233,7 +233,7 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
                     />
                     {item.isReversed && (
                       <span className="absolute bottom-2 left-2 bg-red-950/90 text-red-300 text-[10px] font-bold px-2 py-0.5 rounded border border-red-500/40">
-                        Lá Ngược
+                        Lá ngược
                       </span>
                     )}
                   </div>
@@ -283,7 +283,7 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
               Quả Cầu Thủy Tinh (trò giải trí)
             </h2>
             <p className="text-xs sm:text-sm text-slate-400 mt-1">
-              Nhập câu hỏi, đặt hai bàn tay tưởng tượng chạm vào quả cầu ma thuật và chờ đợi sương mù tan biến để đón nhận lời sấm truyền.
+              Gõ điều bạn muốn hỏi, đặt tay lên quả cầu, chờ màn sương tan để nghe lời đáp.
             </p>
           </div>
 
@@ -344,7 +344,7 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
               disabled={crystalLoading}
               className="mt-3 px-8 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 shadow-lg shadow-cyan-900/30 active:scale-95 transition disabled:opacity-50"
             >
-              Khai Mở Thần Dụ
+              Hỏi quả cầu
             </button>
           </div>
 

@@ -93,7 +93,7 @@ export const HistoryModal: React.FC<HistoryProps> = ({
           </div>
           <div className="space-y-2">
             <h3 className="font-serif-title font-bold text-amber-300 text-base sm:text-lg tracking-wide">
-              Hồ sơ và Quẻ bói của bạn được lưu ở đâu?
+              Hồ sơ và quẻ của bạn được cất ở đâu?
             </h3>
             <div className="text-xs sm:text-sm text-slate-300 space-y-1.5 leading-relaxed">
               <p>
@@ -108,7 +108,7 @@ export const HistoryModal: React.FC<HistoryProps> = ({
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/50 text-xs font-semibold transition shadow active:scale-95"
               >
                 <Download className="w-3.5 h-3.5 text-amber-400" />
-                <span>Tải dữ liệu về máy (.JSON)</span>
+                <span>Tải bản sao về máy</span>
               </button>
 
               <button
@@ -116,7 +116,7 @@ export const HistoryModal: React.FC<HistoryProps> = ({
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-900/40 hover:bg-purple-800/50 text-purple-200 border border-purple-500/40 text-xs font-semibold transition shadow active:scale-95"
               >
                 <Upload className="w-3.5 h-3.5 text-purple-300" />
-                <span>Nhập lại file sao lưu</span>
+                <span>Mở lại bản sao đã tải</span>
               </button>
 
               <input
@@ -209,7 +209,7 @@ export const HistoryModal: React.FC<HistoryProps> = ({
             <FileText className="w-12 h-12 mx-auto text-slate-600 mb-2 opacity-50" />
             <p className="text-sm">Chưa có quẻ nào được lưu trong sổ tay.</p>
             <p className="text-xs mt-1 text-slate-400">
-              Hãy chụp ảnh tướng mạo, gieo quẻ Kinh Dịch hoặc an sao Tử Vi, hệ thống sẽ tự động ghi chép và lưu trữ hồ sơ cho bạn nhé!
+              Chụp ảnh xem tướng, gieo một quẻ hay lập lá số Tử Vi, app sẽ tự ghi lại cho bạn.
             </p>
           </div>
         ) : filteredRecords.length === 0 ? (
@@ -300,7 +300,7 @@ export const HistoryModal: React.FC<HistoryProps> = ({
             onClick={e => e.stopPropagation()}
           >
             <div className="flex justify-between items-center pb-2 mb-2 border-b border-slate-800">
-              <span className="text-xs font-bold text-amber-300">Ảnh Tướng Pháp Đã Chụp</span>
+              <span className="text-xs font-bold text-amber-300">Ảnh đã chụp</span>
               <button 
                 onClick={() => setPreviewImage(null)}
                 className="text-xs text-slate-400 hover:text-white px-2 py-1 rounded bg-slate-800"

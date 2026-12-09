@@ -85,7 +85,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
       const saved = localStorage.getItem('thien_co_cac_user_name');
       if (saved && saved.trim()) return saved.trim();
     } catch {}
-    return 'Đương Số Giáp Tý';
+    return 'Người tuổi Giáp Tý';
   });
   const [gender, setGender] = useState<'nam' | 'nu'>('nam');
   const [birthHour, setBirthHour] = useState('Thìn (07h00 - 09h00)');
@@ -109,10 +109,10 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
   const [qaLoading, setQaLoading] = useState<boolean>(false);
   const [qaAnswer, setQaAnswer] = useState<string | null>(null);
 
-  // Tab hiển thị cho Bảng Chi Tiết Lý Giải Bản Mệnh Cả Đời
+  // Tab hiển thị cho Đọc lá số cả đời
   const [lifeDossierTab, setLifeDossierTab] = useState<'all' | 'tamKy' | 'fivePillars' | 'scores'>('all');
 
-  const askQuestionScript = "Bạn sinh ngày Dương lịch hay Âm lịch? Hãy chọn bên dưới, ta sẽ tự động chuyển đổi ngày sóc, tháng nhuận và tính Can Chi chuẩn xác để an sao lá số cho bạn nhé!";
+  const askQuestionScript = "Bạn nhớ ngày sinh theo lịch dương hay lịch âm? Chọn ở bên dưới, thầy tự đổi lịch và lập lá số cho bạn nhé!";
 
   // Phát âm giọng thầy bói qua bộ quản lý dùng chung toàn ứng dụng.
   const speakVoice = (text: string, sectionKey?: string, voiceGender?: 'female' | 'male') => {
@@ -242,7 +242,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
           const congDanhText = bundle.lifeDossier?.fivePillars?.[1]?.deepAnalysis || 'Công danh hanh thông, tài lộc vượng phát.';
           const tinhDuyenText = bundle.lifeDossier?.fivePillars?.[3]?.deepAnalysis || 'Tình duyên bền chặt, bạn đời đồng tâm hiệp lực.';
           const vanHanText = bundle.lifeDossier?.trungVan?.detail || '';
-          const personName = prof?.fullName || matched.fullName || 'Đương số';
+          const personName = prof?.fullName || matched.fullName || 'Bạn';
           const canChi = prof?.canChiYear || '';
           const napAm = prof?.menhNguHanh || '';
 
@@ -252,7 +252,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
             congDanh: congDanhText,
             tinhDuyen: tinhDuyenText,
             vanHan: vanHanText,
-            nhanXet: `Đương số ${personName} (${canChi} - ${napAm}): Đức năng thắng số, tâm tịnh vạn sự thông.`
+            nhanXet: `${personName} (tuổi ${canChi}, mệnh ${napAm}): đức năng thắng số, lòng yên thì việc thuận.`
           });
         } catch (err) {
           console.warn("Auto build tuvi profile error:", err);
@@ -317,7 +317,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
       daiVanBuocNgoat: extract('DAI_VAN_BUOC_NGOAT', 'Một chặng đường về sau có thể mở rộng khi đã chuẩn bị nguồn lực.'),
       tieuVan: extract('TIEU_VAN', 'Trong 12-24 tháng tới, hãy chủ động với cơ hội phù hợp và cân nhắc kỹ các quyết định tài chính, sức khỏe, quan hệ.'),
       hoaGiai: extract('HOA_GIAI', 'Lập kế hoạch vừa sức, chăm sóc sức khỏe và kiên trì với lựa chọn có trách nhiệm.'),
-      nhanXet: extract('NHAN_XET', 'Thầy bói nhận xét: Đương số có phúc khí tiềm tàng. Lấy nhẫn nhịn và thiện tâm làm gốc thì trăm sự đều thành cát lợi.')
+      nhanXet: extract('NHAN_XET', 'Thầy nhận xét: bạn có phúc ngầm. Lấy nhẫn nhịn và thiện tâm làm gốc thì trăm sự đều thành cát lợi.')
     };
   };
 
@@ -327,7 +327,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
 
     const trimmedName = fullName.trim();
     if (!trimmedName || trimmedName === 'Khách Vãng Lai' || trimmedName === 'Hồ sơ trống') {
-      alert("⚠️ Vui lòng nhập đầy đủ Họ và Tên của đương số trước khi an sao xem bói!");
+      alert("⚠️ Bạn nhập họ tên trước để thầy lập lá số nhé!");
       return;
     }
 
@@ -335,7 +335,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
     const checkM = calendarMode === 'solar' ? solarMonth : lunarMonth;
     const checkD = calendarMode === 'solar' ? solarDay : lunarDay;
     if (!checkY || !checkM || !checkD) {
-      alert("⚠️ Vui lòng chọn đầy đủ Ngày, Tháng và Năm sinh trước khi an sao xem bói!");
+      alert("⚠️ Bạn chọn đủ ngày, tháng, năm sinh để thầy lập lá số nhé!");
       return;
     }
 
@@ -386,7 +386,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
 
     // LƯU TỰ ĐỘNG VÀO HỒ SƠ ĐƯƠNG SỐ
     upsertUserDossier({
-      fullName: fullName.trim() || 'Đương Số',
+      fullName: fullName.trim() || 'Bạn',
       gender,
       birthDate: solarStr,
       lunarDate: lunarStr,
@@ -429,7 +429,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
     });
 
     // Thầy bói tự động phán lời khẩu quyết đầu tiên
-    const thayPhanSpeech = `Thầy bói phán cho đương số tuổi ${currentConv.canChiYear}, bản mệnh ${currentConv.napAm}: ${parsed.thayPhan}`;
+    const thayPhanSpeech = `Thầy nói cho người tuổi ${currentConv.canChiYear}, bản mệnh ${currentConv.napAm}: ${parsed.thayPhan}`;
     speakVoice(thayPhanSpeech, 'thayPhan');
   };
 
@@ -479,21 +479,21 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
   const generateDecadesList = (cucStr: string, napAm: string) => {
     const startAge = getDecadeStartAge(cucStr);
     const titles = [
-      "Khởi Trí & Tích Lũy Căn Cơ",
-      "Khai Vận & Trui Rèn Bản Lĩnh",
-      "Đại Phát Tài Lộc & Bứt Phá",
-      "Đỉnh Cao Uy Vọng & Điền Sản",
-      "Vững Vàng Hậu Vận & Viên Mãn",
-      "An Khang Di Dưỡng Đại Phúc"
+      "Học hỏi, gây dựng nền móng",
+      "Vận mở, rèn bản lĩnh",
+      "Làm ăn khởi sắc",
+      "Có tiếng, có nhà cửa",
+      "Vững vàng về sau",
+      "An nhàn hưởng phúc"
     ];
 
     const details = [
-      `Giai đoạn thanh xuân tích lũy gốc rễ. Bản mệnh ${napAm} cần chú trọng trau dồi tri thức, kết giao bằng hữu chính trực, không nên nóng vội mưu đồ việc quá lớn.`,
-      `Giai đoạn khởi nghiệp nhiều cơ hội đan xen thử thách. Có quý nhân âm phù dương trợ, cần quyết đoán nắm bắt thời cơ nhưng cẩn thận chi tiêu tiền tài.`,
-      `Đại vận hoàng kim phát tài rực rỡ nhất. Sự nghiệp thăng tiến vùn vụt, tiền của tích tụ dồi dào. Càng làm việc thiện và giữ chữ tín thì tài lộc càng bền bỉ.`,
-      `Vận thế ổn định ở đỉnh cao danh vọng. Thích hợp mở rộng quy mô, mua thêm đất đai điền sản, củng cố gia đạo bình an vững chãi.`,
-      `Tài vận chín muồi, công thành danh toại. Hạn chế mạo hiểm thương trường, chuyển sang quản lý tài sản, giữ gìn sức khỏe và truyền thừa kinh nghiệm cho đời sau.`,
-      `Hậu vận thong dong tự tại, con cháu phương trưởng hiển đạt. Phúc đức tổ tiên che chở, thọ trường an khang, gia môn rực rỡ.`
+      `Tuổi trẻ là lúc gom vốn liếng. Người mệnh ${napAm} nên chăm học, chơi với bạn tử tế, đừng vội ôm việc quá sức.`,
+      `Mười năm này cơ hội và thử thách đi cùng nhau. Có người tốt giúp đỡ, thấy dịp thì mạnh dạn nắm lấy, nhưng tiêu tiền phải chặt tay.`,
+      `Quãng đời dễ kiếm tiền nhất. Công việc lên nhanh, của cải dần dư dả. Sống tử tế, giữ chữ tín thì lộc mới bền.`,
+      `Đường đi đã vững, người ngoài nể trọng. Hợp lúc mở rộng việc làm ăn, tậu đất, lo cho nhà cửa yên ấm.`,
+      `Công việc đã thành. Bớt liều, lo giữ của, giữ sức khỏe và truyền lại kinh nghiệm cho con cháu.`,
+      `Tuổi già thong thả, con cháu nên người. Phúc ông bà để lại che chở, sống lâu, nhà cửa êm ấm.`
     ];
 
     return [0, 1, 2, 3, 4, 5].map((i) => {
@@ -510,33 +510,33 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
 
   const getTriadDetails = (cungMenh: string, napAm: string) => {
     return {
-      title: `Tam Hợp Quyền Lực: Cung Mệnh (${cungMenh}) - Cung Tài Bạch - Cung Quan Lộc`,
-      overview: `Trong Tử Vi Đẩu Số, tam giác Mệnh - Tài - Quan là trục xương sống quyết định đến 80% thành bại của đời người. Với bản mệnh ${napAm}, thế tam hợp của bạn có nội lực rất lớn.`,
-      menh: `Cung Mệnh (${cungMenh}): Nắm giữ chân mệnh cốt cách. Ý chí quật cường, biết nhìn xa trông rộng, có khí chất lãnh đạo bẩm sinh.`,
-      tai: `Cung Tài Bạch: Nguồn tiền tài chủ yếu đến từ chuyên môn vững chắc hoặc tự thân vận động lập nghiệp. Càng về hậu vận kho tiền càng đầy.`,
-      quan: `Cung Quan Lộc: Sự nghiệp hanh thông khi làm việc độc lập hoặc quản lý đội ngũ. Tránh dính líu đến các việc mập mờ tranh chấp pháp lý.`,
-      advice: `Bí quyết cân bằng: Khi gặp năm xung khắc, hãy dùng cung Tài (làm từ thiện, tái đầu tư nâng cao năng lực) để bổ trợ cho cung Quan, ắt mọi trắc trở đều hóa thành bàn đạp vươn lên!`
+      title: `Ba cung chính: Cung Mệnh (${cungMenh}) - Cung Tài Bạch - Cung Quan Lộc`,
+      overview: `Trong Tử Vi, ba cung Mệnh, Tiền bạc và Công việc nhìn chung về một hướng, cho thấy cái gốc của một đời người. Mệnh của bạn là ${napAm}.`,
+      menh: `Cung Mệnh (${cungMenh}): Nói về con người bạn: tính cách, cốt cách, cách bạn đối diện với đời.`,
+      tai: `Cung Tài Bạch: Nói về chuyện tiền bạc: tiền đến từ đâu, giữ được hay không.`,
+      quan: `Cung Quan Lộc: Nói về công việc, nghề nghiệp và đường công danh.`,
+      advice: `Lời khuyên: năm nào thấy trắc trở, bớt tiêu xài, dành tiền học thêm cho giỏi nghề và giúp người khác, khó khăn sẽ dịu đi.`
     };
   };
 
   const getRemediesList = (napAm: string, canChiYear: string) => {
     return [
       {
-        type: 'Hóa Giải Hung Tinh (Kình Dương, Đà La, Không, Kiếp)',
-        desc: 'Hung tinh đóng cung không đáng sợ nếu biết cách chế ngự. Kình Đà chủ về va chạm, cạnh tranh -> Hãy biến nó thành động lực rèn luyện thể thao, quyết liệt trong công việc. Không Kiếp chủ về biến động tài chính -> Không tham lam lướt sóng may rủi, chia nhỏ tiền bạc thành nhiều tài sản thực.',
-        badge: 'Hóa Hung Vi Cát',
+        type: 'Khi gặp sao xấu',
+        desc: 'Sao xấu không đáng sợ nếu biết sống khéo. Sao báo va chạm, cạnh tranh thì đem sức ấy vào tập luyện, vào công việc. Sao báo hao tài thì đừng ham may rủi, để tiền ở nhiều chỗ chắc chắn.',
+        badge: 'Biến dữ thành lành',
         color: 'border-orange-500/40 bg-orange-500/10 text-orange-300'
       },
       {
-        type: 'Kích Hoạt Cát Tinh (Hóa Lộc, Hóa Quyền, Tả Phù, Hữu Bật)',
-        desc: `Người tuổi ${canChiYear} mang mệnh ${napAm} rất hợp với các tông màu tương sinh bản mệnh. Khi làm việc lớn, nên chọn giờ Hoàng Đạo và phương vị cát lợi để xuất hành. Giữ tâm niệm từ bi, nói lời ái ngữ sẽ kích hoạt sao Thiên Đức, Nguyệt Đức chiếu sáng vận mệnh.`,
-        badge: 'Vượng Khí Chiêu Tài',
+        type: 'Đón sao tốt',
+        desc: `Người tuổi ${canChiYear}, mệnh ${napAm}, hợp mặc màu hợp mệnh. Làm việc lớn thì chọn ngày giờ tốt. Sống hiền, nói lời tử tế, phúc tự khắc đến.`,
+        badge: 'Đón lộc',
         color: 'border-amber-500/40 bg-amber-500/10 text-amber-300'
       },
       {
-        type: 'Đức Năng Thắng Số (Phương Châm Cải Vận)',
-        desc: 'Cổ nhân dạy: "Tâm còn chưa thiện, phong thủy vô ích. Bất hiếu cha mẹ, thờ cúng vô ích." Cải vận tốt nhất không phải là cúng bái tốn kém, mà là sửa đổi thói quen xấu, yêu thương gia đình và tích phúc mỗi ngày.',
-        badge: 'Tâm Pháp Thượng Thừa',
+        type: 'Đức năng thắng số',
+        desc: 'Cổ nhân dạy: "Tâm còn chưa thiện, phong thủy vô ích. Bất hiếu cha mẹ, thờ cúng vô ích." Đổi vận tốt nhất không phải cúng bái tốn kém, mà là bỏ thói xấu, thương gia đình và làm điều tốt mỗi ngày.',
+        badge: 'Sống tốt là đổi vận',
         color: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
       }
     ];
@@ -544,12 +544,12 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
 
   // Danh sách các tab phân mục bình giải
   const topicsList = [
-    { id: 'thayPhan', label: 'Lời Thầy Phán', icon: ScrollText, color: 'text-amber-400 border-amber-400/50 bg-amber-500/10' },
+    { id: 'thayPhan', label: 'Thầy nói', icon: ScrollText, color: 'text-amber-400 border-amber-400/50 bg-amber-500/10' },
     { id: 'banMenh', label: 'Bản Mệnh & Tính Cách', icon: Sparkle, color: 'text-yellow-300 border-yellow-400/50 bg-yellow-500/10' },
     { id: 'congDanh', label: 'Tài Lộc & Công Danh', icon: Briefcase, color: 'text-emerald-400 border-emerald-400/50 bg-emerald-500/10' },
-    { id: 'tinhDuyen', label: 'Tình Duyên & Phu Thê', icon: Heart, color: 'text-rose-400 border-rose-400/50 bg-rose-500/10' },
+    { id: 'tinhDuyen', label: 'Tình duyên & vợ chồng', icon: Heart, color: 'text-rose-400 border-rose-400/50 bg-rose-500/10' },
     { id: 'vanHan', label: 'Vận Hạn Năm Nay', icon: AlertTriangle, color: 'text-orange-400 border-orange-400/50 bg-orange-500/10' },
-    { id: 'nhanXet', label: 'Thầy Nhận Xét & Cải Mệnh', icon: Flame, color: 'text-purple-300 border-purple-400/50 bg-purple-500/10' }
+    { id: 'nhanXet', label: 'Lời khuyên của thầy', icon: Flame, color: 'text-purple-300 border-purple-400/50 bg-purple-500/10' }
   ];
 
   const decadesList = profileSummary ? generateDecadesList(profileSummary.cuc, profileSummary.menhNguHanh) : [];
@@ -565,11 +565,11 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
     : '';
 
   const dossierSpeechText = profileSummary && lifeDossier
-    ? `Bản lý giải bản mệnh cả đời cho đương số ${profileSummary.fullName}, tuổi ${profileSummary.canChiYear}, nạp âm ${profileSummary.menhNguHanh}: Tiền vận từ nhỏ đến 30 tuổi là lúc trui rèn bản lĩnh, học hỏi và tích lũy căn cơ. Trung vận từ 31 đến 55 tuổi là thời kỳ hoàng kim, bứt phá công danh và đại phát tài lộc. Hậu vận từ 56 tuổi trở đi an hưởng viên mãn phúc đức, con cháu hiển đạt vinh hoa. Lời khuyên vàng của thầy bói: Đức năng thắng số, hiếu thảo cha mẹ và làm việc thiện là phong thủy cải vận tốt nhất!`
+    ? `Lá số cả đời của ${profileSummary.fullName}, tuổi ${profileSummary.canChiYear}, nạp âm ${profileSummary.menhNguHanh}: Tiền vận từ nhỏ đến 30 tuổi là lúc trui rèn bản lĩnh, học hỏi và tích lũy căn cơ. Trung vận từ 31 đến 55 tuổi là thời kỳ hoàng kim, bứt phá công danh và đại phát tài lộc. Hậu vận từ 56 tuổi trở đi an hưởng viên mãn phúc đức, con cháu hiển đạt vinh hoa. Lời khuyên vàng của thầy bói: Đức năng thắng số, hiếu thảo cha mẹ và làm việc thiện là phong thủy cải vận tốt nhất!`
     : '';
 
   const teacherSuggestionSpeech = profileSummary
-    ? `Đương số ${profileSummary.fullName}, xem xong lá số Tử Vi rồi, thầy bói khuyên bạn: Tử Vi là khung mệnh trời sinh ra, nhưng tướng tùy tâm sinh. Bạn nên soi chỉ tay hoặc xem tướng mặt ngay để đối chiếu xem hình tướng có ăn khớp với lá số hay không. Nếu muốn biết rõ khúc quanh đời mình, hãy xem tiếp mười năm đại vận ở dưới. Còn nếu đang có việc gấp cần quyết định ngay, hãy gieo một quẻ Kinh Dịch để ta bấm quẻ nhé!`
+    ? `${profileSummary.fullName} này, xem xong lá số Tử Vi rồi, thầy khuyên: Tử Vi là khung mệnh trời sinh ra, nhưng tướng tùy tâm sinh. Bạn nên soi chỉ tay hoặc xem tướng mặt ngay để đối chiếu xem hình tướng có ăn khớp với lá số hay không. Nếu muốn biết rõ khúc quanh đời mình, hãy xem tiếp mười năm đại vận ở dưới. Còn nếu đang có việc gấp cần quyết định ngay, hãy gieo một quẻ Kinh Dịch để ta bấm quẻ nhé!`
     : '';
 
   return (
@@ -594,11 +594,11 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
               <div className="flex items-center gap-2">
                 <span className="text-xl">☯</span>
                 <h3 className="font-mystic font-bold text-amber-300 text-base sm:text-lg">
-                  Bộ Chuyển Đổi Lịch Âm Dương & Tử Vi Thiên Văn
+                  Lập lá số Tử Vi
                 </h3>
               </div>
               <p className="text-xs sm:text-sm text-slate-200 mt-0.5">
-                Quy đổi tự động ngày Sóc, tháng Nhuận, Can Chi để an Cung Mệnh Thân chuẩn xác.
+                Nhập ngày giờ sinh, âm hay dương lịch đều được, thầy tự đổi và lập lá số cho bạn.
               </p>
             </div>
           </div>
@@ -627,7 +627,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
               }`}
             >
               <Sun className="w-4 h-4" />
-              <span>Nhập Theo Dương Lịch</span>
+              <span>Theo dương lịch</span>
             </button>
             <button
               type="button"
@@ -639,7 +639,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
               }`}
             >
               <Moon className="w-4 h-4" />
-              <span>Nhập Theo Âm Lịch</span>
+              <span>Theo âm lịch</span>
             </button>
           </div>
         </div>
@@ -648,7 +648,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
         <form onSubmit={handleGenerateChart} className="mt-5 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-amber-200 mb-1">Họ và tên đương số:</label>
+              <label className="block text-xs font-semibold text-amber-200 mb-1">Họ và tên:</label>
               <input
                 type="text"
                 required
@@ -670,7 +670,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                       : 'bg-slate-950 text-slate-400 border-slate-700'
                   }`}
                 >
-                  Nam Mạng
+                  Nam
                 </button>
                 <button
                   type="button"
@@ -681,7 +681,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                       : 'bg-slate-950 text-slate-400 border-slate-700'
                   }`}
                 >
-                  Nữ Mạng
+                  Nữ
                 </button>
               </div>
             </div>
@@ -689,7 +689,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
             {calendarMode === 'solar' ? (
               <div className="lg:col-span-2">
                 <label className="block text-xs font-semibold text-amber-200 mb-1">
-                  Ngày sinh Dương lịch (Ngày / Tháng / Năm):
+                  Ngày sinh (dương lịch):
                 </label>
                 <BirthDateSelector
                   day={solarDay}
@@ -708,7 +708,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
               <div className="lg:col-span-2">
                 <div className="flex items-center justify-between mb-1">
                   <label className="text-xs font-semibold text-purple-200">
-                    Ngày sinh Âm lịch (Ngày / Tháng / Năm):
+                    Ngày sinh (âm lịch):
                   </label>
                   <label className="flex items-center gap-1.5 text-xs text-amber-300 cursor-pointer">
                     <input
@@ -735,7 +735,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-amber-200 mb-1">Giờ sinh (Theo Can Chi):</label>
+              <label className="block text-xs font-semibold text-amber-200 mb-1">Giờ sinh:</label>
               <select
                 value={birthHour}
                 onChange={(e) => setBirthHour(e.target.value)}
@@ -770,7 +770,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                 ) : (
                   <>
                     <Sparkles className="w-4 h-4" />
-                    <span>An Sao & Nghe Thầy Phán</span>
+                    <span>Lập lá số & nghe thầy nói</span>
                   </>
                 )}
               </button>
@@ -794,7 +794,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
             <div className="p-3 bg-purple-950/40 rounded-xl border border-purple-500/30 flex items-start gap-2.5">
               <Moon className="w-5 h-5 text-purple-300 flex-shrink-0 mt-0.5" />
               <div>
-                <span className="text-purple-300 block font-semibold">Âm Lịch Thiên Văn:</span>
+                <span className="text-purple-300 block font-semibold">Âm lịch:</span>
                 <span className="text-sm font-bold text-yellow-300">
                   Ngày {lunarDay}/{lunarMonth}/{lunarYear} {isLeapMonth ? '(Nhuận)' : ''}
                 </span>
@@ -813,22 +813,22 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
           {/* Summary Banner */}
           <div className="bg-gradient-to-r from-purple-950/90 via-slate-900 to-purple-950/90 border-2 border-amber-400/50 rounded-2xl p-5 sm:p-6 shadow-2xl grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="p-3 bg-slate-950/70 rounded-xl border border-slate-800">
-              <span className="text-[11px] text-slate-400 block font-medium">Đương Số</span>
+              <span className="text-[11px] text-slate-400 block font-medium">Người xem</span>
               <span className="text-base font-bold text-amber-300">{profileSummary.fullName}</span>
               <span className="text-xs text-slate-400 block mt-0.5">
-                ({profileSummary.gender === 'nam' ? 'Nam Mạng' : 'Nữ Mạng'})
+                ({profileSummary.gender === 'nam' ? 'Nam' : 'Nữ'})
               </span>
             </div>
 
             <div className="p-3 bg-slate-950/70 rounded-xl border border-slate-800">
-              <span className="text-[11px] text-slate-400 block font-medium">Tứ Trụ Can Chi</span>
+              <span className="text-[11px] text-slate-400 block font-medium">Năm, tháng, ngày sinh theo can chi</span>
               <span className="text-base font-bold text-amber-300">{profileSummary.canChiYear}</span>
               <span className="text-xs text-purple-300 block mt-0.5">Tháng {profileSummary.canChiMonth}</span>
             </div>
 
             <div className="p-3 bg-slate-950/70 rounded-xl border border-amber-500/40 relative overflow-hidden">
               <div className="absolute top-1 right-1 text-amber-400 text-[10px]">★</div>
-              <span className="text-[11px] text-amber-300/90 block font-medium">Bản Mệnh Nạp Âm</span>
+              <span className="text-[11px] text-amber-300/90 block font-medium">Mệnh</span>
               <span className="text-base font-bold text-yellow-300">{profileSummary.menhNguHanh}</span>
               <span className="text-xs text-emerald-400 block mt-0.5 font-semibold">Cục: {profileSummary.cuc}</span>
             </div>
@@ -851,7 +851,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                 </div>
                 <div>
                   <h3 className="font-mystic text-lg sm:text-xl font-bold text-amber-300 flex items-center gap-2">
-                    <span>Thầy Bói Giang Hồ Phán & Nhận Xét</span>
+                    <span>Thầy nói gì về lá số này</span>
                     {isVoiceSpeaking && (
                       <span className="flex items-center gap-1 text-xs text-emerald-400 font-sans font-semibold animate-pulse">
                         <Volume2 className="w-3.5 h-3.5 animate-bounce" />
@@ -860,7 +860,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                     )}
                   </h3>
                   <p className="text-xs text-slate-400">
-                    Chọn từng phần nhỏ bên dưới để xem và nghe thầy bói phán chi tiết từng vận thế
+                    Bấm từng mục bên dưới để đọc hoặc nghe thầy nói
                   </p>
                 </div>
               </div>
@@ -880,7 +880,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                     className="px-3.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/50 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 shadow"
                   >
                     <Play className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Nghe Thầy Đọc Phần Này</span>
+                    <span>Nghe thầy đọc</span>
                   </button>
                 )}
 
@@ -953,7 +953,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
               ) : activeTopic === 'nhanXet' ? (
                 <div className="bg-purple-950/30 p-5 rounded-2xl border-l-4 border-purple-400 my-2">
                   <span className="text-[11px] font-bold text-purple-300 uppercase tracking-wider block mb-1">
-                    Lời Khuyên Chân Thành Của Thầy Bói:
+                    Thầy dặn:
                   </span>
                   <p className="text-sm text-purple-100 leading-relaxed whitespace-pre-line">
                     {parsedSections.nhanXet}
@@ -974,7 +974,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
               <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <span className="inline-flex rounded-full border border-purple-300/30 bg-purple-400/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-purple-200">Lá số của {profileSummary.fullName} · {profileSummary.canChiYear}</span>
-                  <h3 className="mt-2 flex items-center gap-2 font-mystic text-xl font-bold text-amber-200"><Calendar className="h-5 w-5 text-amber-300" /> Vận Hạn &amp; Thời Vận</h3>
+                  <h3 className="mt-2 flex items-center gap-2 font-mystic text-xl font-bold text-amber-200"><Calendar className="h-5 w-5 text-amber-300" /> Vận hạn sắp tới</h3>
                   <p className="mt-1 text-xs text-slate-300">Các mốc tuổi và gợi ý cho {forecastYear}–{nextForecastYear}; nội dung để tham khảo, không phải dự đoán chắc chắn.</p>
                 </div>
                 <button
@@ -988,9 +988,9 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
 
               <div className="relative grid grid-cols-1 gap-3 md:grid-cols-3">
                 {[
-                  { label: 'Đại Vận Tiền Vận', text: parsedSections.daiVanTien, icon: '✦', color: 'border-sky-400/30 bg-sky-950/30 text-sky-200' },
-                  { label: 'Đại Vận Đương Thời', text: parsedSections.daiVanDuongThoi, icon: '☯', color: 'border-amber-400/40 bg-amber-950/25 text-amber-100' },
-                  { label: 'Bước Ngoặt Lớn', text: parsedSections.daiVanBuocNgoat, icon: '✧', color: 'border-emerald-400/30 bg-emerald-950/25 text-emerald-100' }
+                  { label: 'Mười năm trước', text: parsedSections.daiVanTien, icon: '✦', color: 'border-sky-400/30 bg-sky-950/30 text-sky-200' },
+                  { label: 'Mười năm hiện tại', text: parsedSections.daiVanDuongThoi, icon: '☯', color: 'border-amber-400/40 bg-amber-950/25 text-amber-100' },
+                  { label: 'Bước ngoặt', text: parsedSections.daiVanBuocNgoat, icon: '✧', color: 'border-emerald-400/30 bg-emerald-950/25 text-emerald-100' }
                 ].map((item) => (
                   <article key={item.label} className={`rounded-2xl border p-4 ${item.color}`}>
                     <div className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide"><span>{item.icon}</span><span>{item.label}</span></div>
@@ -1008,7 +1008,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                   <p className="whitespace-pre-line text-sm leading-relaxed text-slate-200">{parsedSections.tieuVan}</p>
                 </article>
                 <article className="rounded-2xl border border-teal-400/30 bg-teal-950/20 p-4">
-                  <div className="mb-2 text-[11px] font-bold uppercase tracking-wide text-teal-200">Lời khuyên hóa giải · hành động</div>
+                  <div className="mb-2 text-[11px] font-bold uppercase tracking-wide text-teal-200">Nên làm gì</div>
                   <p className="whitespace-pre-line text-sm leading-relaxed text-slate-200">{parsedSections.hoaGiai}</p>
                 </article>
               </div>
@@ -1031,18 +1031,18 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 font-bold uppercase tracking-wider">
-                        Thiên Cơ Toàn Thư
+                        Cả đời
                       </span>
                       <span className="text-xs text-purple-300 flex items-center gap-1 font-semibold">
                         <Sparkle className="w-3 h-3 text-amber-400" />
-                        Bản Mệnh Trọn Đời
+                        Trọn một đời
                       </span>
                     </div>
                     <h3 className="font-mystic text-lg sm:text-2xl font-bold text-amber-300 mt-1">
-                      Bảng Chi Tiết Lý Giải Bản Mệnh Cả Đời
+                      Đọc lá số cả đời
                     </h3>
                     <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
-                      Luận giải Tam Kỳ Vận Mệnh (Tiền – Trung – Hậu Vận), Ngũ Trụ Cuộc Đời và Thước Đo Cát Hung cho đương số <strong className="text-amber-300">{profileSummary.fullName}</strong>
+                      Lá số cả đời: tuổi trẻ, trung niên, về già và năm chuyện chính của đời người, cho <strong className="text-amber-300">{profileSummary.fullName}</strong>
                     </p>
                   </div>
                 </div>
@@ -1053,7 +1053,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                     className="px-3.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/50 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 shadow"
                   >
                     <Volume2 className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Nghe Thầy Đọc Bản Mệnh Cả Đời</span>
+                    <span>Nghe thầy đọc cả đời</span>
                   </button>
                 </div>
               </div>
@@ -1061,10 +1061,10 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
               {/* Sub-tabs / Filter Buttons */}
               <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
                 {[
-                  { id: 'all', label: 'Toàn Bộ Bản Mệnh' },
-                  { id: 'tamKy', label: 'Tam Kỳ (Tiền - Trung - Hậu Vận)' },
-                  { id: 'fivePillars', label: 'Ngũ Trụ Cuộc Đời' },
-                  { id: 'scores', label: 'Vận Từng Mặt & Cải Vận' }
+                  { id: 'all', label: 'Tất cả' },
+                  { id: 'tamKy', label: 'Ba chặng đời' },
+                  { id: 'fivePillars', label: 'Năm mặt chính' },
+                  { id: 'scores', label: 'Từng mặt & cách cải vận' }
                 ].map((tb) => (
                   <button
                     key={tb.id}
@@ -1086,10 +1086,10 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                   <div className="flex items-center justify-between">
                     <h4 className="font-mystic font-bold text-base text-amber-300 flex items-center gap-2">
                       <Calendar className="w-4 h-4 text-amber-400" />
-                      <span>1. Tam Kỳ Vận Mệnh Cả Đời (Ba Khúc Quanh Đời Người)</span>
+                      <span>1. Ba chặng đời người</span>
                     </h4>
                     <span className="text-[11px] text-slate-400 hidden sm:inline">
-                      Tiền Vận • Trung Vận • Hậu Vận
+                      Tuổi trẻ • Trung niên • Về già
                     </span>
                   </div>
 
@@ -1166,10 +1166,10 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                   <div className="flex items-center justify-between">
                     <h4 className="font-mystic font-bold text-base text-amber-300 flex items-center gap-2">
                       <Activity className="w-4 h-4 text-amber-400" />
-                      <span>2. Bảng Phân Tích 5 Trụ Cột Đời Người (Ngũ Trụ Cốt Tủy)</span>
+                      <span>2. Năm mặt chính của đời</span>
                     </h4>
                     <span className="text-[11px] text-slate-400 hidden sm:inline">
-                      Căn Khí • Sự Nghiệp • Tiền Tài • Hôn Nhân • Sức Khỏe
+                      Tính cách • Công việc • Tiền bạc • Hôn nhân • Sức khỏe
                     </span>
                   </div>
 
@@ -1250,26 +1250,26 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                       <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                         <h5 className="font-mystic font-bold text-sm sm:text-base text-amber-300 flex items-center gap-2">
                           <Sparkles className="w-4 h-4 text-amber-400" />
-                          <span>Bí Pháp Cải Mệnh Trọn Đời</span>
+                          <span>Cách cải vận</span>
                         </h5>
                         <span className="text-[11px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-400/30">
-                          Phong Thủy Thực Chiến
+                          Mẹo phong thủy
                         </span>
                       </div>
 
                       <div className="space-y-2.5 text-xs">
                         <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-0.5">
-                          <span className="text-slate-400 font-semibold block">🎨 Màu sắc bản mệnh tương sinh:</span>
+                          <span className="text-slate-400 font-semibold block">🎨 Màu hợp mệnh:</span>
                           <span className="text-amber-300 font-bold">{lifeDossier.masterRemedy.luckyColors}</span>
                         </div>
 
                         <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-0.5">
-                          <span className="text-slate-400 font-semibold block">🧭 Hướng cát đại vượng (Sinh Khí / Thiên Y):</span>
+                          <span className="text-slate-400 font-semibold block">🧭 Hướng tốt:</span>
                           <span className="text-emerald-300 font-bold">{lifeDossier.masterRemedy.luckyDirections}</span>
                         </div>
 
                         <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-0.5">
-                          <span className="text-slate-400 font-semibold block">⏰ Khung giờ hoàng đạo vượng khí:</span>
+                          <span className="text-slate-400 font-semibold block">⏰ Giờ tốt:</span>
                           <span className="text-yellow-300 font-bold">{lifeDossier.masterRemedy.goldenHours}</span>
                         </div>
 
@@ -1294,7 +1294,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                   <span>Bát Quái Thập Nhị Cung (Khởi từ Cung {profileSummary.cungMenh}):</span>
                 </h3>
                 <span className="text-xs px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-400/30">
-                  12 Cung Số Mệnh
+                  12 cung trên lá số
                 </span>
               </div>
   
@@ -1351,7 +1351,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                     <div className="flex items-center gap-2">
                       <span className="text-amber-400 text-lg">☯</span>
                       <h4 className="font-mystic font-bold text-amber-300 text-base sm:text-lg">
-                        Thầy Bói Giang Hồ Chỉ Điểm: "Xem Xong Tử Vi, Nên Xem Gì Tiếp?"
+                        Xem xong Tử Vi, nên xem gì tiếp?
                       </h4>
                     </div>
                     <p className="text-xs text-slate-300 mt-0.5">
@@ -1366,7 +1366,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                   className="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/60 text-xs sm:text-sm font-bold flex items-center gap-2 transition active:scale-95 shadow self-start sm:self-auto flex-shrink-0"
                 >
                   <Volume2 className={`w-4 h-4 text-amber-400 ${isVoiceSpeaking ? 'animate-bounce' : ''}`} />
-                  <span>Nghe Thầy Khuyên Xem Gì Tiếp</span>
+                  <span>Nghe thầy khuyên</span>
                 </button>
               </div>
 
@@ -1384,15 +1384,15 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                   <div>
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 uppercase">
-                        Khuyên xem nhất ⭐⭐⭐
+                        Nên xem nhất ⭐⭐⭐
                       </span>
-                      <span className="text-amber-400 text-xs font-semibold">Đối Chiếu Hình Tướng</span>
+                      <span className="text-amber-400 text-xs font-semibold">So với dáng người</span>
                     </div>
                     <h5 className="font-mystic font-bold text-sm text-amber-200 mt-2">
-                      1. Soi Chỉ Tay & Tướng Mặt
+                      1. Xem chỉ tay & tướng mặt
                     </h5>
                     <p className="text-xs text-slate-300 mt-1 line-clamp-2">
-                      Quét 3 đường Sinh Đạo và cung Tài Bạch (mũi) xem có tụ tài đúng như cung Mệnh Tử Vi không.
+                      Chụp tay và mặt, xem có khớp với điều lá số Tử Vi vừa nói không.
                     </p>
                   </div>
                   <div className="flex items-center gap-2 pt-1">
@@ -1418,12 +1418,12 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                   <div>
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/40 uppercase">
-                        Khuyên xem ⭐⭐
+                        Nên xem ⭐⭐
                       </span>
-                      <span className="text-indigo-400 text-xs font-semibold">Vận Hạn 10 Năm</span>
+                      <span className="text-indigo-400 text-xs font-semibold">Mười năm</span>
                     </div>
                     <h5 className="font-mystic font-bold text-sm text-indigo-200 mt-2">
-                      2. Bóc Tách 10 Năm Đại Vận
+                      2. Xem kỹ mười năm tới
                     </h5>
                     <p className="text-xs text-slate-300 mt-1 line-clamp-2">
                       Xem chặng đường 10 năm hiện tại của bạn đang vượng hay suy, hoặc hỏi điều riêng bạn đang băn khoăn.
@@ -1438,7 +1438,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                       className="flex-1 py-2 px-2.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-400/50 text-xs font-bold transition flex items-center justify-center gap-1.5 active:scale-95"
                     >
                       <Calendar className="w-3.5 h-3.5" />
-                      <span>Xem Đại Vận</span>
+                      <span>Xem mười năm</span>
                     </button>
                     <button
                       onClick={() => {
@@ -1458,15 +1458,15 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                   <div>
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 uppercase">
-                        Việc khẩn cấp ⚡
+                        Việc gấp ⚡
                       </span>
-                      <span className="text-emerald-400 text-xs font-semibold">Kinh Dịch Hỏi Việc</span>
+                      <span className="text-emerald-400 text-xs font-semibold">Hỏi việc</span>
                     </div>
                     <h5 className="font-mystic font-bold text-sm text-emerald-200 mt-2">
-                      3. Gieo Quẻ Hỏi Việc Gấp
+                      3. Gieo quẻ hỏi việc gấp
                     </h5>
                     <p className="text-xs text-slate-300 mt-1 line-clamp-2">
-                      Nếu đang phân vân đầu tư, chuyển việc, ký hợp đồng trong tuần/tháng, hãy gieo 3 đồng Càn Khôn.
+                      Đang phân vân chuyện làm ăn, đổi việc hay ký giấy tờ? Gieo ba đồng xu xin một quẻ.
                     </p>
                   </div>
                   <div className="pt-1">
@@ -1475,7 +1475,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                       className="w-full py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/50 text-xs font-bold transition flex items-center justify-center gap-1.5 active:scale-95"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
-                      <span>Gieo Quẻ Kinh Dịch Ngay</span>
+                      <span>Gieo quẻ ngay</span>
                     </button>
                   </div>
                 </div>
@@ -1491,18 +1491,18 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 font-semibold uppercase tracking-wider">
-                      Khám Phá Chi Tiết
+                      Xem thêm
                     </span>
                     <span className="text-xs text-purple-300 flex items-center gap-1">
                       <Sparkle className="w-3 h-3 text-amber-400" />
-                      Tùy chọn tự do
+                      Tùy bạn
                     </span>
                   </div>
                   <h3 className="font-mystic text-lg sm:text-xl font-bold text-amber-300 mt-1">
-                    Hoặc Bạn Tự Chọn Mục Muốn Khám Phá:
+                    Hoặc tự chọn món muốn xem:
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
-                    Đào sâu vận hạn 10 năm, tam hợp quyền lực hoặc chuyển hẳn sang các bộ môn huyền thuật khác.
+                    Xem kỹ mười năm tới, chuyện tiền và việc, hoặc thử món khác.
                   </p>
                 </div>
               </div>
@@ -1518,7 +1518,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                   }`}
                 >
                   <Layers className="w-4 h-4" />
-                  <span>Xem Tiếp Sâu Hơn</span>
+                  <span>Xem kỹ hơn</span>
                 </button>
 
                 <button
@@ -1530,7 +1530,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                   }`}
                 >
                   <Compass className="w-4 h-4" />
-                  <span>Xem Cái Khác (Chỉ Tay, Tướng Vận...)</span>
+                  <span>Xem món khác</span>
                 </button>
               </div>
             </div>
@@ -1541,10 +1541,10 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                 {/* 4 Chuyên đề luận giải sâu */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   {[
-                    { id: 'decade', label: '10 Năm Đại Vận', icon: Calendar, desc: '6 chu kỳ đại vận cả đời' },
-                    { id: 'triad', label: 'Tam Hợp Mệnh-Tài-Quan', icon: Activity, desc: 'Trục ba đỉnh thành bại' },
-                    { id: 'remedy', label: 'Hóa Giải Hung & Cải Mệnh', icon: ShieldAlert, desc: 'Chuyển hung vi cát' },
-                    { id: 'qa', label: 'Hỏi Thầy Bói Trực Tiếp', icon: HelpCircle, desc: 'Hỏi gì đáp nấy về lá số' }
+                    { id: 'decade', label: 'Mười năm một vận', icon: Calendar, desc: 'Từng chặng mười năm trong đời' },
+                    { id: 'triad', label: 'Bản thân, tiền và việc', icon: Activity, desc: 'Ba cung quyết định thành bại' },
+                    { id: 'remedy', label: 'Gỡ hạn & cải vận', icon: ShieldAlert, desc: 'Biến xấu thành tốt' },
+                    { id: 'qa', label: 'Hỏi thầy', icon: HelpCircle, desc: 'Hỏi gì về lá số cũng được' }
                   ].map(tab => {
                     const Icon = tab.icon;
                     const isActive = deepDiveTopic === tab.id;
@@ -1585,7 +1585,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                           <span>6 Giai Đoạn Đại Vận Cuộc Đời (Khởi từ Cục: {profileSummary.cuc})</span>
                         </h4>
                         <p className="text-xs text-slate-400">
-                          Nhấp chọn từng giai đoạn 10 năm để xem lời đoán định và nghe thầy bói phán:
+                          Bấm từng chặng mười năm để đọc hoặc nghe thầy nói:
                         </p>
                       </div>
 
@@ -1599,7 +1599,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                         className="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/50 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 shadow"
                       >
                         <Volume2 className="w-3.5 h-3.5 text-amber-400" />
-                        <span>Nghe Thầy Đọc Giai Đoạn Này</span>
+                        <span>Nghe thầy đọc chặng này</span>
                       </button>
                     </div>
 
@@ -1667,7 +1667,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                       <div className="p-3.5 rounded-xl bg-slate-950/90 border border-amber-400/30 space-y-1.5">
                         <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
                           <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                          <span>1. Cung Mệnh (Cốt Cách)</span>
+                          <span>1. Cung Mệnh (con người bạn)</span>
                         </span>
                         <p className="text-xs text-slate-300 leading-relaxed">
                           {triadData.menh}
@@ -1677,7 +1677,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                       <div className="p-3.5 rounded-xl bg-slate-950/90 border border-emerald-400/30 space-y-1.5">
                         <span className="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
                           <Briefcase className="w-3.5 h-3.5 text-emerald-400" />
-                          <span>2. Cung Quan Lộc (Sự Nghiệp)</span>
+                          <span>2. Cung Quan Lộc (công việc)</span>
                         </span>
                         <p className="text-xs text-slate-300 leading-relaxed">
                           {triadData.quan}
@@ -1687,7 +1687,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                       <div className="p-3.5 rounded-xl bg-slate-950/90 border border-yellow-400/30 space-y-1.5">
                         <span className="text-xs font-bold text-yellow-300 flex items-center gap-1.5">
                           <Award className="w-3.5 h-3.5 text-yellow-400" />
-                          <span>3. Cung Tài Bạch (Tiền Của)</span>
+                          <span>3. Cung Tài Bạch (tiền bạc)</span>
                         </span>
                         <p className="text-xs text-slate-300 leading-relaxed">
                           {triadData.tai}
@@ -1713,7 +1713,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                         <span>Hóa Hung Vi Cát & Kích Hoạt Vận Khí Cho Mệnh {profileSummary.menhNguHanh}</span>
                       </h4>
                       <p className="text-xs text-slate-400 mt-0.5">
-                        Đức năng thắng số: Bí quyết dùng ngũ hành bản mệnh và tâm thức để chế ngự sát tinh.
+                        Đức năng thắng số: sống tử tế và biết lựa lúc thì vận xấu cũng nhẹ đi.
                       </p>
                     </div>
 
@@ -1741,10 +1741,10 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                     <div className="border-b border-slate-800 pb-3">
                       <h4 className="font-mystic font-bold text-base text-amber-300 flex items-center gap-2">
                         <HelpCircle className="w-4 h-4 text-purple-400" />
-                        <span>Hỏi Thầy Bói Giang Hồ Về Lá Số Này</span>
+                        <span>Hỏi thầy về lá số này</span>
                       </h4>
                       <p className="text-xs text-slate-400 mt-0.5">
-                        Chọn một câu hỏi gợi ý nhanh hoặc tự nhập điều bạn đang băn khoăn nhất:
+                        Chọn một câu có sẵn hoặc tự gõ điều bạn đang lo:
                       </p>
                     </div>
 
@@ -1752,8 +1752,8 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                     <div className="flex flex-wrap gap-2">
                       {[
                         "Năm nay tôi có nên chuyển việc hay khởi sự kinh doanh không?",
-                        "Tài chính hậu vận của tôi có dư dả đất đai điền sản không?",
-                        "Tình duyên, hôn nhân của tôi khi nào thuận buồm xuôi gió?",
+                        "Về già tôi có dư dả, có nhà có đất không?",
+                        "Bao giờ chuyện tình duyên của tôi mới êm?",
                         "Sức khỏe và đi lại trong 1-2 năm tới cần lưu ý gì?"
                       ].map((promptQ, qIdx) => (
                         <button
@@ -1782,7 +1782,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                             handleAskQuestion();
                           }
                         }}
-                        placeholder="Nhập câu hỏi khác (ví dụ: Khi nào tôi mua được nhà? Có hợp đi xa xứ không?)..."
+                        placeholder="Gõ câu hỏi, ví dụ: Khi nào tôi mua được nhà?"
                         className="flex-1 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:ring-1 focus:ring-amber-400 text-xs sm:text-sm text-slate-200 placeholder-slate-500 outline-none transition"
                       />
                       <button
@@ -1793,7 +1793,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                         {qaLoading ? (
                           <>
                             <Loader2 className="w-4 h-4 animate-spin" />
-                            <span>Bấm quẻ...</span>
+                            <span>Thầy đang xem...</span>
                           </>
                         ) : (
                           <>
@@ -1810,7 +1810,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                         <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                           <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
                             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                            <span>Thầy Bói Giang Hồ Chỉ Điểm:</span>
+                            <span>Thầy gợi ý:</span>
                           </span>
                           <button
                             onClick={() => speakVoice(qaAnswer, 'qa_response')}
@@ -1835,10 +1835,10 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <p className="text-xs text-slate-400">
-                    Bấm vào từng môn bên dưới để chuyển ngay sang xem đối chiếu vận mệnh:
+                    Bấm vào món muốn xem tiếp:
                   </p>
                   <span className="text-xs text-amber-400 font-semibold hidden sm:inline">
-                    ☯ Kết hợp Đa Môn Tướng Số
+                    ☯ Xem thêm món khác
                   </span>
                 </div>
 
@@ -1854,18 +1854,18 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                       </div>
                       <div className="flex items-center justify-between">
                         <h4 className="font-mystic font-bold text-amber-300 text-sm group-hover:text-amber-200">
-                          Xem Chỉ Tay (Ba Đường Sinh Đạo)
+                          Xem chỉ tay
                         </h4>
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">
                           Chụp ảnh
                         </span>
                       </div>
                       <p className="text-xs text-slate-400 mt-1 line-clamp-2">
-                        Quét 3 đường Sinh Đạo, Trí Đạo, Tâm Đạo đối chiếu xem chỉ tay có khớp với lá số Tử Vi vừa lập không.
+                        Xem ba đường chỉ chính trong lòng bàn tay có khớp với lá số vừa lập không.
                       </p>
                     </div>
                     <div className="flex items-center text-xs font-semibold text-amber-400 group-hover:translate-x-1 transition gap-1">
-                      <span>Soi Chỉ Tay Ngay</span>
+                      <span>Xem chỉ tay</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </div>
                   </div>
@@ -1881,18 +1881,18 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                       </div>
                       <div className="flex items-center justify-between">
                         <h4 className="font-mystic font-bold text-purple-300 text-sm group-hover:text-purple-200">
-                          Xem Tướng Mạo & Tướng Vận
+                          Xem tướng mặt
                         </h4>
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-semibold">
-                          Tam Đình
+                          Khuôn mặt
                         </span>
                       </div>
                       <p className="text-xs text-slate-400 mt-1 line-clamp-2">
-                        Quét Tam Đình Ngũ Quan, xem cung Tài Bạch (mũi), cung Quan Lộc (trán) để nhận diện khí sắc vượng suy.
+                        Chụp ảnh khuôn mặt, thầy xem trán, mũi, miệng cằm để đoán vận lên hay xuống.
                       </p>
                     </div>
                     <div className="flex items-center text-xs font-semibold text-purple-400 group-hover:translate-x-1 transition gap-1">
-                      <span>Soi Tướng Mạo Ngay</span>
+                      <span>Xem tướng mặt</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </div>
                   </div>
@@ -1908,14 +1908,14 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                       </div>
                       <div className="flex items-center justify-between">
                         <h4 className="font-mystic font-bold text-emerald-300 text-sm group-hover:text-emerald-200">
-                          Gieo Quẻ Kinh Dịch (Hỏi Việc Gấp)
+                          Gieo quẻ hỏi việc gấp
                         </h4>
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold">
                           64 Quẻ
                         </span>
                       </div>
                       <p className="text-xs text-slate-400 mt-1 line-clamp-2">
-                        Đang phân vân việc làm ăn, hợp đồng hay tình cảm trong tháng? Gieo 3 đồng Càn Khôn xin quẻ biến giải đáp ngay.
+                        Đang phân vân việc làm ăn, hợp đồng hay tình cảm trong tháng? Gieo ba đồng xu xin một quẻ để thầy giải đáp ngay.
                       </p>
                     </div>
                     <div className="flex items-center text-xs font-semibold text-emerald-400 group-hover:translate-x-1 transition gap-1">
@@ -1935,14 +1935,14 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                       </div>
                       <div className="flex items-center justify-between">
                         <h4 className="font-mystic font-bold text-cyan-300 text-sm group-hover:text-cyan-200">
-                          La Bàn Phong Thủy Bát Trạch
+                          La bàn phong thủy
                         </h4>
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-semibold">
-                          360° Số Hóa
+                          Hướng nhà
                         </span>
                       </div>
                       <p className="text-xs text-slate-400 mt-1 line-clamp-2">
-                        Xoay la bàn định 4 hướng tốt (Sinh Khí, Thiên Y) để đặt bàn làm việc, giường ngủ hợp với cung phi đương số.
+                        Xoay la bàn tìm 4 hướng tốt hợp tuổi bạn để kê bàn làm việc, giường ngủ.
                       </p>
                     </div>
                     <div className="flex items-center text-xs font-semibold text-cyan-400 group-hover:translate-x-1 transition gap-1">
@@ -1951,7 +1951,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                     </div>
                   </div>
 
-                  {/* Card 5: Thần Số Học Pythagoras */}
+                  {/* Card 5: Thần số học */}
                   <div
                     onClick={() => onNavigateTab?.('numerology')}
                     className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-indigo-400/60 transition group cursor-pointer shadow-lg hover:shadow-indigo-500/10 flex flex-col justify-between gap-3"
@@ -1962,14 +1962,14 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                       </div>
                       <div className="flex items-center justify-between">
                         <h4 className="font-mystic font-bold text-indigo-300 text-sm group-hover:text-indigo-200">
-                          Thần Số Học Pythagoras
+                          Thần số học
                         </h4>
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-semibold">
-                          Số Chủ Đạo
+                          Con số của bạn
                         </span>
                       </div>
                       <p className="text-xs text-slate-400 mt-1 line-clamp-2">
-                        Tính Con Số Chủ Đạo, Con Số Linh Hồn và 4 Đỉnh Cao Kim Tự Tháp theo tên và ngày sinh Dương Lịch.
+                        Từ tên và ngày sinh, tìm ra con số nói lên tính cách và đường đời của bạn.
                       </p>
                     </div>
                     <div className="flex items-center text-xs font-semibold text-indigo-400 group-hover:translate-x-1 transition gap-1">
@@ -1978,7 +1978,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                     </div>
                   </div>
 
-                  {/* Card 6: Hợp Duyên Tình Cảm Bát Tự */}
+                  {/* Card 6: Xem hợp duyên */}
                   <div
                     onClick={() => onNavigateTab?.('love_match')}
                     className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-rose-400/60 transition group cursor-pointer shadow-lg hover:shadow-rose-500/10 flex flex-col justify-between gap-3"
@@ -1989,18 +1989,18 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                       </div>
                       <div className="flex items-center justify-between">
                         <h4 className="font-mystic font-bold text-rose-300 text-sm group-hover:text-rose-200">
-                          Hợp Duyên Tình Cảm Bát Tự
+                          Xem hợp duyên
                         </h4>
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-semibold">
-                          Chấm Điểm
+                          Xem đôi
                         </span>
                       </div>
                       <p className="text-xs text-slate-400 mt-1 line-clamp-2">
-                        Nhập ngày sinh 2 người để chấm điểm Ngũ Hành, Can Chi, Cung Phi và hóa giải xung khắc nhân duyên.
+                        Nhập ngày sinh hai người để xem hợp hay khắc, và cách để hai người êm ấm.
                       </p>
                     </div>
                     <div className="flex items-center text-xs font-semibold text-rose-400 group-hover:translate-x-1 transition gap-1">
-                      <span>Chấm Điểm Hợp Duyên</span>
+                      <span>Xem hợp duyên</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </div>
                   </div>

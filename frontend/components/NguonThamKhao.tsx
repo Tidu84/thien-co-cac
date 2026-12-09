@@ -41,7 +41,7 @@ const NGUON: Record<MonXem, { nguon: Nguon[]; ghiChu: string }> = {
       { label: 'David A. Phillips, The Complete Book of Numerology (Hay House)' },
       { label: 'Encyclopaedia Britannica: Numerology', url: 'https://www.britannica.com/topic/numerology' },
     ],
-    ghiChu: 'Thần số học chưa có cơ sở khoa học. Cách tính theo trường phái Pythagoras phổ biến ở Việt Nam, chỉ để tham khảo.',
+    ghiChu: 'Thần số học chưa được khoa học chứng minh, chỉ để tham khảo.',
   },
   compass: {
     nguon: [

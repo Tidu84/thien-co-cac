@@ -115,13 +115,13 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   const tabs = [
-    { id: 'home', label: 'Sảnh Tiên Tri', icon: Compass },
-    { id: 'tuvi', label: 'Tử Vi Lý Số', icon: Sparkles },
-    { id: 'compass', label: 'La Bàn Bát Trạch', icon: Navigation },
+    { id: 'home', label: 'Trang Chính', icon: Compass },
+    { id: 'tuvi', label: 'Tử Vi', icon: Sparkles },
+    { id: 'compass', label: 'La Bàn Phong Thủy', icon: Navigation },
     { id: 'numerology', label: 'Thần Số Học', icon: Binary },
     { id: 'love_match', label: 'Hợp Duyên', icon: Heart },
     { id: 'facepalm', label: 'Tướng Mặt & Chỉ Tay', icon: Eye },
-    { id: 'western', label: 'Tarot & Pha Lê', icon: Moon },
+    { id: 'western', label: 'Bài Tarot & Quả Cầu', icon: Moon },
     { id: 'history', label: `Sổ Vận Mệnh (${savedCount})`, icon: Bookmark },
   ];
   const mainTabs = tabs.filter(t => t.id !== 'history');
@@ -162,7 +162,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 onClick={() => setShowDossierDropdown(!showDossierDropdown)}
                 className="flex items-center gap-1 px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-[10.5px] sm:text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80 hover:border-amber-400/40 transition whitespace-nowrap shrink-0"
-                title="Đương số đang xem (bấm để đổi hoặc chọn hồ sơ trống)"
+                title="Người đang xem (bấm để đổi người)"
               >
                 <User className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-400 shrink-0" />
                 <span className="text-slate-400 hidden lg:inline">Đang xem:</span>
@@ -216,7 +216,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                             <span className="font-semibold text-slate-200">Hồ sơ trống</span>
                           </div>
                           <div className="text-[10px] text-slate-400 font-normal">
-                            Khách vãng lai • Chưa chọn người
+                            Chưa chọn ai
                           </div>
                         </div>
                         {!activeDossier && <Check className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
@@ -224,7 +224,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
                       {dossiers.length === 0 ? (
                         <div className="p-3 text-center text-xs text-slate-400">
-                          Chưa có hồ sơ nào trên máy này. Bắt đầu xem Tử Vi hoặc gieo quẻ để tự động lưu!
+                          Chưa có hồ sơ nào. Xem Tử Vi hay gieo một quẻ là app tự ghi lại cho bạn.
                         </div>
                       ) : (
                         dossiers.map(d => {
@@ -285,7 +285,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           className="w-full py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition"
                         >
                           <Lock className="w-3 h-3 text-amber-400" />
-                          <span>Đăng nhập để xem hộ & lưu Cloud</span>
+                          <span>Đăng nhập để xem cho người thân và giữ hồ sơ khi đổi máy</span>
                         </button>
                       )}
                     </div>

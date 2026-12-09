@@ -323,10 +323,10 @@ export const BirthDateSelector: React.FC<BirthDateSelectorProps> = ({
       {/* Dòng định dạng chuẩn hiển thị trực quan */}
       <div className="flex items-center justify-between text-[11px] px-1 text-slate-400">
         <span className="flex items-center gap-1.5 font-medium">
-          <span>Định dạng:</span>
+          <span>Bạn chọn:</span>
           {isPartiallyEmpty ? (
             <span className="px-2 py-0.5 rounded-lg font-bold border border-rose-500/50 bg-rose-500/10 text-rose-300 text-[10px]">
-              ⚠️ Chưa chọn ngày sinh (Bắt buộc)
+              ⚠️ Cần chọn ngày sinh
             </span>
           ) : (
             <span className={`px-2 py-0.5 rounded-lg font-bold border ${themeStyles.badge}`}>

@@ -179,20 +179,20 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-[11px] font-bold px-3 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/50 uppercase tracking-widest flex items-center gap-1">
                   <Sparkles className="w-3 h-3 text-amber-400 animate-spin" />
-                  <span>Đại Tổng Luận Vận Mệnh Toàn Thư</span>
+                  <span>Tổng hợp vận mệnh</span>
                 </span>
                 <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-400/30">
-                  {synthesis.gender === 'nam' ? 'Nam Mạng' : 'Nữ Mạng'}
+                  {synthesis.gender === 'nam' ? 'Nam' : 'Nữ'}
                 </span>
                 <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
                   Mệnh {synthesis.menhNguHanh}
                 </span>
               </div>
               <h2 className="font-mystic text-xl sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-300 to-yellow-400 mt-1">
-                {synthesis.personName} • Hội Tụ Tiên Thiên & Hậu Thiên
+                {synthesis.personName} • Bàn chung các môn
               </h2>
               <p className="text-xs text-slate-300 mt-0.5">
-                Sinh: {synthesis.solarDateStr} (Dương) • {synthesis.lunarDateStr} • Cung Phi {synthesis.cungPhi} ({synthesis.batTrachGroup})
+                Sinh: {synthesis.solarDateStr} (Dương) • {synthesis.lunarDateStr} • Hướng nhà: cung {synthesis.cungPhi} ({synthesis.batTrachGroup})
               </p>
             </div>
           </div>
@@ -221,7 +221,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
               ) : (
                 <>
                   <Volume2 className="w-3.5 h-3.5" />
-                  <span>Nghe Đạo Sĩ Phán</span>
+                  <span>Nghe thầy nói</span>
                 </>
               )}
             </button>
@@ -231,7 +231,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition shadow active:scale-95"
             >
               <Printer className="w-3.5 h-3.5 text-amber-400" />
-              <span>In Bản Thư</span>
+              <span>In ra</span>
             </button>
           </div>
         </div>
@@ -242,7 +242,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
           <div className="p-3 rounded-2xl bg-slate-950/80 border border-amber-500/30 shadow">
             <div className="flex items-center gap-1.5 text-amber-300 text-xs font-bold mb-1">
               <ScrollText className="w-3.5 h-3.5" />
-              <span>1. Tử Vi Tiên Thiên</span>
+              <span>1. Tử Vi</span>
             </div>
             <p className="text-xs text-white font-semibold">Mệnh: {synthesis.cungMenh}</p>
             <p className="text-[11px] text-slate-400">Thân: {synthesis.cungThan} • Cục: {synthesis.cuc}</p>
@@ -252,23 +252,23 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
           <div className="p-3 rounded-2xl bg-slate-950/80 border border-purple-500/30 shadow">
             <div className="flex items-center gap-1.5 text-purple-300 text-xs font-bold mb-1">
               <Camera className="w-3.5 h-3.5" />
-              <span>2. Tướng Pháp Hậu Thiên</span>
+              <span>2. Tướng mặt & chỉ tay</span>
             </div>
             <p className="text-xs text-white font-semibold">
               {synthesis.physiognomy.hasFace && synthesis.physiognomy.hasPalm ? 'Đủ Mặt & Chỉ Tay' : synthesis.physiognomy.hasFace ? 'Đã có Tướng Mặt' : synthesis.physiognomy.hasPalm ? 'Đã có Chỉ Tay' : 'Chưa chụp ảnh'}
             </p>
-            <p className="text-[11px] text-slate-400">Tam Đình & Ba Đại Lộ</p>
+            <p className="text-[11px] text-slate-400">Ba phần mặt & ba đường chỉ</p>
           </div>
 
           {/* 3. Thần Số Học */}
           <div className="p-3 rounded-2xl bg-slate-950/80 border border-indigo-500/30 shadow">
             <div className="flex items-center gap-1.5 text-indigo-300 text-xs font-bold mb-1">
               <Binary className="w-3.5 h-3.5" />
-              <span>3. Thần Số Học Vũ Trụ</span>
+              <span>3. Thần số học</span>
             </div>
             <p className="text-xs text-white font-semibold">
               Số Chủ Đạo: <strong className="text-indigo-300">{synthesis.numerology?.lifePathNumber}</strong>
-              {synthesis.numerology?.isMaster22 && ' (Master 22/4)'}
+              {synthesis.numerology?.isMaster22 && ' (số đặc biệt 22)'}
             </p>
             <p className="text-[11px] text-slate-400">Số Linh Hồn: {synthesis.numerology?.soulUrgeNumber}</p>
           </div>
@@ -277,7 +277,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
           <div className="p-3 rounded-2xl bg-slate-950/80 border border-emerald-500/30 shadow">
             <div className="flex items-center gap-1.5 text-emerald-300 text-xs font-bold mb-1">
               <Compass className="w-3.5 h-3.5" />
-              <span>4. Địa Khí Bát Trạch</span>
+              <span>4. Hướng nhà</span>
             </div>
             <p className="text-xs text-white font-semibold">Cung {synthesis.cungPhi} ({synthesis.batTrachGroup})</p>
             <p className="text-[11px] text-slate-400">Cát: {synthesis.fengShui.luckyDirections[0].split(' ')[0]}</p>
@@ -320,7 +320,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>3. Đối Chiếu Tiên Thiên & Hậu Thiên</span>
+            <span>3. Số trời cho & tướng tự tạo</span>
           </button>
 
           <button
@@ -332,7 +332,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
             }`}
           >
             <ScrollText className="w-3.5 h-3.5" />
-            <span>4. Toàn Văn Đại Tổng Luận</span>
+            <span>4. Đọc toàn bộ</span>
             {loadingAi && <Loader2 className="w-3 h-3 animate-spin text-amber-300" />}
           </button>
 
@@ -345,7 +345,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
             }`}
           >
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>5. Tứ Trụ Cải Vận</span>
+            <span>5. Bốn cách cải vận</span>
           </button>
         </div>
 
@@ -359,7 +359,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
                   Tổng quan vận mệnh của {synthesis.personName}
                 </h3>
                 <p className="text-xs text-slate-300 mt-0.5 max-w-xl">
-                  Gom lại kết quả các môn bạn đã xem: Tử Vi, Thần số học, Bát Trạch, tướng mặt và chỉ tay. Không chấm điểm, chỉ để tham khảo.
+                  Gom lại kết quả các môn bạn đã xem: Tử Vi, Thần số học, hướng nhà, tướng mặt và chỉ tay. Không chấm điểm, chỉ để tham khảo.
                 </p>
               </div>
 
@@ -462,7 +462,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
                 <div className="flex items-center justify-between text-xs font-semibold">
                   <span className="text-slate-400 flex items-center gap-1">
                     <Milestone className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Hành Trình Nhân Sinh 4 Chặng Đường</span>
+                    <span>Bốn chặng đời người</span>
                   </span>
                   <span className="text-amber-300 font-bold">
                     📍 Vị trí của bạn: {synthesis.currentStageAnalysis.ageAtCapture} tuổi
@@ -472,13 +472,13 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
                 {/* Multi-segment progress track */}
                 <div className="relative w-full h-4 bg-slate-900 rounded-full p-0.5 border border-slate-700 overflow-hidden flex">
                   {/* Segment 1: 0 - 18 (22.5%) */}
-                  <div className="h-full bg-sky-600/70 border-r border-slate-800" style={{ width: '22.5%' }} title="Khởi Sinh (0-18t)" />
+                  <div className="h-full bg-sky-600/70 border-r border-slate-800" style={{ width: '22.5%' }} title="Tuổi nhỏ (0-18)" />
                   {/* Segment 2: 19 - 30 (15%) */}
-                  <div className="h-full bg-amber-600/70 border-r border-slate-800" style={{ width: '15%' }} title="Tu Luyện (19-30t)" />
+                  <div className="h-full bg-amber-600/70 border-r border-slate-800" style={{ width: '15%' }} title="Tuổi trẻ (19-30)" />
                   {/* Segment 3: 31 - 50 (25%) */}
-                  <div className="h-full bg-purple-600/70 border-r border-slate-800" style={{ width: '25%' }} title="Thực Chiến (31-50t)" />
+                  <div className="h-full bg-purple-600/70 border-r border-slate-800" style={{ width: '25%' }} title="Trung niên (31-50)" />
                   {/* Segment 4: 51+ (37.5%) */}
-                  <div className="h-full bg-emerald-600/70" style={{ width: '37.5%' }} title="Hậu Vận (51t+)" />
+                  <div className="h-full bg-emerald-600/70" style={{ width: '37.5%' }} title="Về già (51+)" />
 
                   {/* Marker Pin at current progress */}
                   <div 
@@ -490,16 +490,16 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
                 {/* Sub-labels below progress track */}
                 <div className="grid grid-cols-4 gap-1 text-[11px] pt-1">
                   <div className={`text-center ${synthesis.currentStageAnalysis.stageKey === 'khoiSinh' ? 'text-sky-300 font-black' : 'text-slate-400'}`}>
-                    🌱 0-18t: Khởi Sinh
+                    🌱 0-18: Tuổi nhỏ
                   </div>
                   <div className={`text-center ${synthesis.currentStageAnalysis.stageKey === 'tuLuyen' ? 'text-amber-300 font-black' : 'text-slate-400'}`}>
-                    ⚔️ 19-30t: Tu Luyện
+                    ⚔️ 19-30: Tuổi trẻ
                   </div>
                   <div className={`text-center ${synthesis.currentStageAnalysis.stageKey === 'thucChien' ? 'text-purple-300 font-black' : 'text-slate-400'}`}>
-                    ⚡ 31-50t: Thực Chiến
+                    ⚡ 31-50: Trung niên
                   </div>
                   <div className={`text-center ${synthesis.currentStageAnalysis.stageKey === 'hauVan' ? 'text-emerald-300 font-black' : 'text-slate-400'}`}>
-                    👑 51t+: Hậu Vận
+                    👑 51+: Về già
                   </div>
                 </div>
               </div>
@@ -540,7 +540,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
                 <div className="p-3.5 rounded-2xl bg-slate-950/80 border border-purple-400/40 space-y-2">
                   <div className="flex items-center gap-2 pb-1.5 border-b border-slate-800">
                     <ScrollText className="w-4 h-4 text-purple-400" />
-                    <span className="text-xs font-bold text-purple-200">Chuyển Giao Tử Vi (Mệnh ➔ Thân)</span>
+                    <span className="text-xs font-bold text-purple-200">Bước chuyển giữa đời</span>
                   </div>
                   <div className="flex items-center justify-between text-[11px] text-purple-300 font-semibold">
                     <span>Mệnh: {synthesis.cungMenh}</span>
@@ -556,7 +556,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
                 <div className="p-3.5 rounded-2xl bg-slate-950/80 border border-emerald-400/40 space-y-2">
                   <div className="flex items-center gap-2 pb-1.5 border-b border-slate-800">
                     <TrendingUp className="w-4 h-4 text-emerald-400" />
-                    <span className="text-xs font-bold text-emerald-200">Kim Chỉ Nam Tại Giao Điểm Này</span>
+                    <span className="text-xs font-bold text-emerald-200">Lúc này nên làm gì</span>
                   </div>
                   <p className="text-xs text-emerald-200 font-semibold leading-relaxed">
                     ⚡ {synthesis.currentStageAnalysis.immediateActionAdvice}
@@ -572,7 +572,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
             <div className="space-y-3 pt-2">
               <h4 className="font-mystic font-bold text-sm sm:text-base text-amber-200 flex items-center gap-2">
                 <Layers className="w-4 h-4 text-amber-400" />
-                <span>Chi Tiết Bốn Đại Giai Đoạn Vận Mệnh Trọn Đời</span>
+                <span>Bốn chặng đời, kể kỹ</span>
               </h4>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -619,11 +619,11 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
                           <span className="leading-relaxed">{stage.tuViAspect}</span>
                         </div>
                         <div className="flex items-start gap-1.5">
-                          <span className="text-purple-400 font-bold shrink-0">👁️ Tướng Pháp:</span>
+                          <span className="text-purple-400 font-bold shrink-0">👁️ Tướng:</span>
                           <span className="leading-relaxed">{stage.physiognomyAspect}</span>
                         </div>
                         <div className="flex items-start gap-1.5">
-                          <span className="text-emerald-400 font-bold shrink-0">💡 Diệu Pháp:</span>
+                          <span className="text-emerald-400 font-bold shrink-0">💡 Nên làm:</span>
                           <span className="leading-relaxed">{stage.remedyAdvice}</span>
                         </div>
                       </div>
@@ -643,7 +643,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
               <div className="flex items-center justify-between pb-2 border-b border-slate-800">
                 <h4 className="font-mystic font-bold text-sm text-purple-300 flex items-center gap-2">
                   <Camera className="w-4 h-4 text-purple-400" />
-                  <span>1. Tử Vi (Tiên Thiên) Soi Chiếu Cùng Nhân Tướng & Chỉ Tay (Hậu Thiên)</span>
+                  <span>1. Lá số Tử Vi so với tướng mặt & chỉ tay</span>
                 </h4>
                 {synthesis.physiognomy.hasFace && (
                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 font-bold">
@@ -685,7 +685,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
               <div className="flex items-center justify-between pb-2 border-b border-slate-800">
                 <h4 className="font-mystic font-bold text-sm text-indigo-300 flex items-center gap-2">
                   <Binary className="w-4 h-4 text-indigo-400" />
-                  <span>2. Bản Mệnh Tử Vi & Con Số Sứ Mệnh Pythagoras</span>
+                  <span>2. Lá số Tử Vi & con số của bạn</span>
                 </h4>
                 <span className="text-xs font-bold text-amber-300">
                   Số Chủ Đạo {synthesis.numerology?.lifePathNumber}
@@ -701,7 +701,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
               <div className="flex items-center justify-between pb-2 border-b border-slate-800">
                 <h4 className="font-mystic font-bold text-sm text-emerald-300 flex items-center gap-2">
                   <Compass className="w-4 h-4 text-emerald-400" />
-                  <span>3. Phong Thủy Bát Trạch Hóa Giải Vận Hạn & Đón Tài Lộc</span>
+                  <span>3. Hướng nhà giúp gỡ hạn, đón lộc</span>
                 </h4>
                 <span className="text-xs font-bold text-emerald-300">
                   Cung {synthesis.cungPhi} ({synthesis.batTrachGroup})
@@ -716,7 +716,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
             <div className="p-4 rounded-2xl bg-slate-950/90 border border-amber-500/40 shadow space-y-2">
               <h4 className="font-mystic font-bold text-sm text-amber-300 flex items-center gap-2 pb-2 border-b border-slate-800">
                 <Sparkle className="w-4 h-4 text-amber-400" />
-                <span>4. Đức Năng Thắng Số & Tướng Tùng Tâm Sinh</span>
+                <span>4. Đức năng thắng số, tướng do tâm sinh</span>
               </h4>
               <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
                 {synthesis.crossDomainInsights.karmaAndFreeWill}
@@ -732,7 +732,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
               <div className="p-10 rounded-2xl bg-purple-950/30 border border-purple-500/30 flex flex-col items-center justify-center gap-3 text-center">
                 <Loader2 className="w-9 h-9 text-amber-400 animate-spin" />
                 <p className="text-sm text-amber-200 font-mystic font-semibold tracking-wide">
-                  Thầy đang đọc lại hồ sơ của bạn (Tử Vi, tướng mạo, Thần số, Bát Trạch) để viết bài Đại Tổng Luận...
+                  Thầy đang đọc lại mọi thứ bạn đã xem để viết lời bàn chung...
                 </p>
               </div>
             ) : (
@@ -749,10 +749,10 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
             <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-950/60 to-slate-900 border border-emerald-500/40 shadow">
               <h4 className="font-mystic font-bold text-emerald-300 text-sm sm:text-base flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                <span>Tứ Trụ Cải Vận Toàn Thư (Kim Chỉ Nam Hành Động)</span>
+                <span>Bốn cách cải vận</span>
               </h4>
               <p className="text-xs text-slate-300 mt-1">
-                Số mệnh do trời định nhưng Phúc vận do người tạo. Bốn phương pháp rèn luyện toàn diện để đương số đón cát tránh hung:
+                Số do trời, phúc do người. Bốn việc nên làm để đón lành tránh dữ:
               </p>
             </div>
 
@@ -761,7 +761,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
               <div className="p-4 rounded-2xl bg-slate-950/90 border border-yellow-500/30 shadow space-y-2">
                 <div className="flex items-center gap-2 text-yellow-300 font-bold text-xs sm:text-sm">
                   <span>🧘</span>
-                  <span>1. TU THÂN (Phong Thái & Cốt Cách)</span>
+                  <span>1. Sửa mình</span>
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed">
                   {synthesis.fourPillarsRemedy.tuThan}
@@ -772,7 +772,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
               <div className="p-4 rounded-2xl bg-slate-950/90 border border-rose-500/30 shadow space-y-2">
                 <div className="flex items-center gap-2 text-rose-300 font-bold text-xs sm:text-sm">
                   <span>❤️</span>
-                  <span>2. DƯỠNG TÂM (Phước Đức & Thiện Lành)</span>
+                  <span>2. Giữ lòng tốt</span>
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed">
                   {synthesis.fourPillarsRemedy.duongTam}
@@ -783,7 +783,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
               <div className="p-4 rounded-2xl bg-slate-950/90 border border-indigo-500/30 shadow space-y-2">
                 <div className="flex items-center gap-2 text-indigo-300 font-bold text-xs sm:text-sm">
                   <span>🧠</span>
-                  <span>3. LUYỆN TRÍ (Trí Tuệ & Sứ Mệnh Số Học)</span>
+                  <span>3. Rèn trí</span>
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed">
                   {synthesis.fourPillarsRemedy.luyenTri}
@@ -794,7 +794,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
               <div className="p-4 rounded-2xl bg-slate-950/90 border border-emerald-500/30 shadow space-y-2">
                 <div className="flex items-center gap-2 text-emerald-300 font-bold text-xs sm:text-sm">
                   <span>🧭</span>
-                  <span>4. TỤ KHÍ (Phong Thủy Bát Trạch & Địa Lợi)</span>
+                  <span>4. Nhà cửa hợp hướng</span>
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed">
                   {synthesis.fourPillarsRemedy.tuKhi}

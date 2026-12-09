@@ -173,7 +173,7 @@ export const IChingDivination: React.FC<IChingProps> = ({ initialQuestion = '', 
           <div className="flex items-center gap-2">
             <span className="text-2xl text-amber-400">🪙</span>
             <h2 className="font-mystic text-xl sm:text-2xl font-bold text-amber-300">
-              Gieo Quẻ Kinh Dịch Miễn Phí
+              Gieo quẻ Kinh Dịch
             </h2>
           </div>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
@@ -199,14 +199,14 @@ export const IChingDivination: React.FC<IChingProps> = ({ initialQuestion = '', 
           <div className="flex items-center gap-2">
             <span className="text-amber-400 font-bold flex items-center gap-1.5">
               <span>☯</span>
-              <span>Đương số vấn quẻ:</span>
+              <span>Người hỏi quẻ:</span>
             </span>
             <strong className="text-amber-300 font-bold bg-slate-950/80 px-2 py-0.5 rounded border border-amber-500/30">
               {activePersonName}
             </strong>
           </div>
           <span className="text-[11px] text-emerald-400 font-semibold hidden sm:inline">
-            ✓ Kết quả quẻ dịch tự động nạp & lưu vào hồ sơ
+            ✓ Quẻ gieo xong sẽ tự lưu vào hồ sơ
           </span>
         </div>
       )}
@@ -214,7 +214,7 @@ export const IChingDivination: React.FC<IChingProps> = ({ initialQuestion = '', 
       {/* Question Input */}
       <div className="mb-6">
         <label className="block text-xs font-semibold text-amber-200/90 uppercase tracking-wider mb-2">
-          Việc bạn muốn xin quẻ chỉ lối (Tâm thành ắt ứng):
+          Bạn muốn hỏi việc gì? Lòng thành thì quẻ ứng:
         </label>
         <div className="relative">
           <input
@@ -233,7 +233,7 @@ export const IChingDivination: React.FC<IChingProps> = ({ initialQuestion = '', 
         <div className="md:col-span-5 flex flex-col items-center justify-center p-6 bg-slate-950/90 rounded-2xl border border-purple-500/20 shadow-inner">
           <div className="text-xs text-amber-400/80 font-medium mb-4 flex items-center gap-1.5">
             <Coins className="w-4 h-4 text-amber-400 animate-bounce" />
-            <span>Đồng tiền càn khôn (Mặt Rồng: Dương = 3, Mặt Chữ: Âm = 2)</span>
+            <span>Ba đồng xu: mặt rồng tính 3, mặt chữ tính 2</span>
           </div>
 
           {/* 3 Coins in a row with 3D-like gold styling */}
@@ -289,7 +289,7 @@ export const IChingDivination: React.FC<IChingProps> = ({ initialQuestion = '', 
                 disabled={tossing}
                 className="py-2.5 px-4 rounded-xl font-medium text-xs bg-purple-900/40 hover:bg-purple-800/60 text-purple-200 border border-purple-500/40 transition active:scale-95"
               >
-                Gieo nhanh 6 hào
+                Gieo nhanh cả 6 lần
               </button>
             )}
           </div>
@@ -298,7 +298,7 @@ export const IChingDivination: React.FC<IChingProps> = ({ initialQuestion = '', 
         {/* Right: The 6 Hexagram Lines drawing from bottom to top */}
         <div className="md:col-span-7 bg-slate-950/70 border border-amber-500/20 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-3 text-xs text-amber-300">
-            <span className="font-semibold uppercase tracking-wider">Hình tượng Quẻ (Đọc từ dưới lên trên):</span>
+            <span className="font-semibold uppercase tracking-wider">Hình quẻ (đọc từ dưới lên):</span>
             <span>{lines.length} / 6 Hào</span>
           </div>
 
@@ -356,7 +356,7 @@ export const IChingDivination: React.FC<IChingProps> = ({ initialQuestion = '', 
         <div className="mt-6 p-6 rounded-2xl bg-purple-950/30 border border-purple-500/30 flex flex-col items-center justify-center gap-3 text-center">
           <Loader2 className="w-8 h-8 text-amber-400 animate-spin" />
           <p className="text-sm text-amber-200 font-mystic font-semibold tracking-wide">
-            Đạo sĩ Thiên Cơ Các đang thấu thị hào tượng và khai mở lời sấm...
+            Thầy đang xem quẻ...
           </p>
         </div>
       )}
@@ -388,7 +388,7 @@ export const IChingDivination: React.FC<IChingProps> = ({ initialQuestion = '', 
           {/* Original Judgement */}
           <div className="p-3.5 bg-amber-500/10 border-l-4 border-amber-400 rounded-r-xl mb-4">
             <span className="text-[11px] font-bold text-amber-400 uppercase tracking-wider block mb-1">
-              Thoán Từ Cổ Truyền:
+              Lời quẻ trong sách cổ:
             </span>
             <p className="text-sm text-amber-100 font-serif-title italic">
               "{result.originalJudgement}"

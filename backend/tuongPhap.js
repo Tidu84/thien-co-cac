@@ -61,6 +61,8 @@ const listSamples = (samples) =>
   Object.values(samples).map((s, i) => `${i + 1}. "${s.name}": ${s.desc}`).join('\n');
 
 const FORMAT_RULES = (extra) => `
+CÁCH NÓI: nói như thầy xem tướng đang trò chuyện với người bình thường, câu ngắn, lời đời thường, pha chút huyền bí. Ít thuật ngữ; nếu nhắc tên gò, tên đường chỉ, tên tướng thì nói luôn nghĩa của nó bằng lời thường trong câu, không mở ngoặc giải thích, không chen tiếng Anh.
+
 ĐỊNH DẠNG TRẢ VỀ (giữ đúng các thẻ, người xem sẽ không thấy thẻ):
 [PHAN_LOAI] <đúng tên 1 mẫu trong danh sách> [/PHAN_LOAI]
 [DAC_DIEM]

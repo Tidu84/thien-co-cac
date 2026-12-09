@@ -23,7 +23,7 @@ const AdminModal = lazy(() => import('./components/AdminModal').then(m => ({ def
 const TabLoadingFallback = () => (
   <div className="py-16 flex flex-col items-center justify-center gap-3 text-amber-300/80">
     <div className="w-8 h-8 rounded-full border-2 border-amber-400 border-t-transparent animate-spin" />
-    <span className="text-xs font-mystic tracking-wider">Đang khai mở thiên cơ...</span>
+    <span className="text-xs font-mystic tracking-wider">Đang mở...</span>
   </div>
 );
 

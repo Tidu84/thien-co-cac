@@ -988,13 +988,13 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
             <div>
               <span className="text-[11px] font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Hồ Sơ Tướng Pháp Đương Số</span>
+                <span>Hồ sơ xem tướng</span>
               </span>
               <p className="text-xs text-slate-300">
                 {userName ? (
-                  <>Đang xem hồ sơ của: <strong className="text-amber-300">{userName}</strong> <span className="text-emerald-400 font-semibold">(Đã đồng bộ hồ sơ)</span></>
+                  <>Đang xem hồ sơ của: <strong className="text-amber-300">{userName}</strong> <span className="text-emerald-400 font-semibold">(đã lưu)</span></>
                 ) : (
-                  'Nhập họ tên để tự động đồng bộ vào toàn bộ hồ sơ & ảnh chụp'
+                  'Nhập họ tên để app ghi ảnh và lời xem vào đúng hồ sơ'
                 )}
               </p>
             </div>
@@ -1036,7 +1036,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
         <div className="max-w-2xl mx-auto bg-amber-950/40 border border-amber-400/50 rounded-2xl p-3 px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-200 shadow-xl backdrop-blur-md">
           <div className="flex items-start sm:items-center gap-2.5">
             <Sparkles className="w-4 h-4 text-amber-400 shrink-0 mt-0.5 sm:mt-0 animate-pulse" />
-            <span>💡 Hồ sơ của <strong className="text-amber-300">{userName}</strong> chưa lưu ảnh {activeMode === 'face' ? 'khuôn mặt' : activeMode === 'palm' ? 'lòng bàn tay' : 'toàn thân'}. Bạn hãy bấm <strong>Mở Camera</strong> hoặc <strong>Tải ảnh lên</strong> để tiến hành luận giải!</span>
+            <span>💡 Hồ sơ của <strong className="text-amber-300">{userName}</strong> chưa lưu ảnh {activeMode === 'face' ? 'khuôn mặt' : activeMode === 'palm' ? 'lòng bàn tay' : 'toàn thân'}. Bạn hãy bấm <strong>Mở Camera</strong> hoặc <strong>Tải ảnh lên</strong> để thầy xem!</span>
           </div>
           <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
             <button 
@@ -1080,7 +1080,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
             }`}
           >
             <Eye className="w-4 h-4" />
-            <span>Tướng Mặt (Nhân Diện)</span>
+            <span>Tướng mặt</span>
           </button>
 
           <button
@@ -1102,7 +1102,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
             }`}
           >
             <Hand className="w-4 h-4" />
-            <span>Xem Chỉ Tay (Thủ Tướng)</span>
+            <span>Chỉ tay</span>
           </button>
 
           <button
@@ -1124,7 +1124,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
             }`}
           >
             <Activity className="w-4 h-4" />
-            <span>Tướng Toàn Thân (Cốt Cách)</span>
+            <span>Dáng người</span>
           </button>
         </div>
       </div>
@@ -1139,9 +1139,9 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
         </div>
         <h2 className="font-mystic text-lg sm:text-2xl font-bold text-amber-300">
           {activeMode === 'face' 
-            ? 'Xem Tướng Mặt • Tam Đình & Dạng Mặt' 
+            ? 'Xem tướng mặt' 
             : activeMode === 'palm'
-            ? 'Xem Chỉ Tay • Bốn Đường Chính & Dáng Bàn Tay'
+            ? 'Xem chỉ tay'
             : 'Hình Tướng Toàn Thân • Soi Cốt Cách & Dáng Vóc Đế Vương'}
         </h2>
         {!isCameraActive && (
@@ -1163,7 +1163,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
             <div className="flex items-center gap-2">
               <span className="text-amber-400 font-bold text-xs flex items-center gap-1">
                 <span>☯</span>
-                <span>Nam Tả - Nữ Hữu:</span>
+                <span>Nam trái, nữ phải:</span>
               </span>
               <span className="text-[11px] text-purple-200">
                 {userGender === 'nam' ? 'Nam xem tay trái' : 'Nữ xem tay phải'}
@@ -1367,7 +1367,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
               </span>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              <strong className="text-emerald-200">Thế đứng cốt cách:</strong> {selectedBodyPattern.keyPosture}
+              <strong className="text-emerald-200">Dáng đứng:</strong> {selectedBodyPattern.keyPosture}
             </p>
             <p className="text-[11px] text-slate-400 italic">
               📖 {selectedBodyPattern.bookTitle} • {selectedBodyPattern.meaning}
@@ -1428,12 +1428,12 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                 {loading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin text-slate-950" />
-                    <span>Đang soi tướng pháp...</span>
+                    <span>Thầy đang xem...</span>
                   </>
                 ) : (
                   <>
                     <Sparkles className="w-4 h-4 text-slate-950" />
-                    <span>Bắt Đầu Luận Giải ({userName.trim() || 'Hữu Duyên Khách'})</span>
+                    <span>Nhờ thầy xem ({userName.trim() || 'bạn'})</span>
                   </>
                 )}
               </button>
@@ -1467,7 +1467,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                   {activeMode === 'palm' 
                     ? 'Bộ 12 Mẫu Chỉ Tay' 
                     : activeMode === 'body'
-                    ? 'Bộ Mẫu Hình Tướng & Cốt Cách Toàn Thân'
+                    ? 'Các dáng người mẫu'
                     : 'Bộ 8 Mẫu Dạng Mặt'}
                 </span>
               </h3>
@@ -1475,7 +1475,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                 {activeMode === 'palm'
                   ? 'Bấm vào một mẫu để xem hình to và đặc điểm. Mỗi mẫu đều ghi nguồn.'
                   : activeMode === 'body'
-                  ? 'Bấm chọn một loại hình tướng bên dưới để đối chiếu dáng vóc, thế ngồi và cốt cách:'
+                  ? 'Bấm vào một dáng người để so với bạn:'
                   : 'Bấm vào một mẫu để xem hình và đặc điểm. Mỗi mẫu đều ghi nguồn.'}
               </p>
             </div>
@@ -1495,7 +1495,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
         {/* Thanh phân loại danh mục Chỉ Tay (khi xem mode Chỉ tay) */}
         {activeMode === 'palm' && (
           <div className="flex flex-wrap items-center gap-2 bg-slate-950/80 p-2.5 rounded-2xl border border-slate-800">
-            <span className="text-xs text-slate-400 font-semibold mr-1">Phân loại:</span>
+            <span className="text-xs text-slate-400 font-semibold mr-1">Loại:</span>
             <button
               onClick={() => setPalmCategoryFilter('all')}
               className={`px-3 py-1 rounded-xl text-xs font-bold transition ${
@@ -1667,7 +1667,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
               </div>
               <div>
                 <h3 className="font-mystic text-lg sm:text-xl font-bold text-amber-300 flex items-center gap-2">
-                  <span>Lời Bình Tướng Pháp Thần Cơ</span>
+                  <span>Thầy nói</span>
                   {isVoiceSpeaking && (
                     <span className="text-xs text-emerald-400 font-sans font-semibold animate-pulse flex items-center gap-1">
                       <Volume2 className="w-3.5 h-3.5 animate-bounce" />
@@ -1680,7 +1680,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                     ? `Lời luận tướng mặt cho: ${userName.trim() || 'Hữu Duyên Khách'}` 
                     : activeMode === 'palm'
                     ? `Lời luận chỉ tay cho: ${userName.trim() || 'Hữu Duyên Khách'}`
-                    : `Luận giải hình tướng cốt cách & tỷ lệ thân hình cho: ${userName.trim() || 'Hữu Duyên Khách'}`}
+                    : `Thầy xem dáng người cho ${userName.trim() || 'bạn'}`}
                 </p>
               </div>
             </div>
@@ -1706,7 +1706,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
 
               <div className="px-3.5 py-1.5 rounded-xl bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 text-xs font-semibold flex items-center gap-1.5 shadow">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Đã tự động lưu vào Sổ Hồ Sơ</span>
+                <span>Đã lưu vào sổ</span>
               </div>
             </div>
           </div>

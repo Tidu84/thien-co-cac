@@ -48,7 +48,7 @@ export class ErrorBoundary extends Component<Props, State> {
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow transition active:scale-95"
           >
             <RotateCcw className="w-4 h-4" />
-            <span>Tải Lại Phân Mục</span>
+            <span>Tải lại</span>
           </button>
         </div>
       );

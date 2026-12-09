@@ -185,7 +185,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
         window.dispatchEvent(new CustomEvent('thien_co_cac_request_auth', {
           detail: {
             mode: 'login',
-            message: 'Vui lòng đăng nhập tài khoản để đồng bộ dữ liệu hồ sơ lên Đám Mây Cloud!'
+            message: 'Bạn đăng nhập để giữ hồ sơ khi đổi máy nhé.'
           }
         }));
       }
@@ -332,13 +332,13 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                       }}
                       className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold text-[10px] hover:bg-rose-500/30 transition flex items-center gap-1 shadow-sm"
                     >
-                      ⚠️ Chưa có ngày sinh (Bấm để bổ sung)
+                      ⚠️ Chưa có ngày sinh, bấm để thêm
                     </button>
                   )}
                   {currentUser ? (
                     <span className="text-emerald-400/80 text-[10px] hidden md:inline">• ☁️ Đã sao lưu Cloud</span>
                   ) : (
-                    <span className="text-slate-400 text-[10px] hidden md:inline">• 💾 Lưu tại máy (Cục bộ)</span>
+                    <span className="text-slate-400 text-[10px] hidden md:inline">• 💾 Lưu trên máy này</span>
                   )}
                 </div>
               </div>
@@ -349,8 +349,8 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                 <Users className="w-4 h-4" />
               </div>
               <div>
-                <p className="text-xs font-semibold text-slate-200">Hồ sơ trống • Khách Vãng Lai</p>
-                <p className="text-[11px] text-slate-400">Chưa chọn hồ sơ đương số. Bạn có thể chọn từ danh sách hoặc xem tự do.</p>
+                <p className="text-xs font-semibold text-slate-200">Chưa chọn ai</p>
+                <p className="text-[11px] text-slate-400">Bạn chọn một người trong danh sách, hoặc cứ xem tự do.</p>
               </div>
             </div>
           )}
@@ -372,7 +372,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                   setSynthesisDossier(currentActiveDossier);
                 }}
                 className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition active:scale-95 shadow-sm"
-                title="Xem Đại Tổng Luận Vận Mệnh Toàn Thư"
+                title="Xem bản tổng hợp vận mệnh"
               >
                 <Sparkles className="w-3.5 h-3.5 text-slate-950" />
                 <span>Đại Tổng Luận</span>
@@ -394,7 +394,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                   setActiveName('');
                 }}
                 className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 border border-slate-700 text-xs font-medium flex items-center gap-1 transition active:scale-95"
-                title="Chuyển về trạng thái Khách Vãng Lai (Hồ sơ trống)"
+                title="Bỏ chọn, xem tự do"
               >
                 <span>Bỏ chọn</span>
               </button>
@@ -425,10 +425,10 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                 }
               }}
               className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-400 hover:text-amber-300 border border-slate-800 text-xs font-medium flex items-center gap-1.5 transition active:scale-95"
-              title="Đăng nhập để mở khóa chức năng Xem Hộ"
+              title="Đăng nhập để xem cho người thân, bạn bè"
             >
               <Lock className="w-3.5 h-3.5 text-amber-500/70" />
-              <span>Xem Hộ (Cần Đăng Nhập)</span>
+              <span>Xem cho người khác (cần đăng nhập)</span>
             </button>
           )}
 
@@ -484,7 +484,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                   type="text"
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  placeholder="Tìm tên, can chi..."
+                  placeholder="Tìm theo tên hoặc tuổi..."
                   className="w-full bg-slate-950/80 border border-slate-800 focus:border-amber-400/50 rounded-xl pl-8 pr-3 py-1 text-xs text-slate-200 placeholder-slate-500 focus:outline-none"
                 />
                 {searchQuery && (
@@ -645,7 +645,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                     <div 
                       className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-slate-950 border border-purple-400 flex items-center justify-center text-xs shadow cursor-pointer" 
                       onClick={() => setPreviewZoomImage({ url: viewingDossier.palmImage!, title: `Ảnh Chỉ Tay: ${viewingDossier.fullName}` })}
-                      title="Đã có ảnh chỉ tay (Bấm để xem)"
+                      title="Đã có ảnh chỉ tay, bấm để xem"
                     >
                       ✋
                     </div>
@@ -654,7 +654,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 uppercase tracking-wider">
-                      Hồ Sơ Đương Số & Tử Vi Trọn Đời
+                      Hồ sơ & lá số Tử Vi
                     </span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-400/30">
                       {viewingTuViBundle.profile.gender === 'nu' ? 'Nữ mạng' : 'Nam mạng'}
@@ -690,7 +690,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                 ) : (
                   <button
                     onClick={() => {
-                      const speechText = `Bảng Tử Vi luận giải trọn đời cho đương số ${viewingTuViBundle.profile.fullName}, tuổi ${viewingTuViBundle.profile.canChiYear}, bản mệnh ${viewingTuViBundle.profile.menhNguHanh}. Tiền vận: ${viewingTuViBundle.lifeDossier.tienVan.detail}. Trung vận: ${viewingTuViBundle.lifeDossier.trungVan.detail}. Hậu vận: ${viewingTuViBundle.lifeDossier.hauVan.detail}.`;
+                      const speechText = `Lá số Tử Vi cả đời của ${viewingTuViBundle.profile.fullName}, tuổi ${viewingTuViBundle.profile.canChiYear}, bản mệnh ${viewingTuViBundle.profile.menhNguHanh}. Tiền vận: ${viewingTuViBundle.lifeDossier.tienVan.detail}. Trung vận: ${viewingTuViBundle.lifeDossier.trungVan.detail}. Hậu vận: ${viewingTuViBundle.lifeDossier.hauVan.detail}.`;
                       speakVoice(speechText);
                     }}
                     className="px-3.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/50 text-xs font-bold flex items-center gap-1.5 transition active:scale-95 shadow"
@@ -730,7 +730,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                 className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:brightness-110 text-slate-950 shadow-md shadow-amber-500/20 active:scale-95 transition"
               >
                 <Sparkles className="w-3.5 h-3.5 text-slate-950" />
-                <span>⭐ ĐẠI TỔNG LUẬN VẬN MỆNH</span>
+                <span>⭐ TỔNG HỢP VẬN MỆNH</span>
               </button>
 
               <button
@@ -742,7 +742,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                 }`}
               >
                 <Camera className="w-3.5 h-3.5" />
-                <span>1. Tướng Mạo & Chỉ Tay (Ảnh Chụp)</span>
+                <span>1. Tướng mặt & chỉ tay</span>
                 {(viewingDossier?.faceImage || viewingDossier?.palmImage) && (
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse ml-0.5" />
                 )}
@@ -757,7 +757,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                 }`}
               >
                 <ScrollText className="w-3.5 h-3.5" />
-                <span>2. Tam Kỳ Vận Mệnh (Tiền - Trung - Hậu Vận)</span>
+                <span>2. Ba chặng đời: trẻ, giữa, già</span>
               </button>
 
               <button
@@ -769,7 +769,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                 }`}
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>3. Ngũ Trụ Cuộc Đời (5 Trụ Cột)</span>
+                <span>3. Năm mặt chính của đời</span>
               </button>
 
               <button
@@ -804,7 +804,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                   <div>
                     <h4 className="font-mystic font-bold text-amber-300 text-sm sm:text-base flex items-center gap-2">
                       <Camera className="w-4 h-4 text-amber-400" />
-                      <span>Hồ Sơ Ảnh Chụp Thực Tế Của Đương Số</span>
+                      <span>Ảnh đã chụp</span>
                     </h4>
                     <p className="text-xs text-slate-300 mt-0.5">
                       Ảnh chụp trực tiếp từ camera/thiết bị của <strong className="text-amber-200">{viewingDossier.fullName}</strong>, được lưu trữ trong hồ sơ để đối chiếu diện mạo, chỉ tay với lá số Tử Vi.
@@ -834,7 +834,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                       <div className="flex items-center justify-between pb-2 border-b border-slate-800/80">
                         <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
                           <Eye className="w-3.5 h-3.5 text-amber-400" />
-                          <span>1. Nhân Diện (Khuôn Mặt)</span>
+                          <span>1. Khuôn mặt</span>
                         </span>
                         {viewingDossier.faceImage ? (
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
@@ -864,7 +864,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                           <div className="w-36 h-36 rounded-2xl border-2 border-dashed border-slate-700/80 bg-slate-900/60 flex flex-col items-center justify-center p-3 text-center text-slate-500">
                             <Eye className="w-8 h-8 text-slate-600 mb-1" />
                             <span className="text-xs text-slate-400 font-semibold">Chưa có ảnh mặt</span>
-                            <span className="text-[10px] text-slate-500 mt-1">Soi Tam Đình Ngũ Quan</span>
+                            <span className="text-[10px] text-slate-500 mt-1">Xem ba phần mặt</span>
                           </div>
                         )}
 
@@ -903,7 +903,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                       <div className="flex items-center justify-between pb-2 border-b border-slate-800/80">
                         <span className="text-xs font-bold text-purple-300 flex items-center gap-1.5">
                           <Hand className="w-3.5 h-3.5 text-purple-400" />
-                          <span>2. Thủ Tướng (Lòng Bàn Tay)</span>
+                          <span>2. Lòng bàn tay</span>
                         </span>
                         {viewingDossier.palmImage ? (
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-400/40">
@@ -978,7 +978,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                       <div className="flex items-center justify-between pb-2 border-b border-slate-800/80">
                         <span className="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
                           <Activity className="w-3.5 h-3.5 text-emerald-400" />
-                          <span>3. Cốt Cách (Toàn Thân)</span>
+                          <span>3. Dáng người</span>
                         </span>
                         {viewingDossier.bodyImage ? (
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
@@ -1182,11 +1182,11 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                 <div className="bg-slate-950/90 p-4 rounded-2xl border border-amber-400/30 space-y-2">
                   <h4 className="font-bold text-amber-300 text-xs flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Phương Thức Tu Tâm Dưỡng Tướng & Cải Mệnh</span>
+                    <span>Sống sao cho vận tốt lên</span>
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-slate-300">
                     <div className="bg-slate-900/70 p-2.5 rounded-xl border border-slate-800">
-                      <span className="text-amber-300 font-semibold block text-[11px]">🎨 Màu sắc vượng khí:</span>
+                      <span className="text-amber-300 font-semibold block text-[11px]">🎨 Màu hợp:</span>
                       <span>{viewingTuViBundle.lifeDossier.masterRemedy.luckyColors}</span>
                     </div>
                     <div className="bg-slate-900/70 p-2.5 rounded-xl border border-slate-800">
@@ -1194,7 +1194,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                       <span>{viewingTuViBundle.lifeDossier.masterRemedy.luckyDirections}</span>
                     </div>
                     <div className="bg-slate-900/70 p-2.5 rounded-xl border border-slate-800">
-                      <span className="text-purple-300 font-semibold block text-[11px]">⏰ Khung giờ hoàng đạo:</span>
+                      <span className="text-purple-300 font-semibold block text-[11px]">⏰ Giờ tốt:</span>
                       <span>{viewingTuViBundle.lifeDossier.masterRemedy.goldenHours}</span>
                     </div>
                   </div>
@@ -1256,7 +1256,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
               <div className="flex items-center gap-2">
                 <UserPlus className="w-5 h-5 text-amber-400" />
                 <h3 className="font-mystic font-bold text-amber-300 text-base sm:text-lg">
-                  Thêm Hồ Sơ / Xem Hộ Người Quen
+                  Thêm người để xem
                 </h3>
               </div>
               <button 
@@ -1372,7 +1372,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Ghi chú (quan hệ, công việc...):</label>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Ghi chú (là ai với bạn...):</label>
                 <input
                   type="text"
                   value={newNotes}
@@ -1394,7 +1394,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                   type="submit"
                   className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:brightness-110 text-slate-950 text-xs font-extrabold shadow-lg transition active:scale-95"
                 >
-                  Tạo & Kích Hoạt Hồ Sơ
+                  Lưu và xem cho người này
                 </button>
               </div>
             </form>
@@ -1514,7 +1514,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
               <div className="flex items-center gap-2">
                 <Calendar className="w-5 h-5 text-amber-400" />
                 <h3 className="font-mystic font-bold text-amber-300 text-base sm:text-lg">
-                  Bổ Sung Ngày Sinh Để Xem Bói
+                  Thêm ngày sinh để thầy xem
                 </h3>
               </div>
               <button 
@@ -1528,7 +1528,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
 
             <div className="p-3 bg-amber-500/10 border border-amber-400/30 rounded-2xl text-xs text-amber-200/90 leading-relaxed">
               💡 Hồ sơ của <strong className="text-amber-300 font-bold">{dossierToEditBirthDate.fullName}</strong> hiện chưa có Ngày Tháng Năm Sinh.
-              Tất cả các môn huyền thuật (Tử Vi, Bát Tự, Thần Số Học...) bắt buộc phải có ngày giờ sinh chính xác mới có thể an sao, lập quẻ và bình giải vận mệnh.
+              Muốn xem Tử Vi, thần số hay hướng nhà, thầy cần biết bạn sinh ngày nào, giờ nào cho đúng.
             </div>
 
             <form 
@@ -1616,7 +1616,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                   type="submit"
                   className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:brightness-110 text-slate-950 text-xs font-black transition active:scale-95 shadow-lg shadow-amber-500/20"
                 >
-                  Lưu & Xem Bói Ngay
+                  Lưu và xem ngay
                 </button>
               </div>
             </form>

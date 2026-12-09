@@ -128,7 +128,7 @@ export const Character3D: React.FC<Character3DProps> = ({
 
   const styleConfigs = {
     manga_cool: {
-      name: '🕶️ Thầy Bói Manga Đệ Nhất (Ngầu Lòi)',
+      name: '🕶️ Thầy Bói Kính Râm',
       hoodColor: '#0f172a',
       hoodInner: '#020617',
       trimColor: '#eab308',
@@ -138,7 +138,7 @@ export const Character3D: React.FC<Character3DProps> = ({
       description: 'Kính râm tròn đen gọng vàng sang chảnh, tẩu thuốc tiên khí, nụ cười bí hiểm tự tin'
     },
     hooded_green: {
-      name: 'Nữ Tiên Tri Áo Choàng Xanh (Hình 2)',
+      name: 'Nữ Tiên Tri Áo Choàng Xanh',
       hoodColor: '#064e3b',
       hoodInner: '#022c22',
       trimColor: '#f59e0b',
@@ -148,7 +148,7 @@ export const Character3D: React.FC<Character3DProps> = ({
       description: 'Áo choàng trùm đầu huyền bí, bàn tay truyền linh lực bao quanh quả cầu'
     },
     turban_tarot: {
-      name: 'Bà Bói Khăn Turban & Bài Tarot (Hình 1)',
+      name: 'Bà Bói Khăn Xếp',
       hoodColor: '#581c87',
       hoodInner: '#3b0764',
       trimColor: '#fbbf24',
@@ -158,7 +158,7 @@ export const Character3D: React.FC<Character3DProps> = ({
       description: 'Khăn xếp turban tím, trang sức vàng óng, tay xòe bài tarot'
     },
     crystal_maiden: {
-      name: 'Tiên Nữ Cầu Pha Lê (Hình 3)',
+      name: 'Tiên Nữ Cầu Pha Lê',
       hoodColor: '#0f172a',
       hoodInner: '#020617',
       trimColor: '#38bdf8',
@@ -168,7 +168,7 @@ export const Character3D: React.FC<Character3DProps> = ({
       description: 'Khối cầu ma thuật trong suốt bao trùm tiên nữ cổ xưa'
     },
     crimson_sorceress: {
-      name: 'Hồng Y Nữ Vu (Hình 4)',
+      name: 'Hồng Y Nữ Vu',
       hoodColor: '#991b1b',
       hoodInner: '#450a0a',
       trimColor: '#fbbf24',

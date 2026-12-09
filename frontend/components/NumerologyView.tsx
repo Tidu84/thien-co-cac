@@ -178,11 +178,11 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
               <div className="flex items-center gap-2">
                 <span className="text-xl">🔢</span>
                 <h2 className="font-mystic font-bold text-lg sm:text-xl text-indigo-300">
-                  Thần Số Học Pythagoras Phương Tây (Numerology)
+                  Thần số học
                 </h2>
               </div>
               <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
-                Khai mở mật mã linh hồn qua <strong className="text-indigo-200">Con số chủ đạo</strong>, <strong className="text-purple-200">Số linh hồn</strong>, <strong className="text-cyan-200">Năm cá nhân</strong> và <strong className="text-amber-200">4 Đỉnh cao kim tự tháp</strong>.
+                Xem con số ẩn trong ngày sinh của bạn: <strong className="text-indigo-200">Con số chủ đạo</strong>, <strong className="text-purple-200">Số linh hồn</strong>, <strong className="text-cyan-200">Năm cá nhân</strong> và <strong className="text-amber-200">4 đỉnh cao cuộc đời</strong>.
               </p>
             </div>
           </div>
@@ -199,7 +199,7 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs font-bold text-slate-100">
-                  Đương số: <strong className="text-indigo-300 font-extrabold">{fullName}</strong>
+                  Người xem: <strong className="text-indigo-300 font-extrabold">{fullName}</strong>
                 </span>
                 {isDossierSynced && (
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 flex items-center gap-1">
@@ -211,7 +211,7 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
               <p className="text-[11px] text-slate-400 mt-0.5">
                 {birthDate
                   ? `Ngày sinh ${birthDate} đã được đồng bộ tự động. Bạn có thể sửa đổi bên dưới nếu cần.`
-                  : '⚠️ Hồ sơ này hiện chưa có Ngày sinh Dương lịch. Vui lòng chọn ngày sinh để kích hoạt bản đồ Pythagoras!'}
+                  : '⚠️ Hồ sơ này chưa có ngày sinh dương lịch. Chọn ngày sinh để thầy tính số cho bạn nhé!'}
               </p>
             </div>
           </div>
@@ -233,7 +233,7 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
                 Cần bổ sung Ngày sinh Dương lịch cho hồ sơ "{fullName}"
               </h4>
               <p className="text-xs text-slate-300 mt-0.5">
-                Thần Số Học Pythagoras giải mã vận mệnh dựa trên ngày/tháng/năm sinh. Xin vui lòng chọn ngày sinh vào ô bên dưới, hệ thống sẽ tự động lưu vào hồ sơ và tính toán tức thì!
+                Thần số học đọc vận của bạn qua ngày tháng năm sinh. Chọn ngày sinh ở ô bên dưới, app tự ghi vào hồ sơ và tính ngay.
               </p>
             </div>
           </div>
@@ -244,7 +244,7 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
           <div className="sm:col-span-5">
             <label className="block text-xs font-semibold text-indigo-200 mb-1 flex items-center gap-1.5">
               <User className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Họ và tên đầy đủ (trên giấy tờ):</span>
+              <span>Họ và tên đầy đủ:</span>
             </label>
             <input
               type="text"
@@ -259,7 +259,7 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
           <div className="sm:col-span-4">
             <label className="block text-xs font-semibold text-indigo-200 mb-1 flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Ngày sinh Dương lịch (Ngày / Tháng / Năm):</span>
+              <span>Ngày sinh (dương lịch):</span>
               {!birthDate && <span className="text-rose-400 font-bold">* (Cần bổ sung)</span>}
             </label>
             <BirthDateSelector
@@ -293,12 +293,12 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Đang giải mã số học...</span>
+                  <span>Đang tính các con số...</span>
                 </>
               ) : (
                 <>
                   <Sparkles className="w-4 h-4" />
-                  <span>{report ? 'Nhờ thầy bình giải' : 'Tra Cứu Bản Đồ Số'}</span>
+                  <span>{report ? 'Nhờ thầy bình giải' : 'Tính số cho tôi'}</span>
                 </>
               )}
             </button>
@@ -315,14 +315,14 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
             <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-br from-indigo-950 via-slate-900 to-purple-950 border-2 border-indigo-400/60 shadow-xl relative overflow-hidden flex flex-col justify-between">
               <div className="flex items-center justify-between text-xs text-indigo-300 font-bold mb-2">
                 <span>CON SỐ CHỦ ĐẠO</span>
-                <span className="text-[10px] px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/40">Life Path</span>
+                <span className="text-[10px] px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/40">Đường đời</span>
               </div>
               <div className="flex items-baseline gap-2 my-2">
                 <span className="text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-500 font-mystic">
                   {report.isMaster22 ? '22/4' : report.lifePathNumber}
                 </span>
                 {report.isMaster22 && (
-                  <span className="text-[11px] text-amber-300 font-bold">Master Number</span>
+                  <span className="text-[11px] text-amber-300 font-bold">Số đặc biệt</span>
                 )}
               </div>
               <p className="text-[11px] text-slate-300 line-clamp-2">
@@ -334,7 +334,7 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
             <div className="p-4 sm:p-5 rounded-3xl bg-slate-950/80 border border-purple-500/40 shadow-xl flex flex-col justify-between">
               <div className="flex items-center justify-between text-xs text-purple-300 font-bold mb-2">
                 <span>SỐ LINH HỒN</span>
-                <span className="text-[10px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-400/40">Soul Urge</span>
+                <span className="text-[10px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-400/40">Điều bạn khao khát</span>
               </div>
               <div className="my-2">
                 <span className="text-3xl sm:text-4xl font-extrabold text-purple-300 font-mystic">
@@ -342,7 +342,7 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
                 </span>
               </div>
               <p className="text-[11px] text-slate-400">
-                Khát vọng sâu kín và động lực tinh thần thẳm sâu nhất trong tâm hồn bạn.
+                Điều bạn thật lòng mong muốn, thứ thúc bạn bước tới.
               </p>
             </div>
 
@@ -350,7 +350,7 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
             <div className="p-4 sm:p-5 rounded-3xl bg-slate-950/80 border border-cyan-500/40 shadow-xl flex flex-col justify-between">
               <div className="flex items-center justify-between text-xs text-cyan-300 font-bold mb-2">
                 <span>SỐ SỨ MỆNH</span>
-                <span className="text-[10px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/40">Destiny</span>
+                <span className="text-[10px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/40">Việc đời giao cho bạn</span>
               </div>
               <div className="my-2">
                 <span className="text-3xl sm:text-4xl font-extrabold text-cyan-300 font-mystic">
@@ -358,7 +358,7 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
                 </span>
               </div>
               <p className="text-[11px] text-slate-400">
-                Vai trò, mục đích lớn lao và năng lực bạn được trao gửi để phụng sự cuộc đời.
+                Việc bạn sinh ra để làm, và cái tài trời cho bạn.
               </p>
             </div>
 
@@ -366,7 +366,7 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
             <div className="p-4 sm:p-5 rounded-3xl bg-slate-950/80 border border-emerald-500/40 shadow-xl flex flex-col justify-between">
               <div className="flex items-center justify-between text-xs text-emerald-300 font-bold mb-2">
                 <span>NĂM CÁ NHÂN {report.currentCalendarYear}</span>
-                <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">Personal Year</span>
+                <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">Năm nay của bạn</span>
               </div>
               <div className="my-2">
                 <span className="text-3xl sm:text-4xl font-extrabold text-emerald-300 font-mystic">
@@ -383,18 +383,18 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
           <div className="bg-slate-950/80 border border-slate-800 rounded-3xl p-5 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-4 flex-wrap">
               <div className="p-3 rounded-2xl bg-slate-900 border border-slate-700">
-                <span className="text-[11px] text-slate-400 block">Số Nhân Cách (Ấn tượng đối ngoại):</span>
+                <span className="text-[11px] text-slate-400 block">Người ngoài nhìn bạn ra sao:</span>
                 <span className="text-lg font-bold text-purple-300 font-mystic">Số {report.personalityNumber}</span>
               </div>
               <div className="p-3 rounded-2xl bg-slate-900 border border-slate-700">
-                <span className="text-[11px] text-slate-400 block">Số Thái Độ (Cách đón nhận biến cố):</span>
+                <span className="text-[11px] text-slate-400 block">Bạn đón chuyện đời thế nào:</span>
                 <span className="text-lg font-bold text-amber-300 font-mystic">Số {report.attitudeNumber}</span>
               </div>
             </div>
 
             {/* Tags từ khóa */}
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-xs text-slate-400 font-semibold mr-1">Năng lượng cốt lõi:</span>
+              <span className="text-xs text-slate-400 font-semibold mr-1">Cốt lõi:</span>
               {report.coreKeywords.map((kw, i) => (
                 <span
                   key={i}
@@ -407,16 +407,16 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
           </div>
 
           {/* 4 ĐỈNH CAO KIM TỰ THÁP CUỘC ĐỜI */}
-          <TimHieuThem title="Tìm hiểu thêm: 4 đỉnh cao cuộc đời (Pyramid Peaks)">
+          <TimHieuThem title="Tìm hiểu thêm: 4 đỉnh cao cuộc đời">
             <div className="bg-slate-900/80 border border-amber-500/30 rounded-3xl p-5 sm:p-6 shadow-xl">
               <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
                 <div className="flex items-center gap-2">
                   <Layers className="w-5 h-5 text-amber-400" />
                   <h3 className="font-mystic font-bold text-base sm:text-lg text-amber-300">
-                    4 Đỉnh Cao Kim Tự Tháp Cuộc Đời (Pyramid Peaks)
+                    4 đỉnh cao cuộc đời
                   </h3>
                 </div>
-                <span className="text-xs text-slate-400">Chu kỳ 9 năm chuyển biến</span>
+                <span className="text-xs text-slate-400">Vòng 9 năm</span>
               </div>
   
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -459,7 +459,7 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-5 h-5 text-indigo-400" />
                   <h3 className="font-serif-title text-lg sm:text-xl font-bold text-indigo-300">
-                    Lời Luận Giải Của Nhà Tiên Tri Thần Số Học (Pythagoras)
+                    Lời thầy bàn về con số của bạn
                   </h3>
                 </div>
                 <div className="px-3.5 py-1.5 rounded-xl bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 text-xs font-semibold flex items-center gap-1.5 shadow">

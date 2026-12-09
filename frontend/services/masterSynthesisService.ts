@@ -236,17 +236,17 @@ export function buildMasterDestinySynthesis(
   // 6. Luận giải tương tác liên ngành (Cross-domain correlations)
   let tuViVsPhysiognomy = '';
   if (hasFace || hasPalm) {
-    tuViVsPhysiognomy = `Cổ nhân có câu: "Tướng tùy tâm sinh, Tướng phá số hay Tướng trợ mệnh". Đương số đã lưu trữ ảnh chụp ${hasFace ? 'Khuôn mặt' : ''} ${hasFace && hasPalm ? 'và' : ''} ${hasPalm ? 'Chỉ tay' : ''} thực tế. Thần thái diện mạo Tam Đình cân phân kết hợp ba trục đại lộ Sinh Đạo - Trí Đạo - Tâm Đạo sâu dài đã bồi đắp nguồn sinh khí hậu thiên dồi dào. Khí sắc tươi nhuận này đóng vai trò như một tấm khiên phong thủy tự nhiên, nâng đỡ Cung Mệnh tại ${cungMenh}, hóa giải những sát tinh hoặc vận hạn gập ghềnh trong lá số Tử Vi, biến nghịch cảnh thành bàn đạp thăng hoa.`;
+    tuViVsPhysiognomy = `Người xưa nói "tướng do tâm sinh": nét mặt, đường tay đổi theo cách mình sống. Bạn đã lưu ảnh ${hasFace ? 'khuôn mặt' : ''}${hasFace && hasPalm ? ' và ' : ''}${hasPalm ? 'bàn tay' : ''}. Lá số Tử Vi nói về cái gốc lúc sinh ra, còn tướng mạo cho thấy bạn đang sống thế nào. Hai bên khớp nhau thì vận dễ đi, lệch nhau thì nên tự xem lại mình.`;
   } else {
-    tuViVsPhysiognomy = `Hiện tại hồ sơ của đương số chưa chụp lưu ảnh tướng mặt và chỉ tay. Theo phép xem tướng số cổ truyền Á Đông, lá số Tử Vi là "Tiên Thiên Thiên Mệnh" (bản thiết kế lúc sinh ra), còn diện mạo và vân tay là "Hậu Thiên Tâm Tính" (sự trui rèn và tích phúc sau này). Khuyên đương số nên mở Camera chụp ảnh tướng mặt và chỉ tay để hệ thống đối chiếu chính xác xem hiện tại tướng mạo đang trợ lực hay làm tiêu hao phúc khí của lá số!`;
+    tuViVsPhysiognomy = `Bạn chưa lưu ảnh khuôn mặt hay bàn tay. Người xưa coi lá số Tử Vi là cái gốc trời cho lúc sinh ra, còn tướng mạo là cái mình tự rèn về sau. Chụp thêm ảnh mặt và tay để thầy xem hai bên có khớp nhau không.`;
   }
 
   const lifePathNum = numerologyData ? numerologyData.lifePathNumber : 8;
-  const tuViVsNumerology = `Sứ mệnh Thần số học của đương số gắn liền với Con số chủ đạo ${lifePathNum}${numerologyData?.isMaster22 ? ' (Master 22/4)' : ''}. Đây là nguồn năng lượng rung động của sự ${numerologyData?.coreKeywords.slice(0, 3).join(', ') || 'kiên định, tài chính và điều hành'}. Khi soi chiếu cùng Cung Mệnh (${cungMenh}) và Cung Quan Lộc của Tử Vi, hai trường năng lượng này tương hỗ nhịp nhàng: Tử Vi định hình thiên thời địa lợi, còn Thần Số Học vạch rõ bài học nhận thức và phương thức hành động để gặt hái thành tựu cao nhất.`;
+  const tuViVsNumerology = `Con số của bạn trong thần số học là ${lifePathNum}${numerologyData?.isMaster22 ? ' (số đặc biệt 22)' : ''}, gắn với ${numerologyData?.coreKeywords.slice(0, 3).join(', ') || 'sự bền bỉ và tự lập'}. Tử Vi cho biết lúc nào thuận, lúc nào nghịch; thần số học gợi ý bạn nên sống và làm việc theo cách nào. Đọc hai thứ cùng nhau cho dễ hình dung.`;
 
-  const fengShuiHarmonization = `Đương số mang Cung Phi ${cungPhiRes.cung} (${cungPhiRes.hanh}), thuộc nhóm ${batTrachGroup}. Đây là trục năng lượng quyết định sự hòa hợp giữa con người và không gian sinh sống. Việc bài trí hướng bàn làm việc, hướng cửa chính hoặc đầu giường quay về các phương vị Sinh Khí (${luckyDirections[0]}) hoặc Diên Niên (${luckyDirections[1]}) sẽ giúp kích hoạt tài vận cho Cung Tài Bạch và bình an cho Cung Tật Ách của Tử Vi.`;
+  const fengShuiHarmonization = `Theo phong thủy, tuổi bạn thuộc cung ${cungPhiRes.cung} (${cungPhiRes.hanh}), nhóm ${batTrachGroup}. Kê bàn làm việc, cửa chính hay đầu giường về hướng ${luckyDirections[0]} hoặc ${luckyDirections[1]} được coi là hợp tuổi, làm việc dễ thuận, ngủ cũng yên hơn.`;
 
-  const karmaAndFreeWill = `"Đức năng thắng số, Tâm khởi thì tướng đổi, Mệnh định nhưng Vận tùy nhân tác". Đại Tổng Luận này cho thấy bản mệnh của đương số có căn cơ phúc đức dày dặn, hậu vận hưng vượng. Bằng cách giữ tâm từ bi, đối đãi chân thành và sống có kỷ luật, đương số hoàn toàn có thể làm chủ vận mệnh, biến hung thành cát, đạt tới cảnh giới viên mãn cả về tài lộc lẫn đạo đức.`;
+  const karmaAndFreeWill = `"Đức năng thắng số": số mệnh chỉ là cái khung, sống ra sao là do mình. Giữ lòng tốt, nói thật làm thật, sống có nề nếp thì vận xấu cũng nhẹ đi, vận tốt càng bền.`;
 
   // 7. Xác định thời điểm chụp ảnh & Tính tuổi tại thời khắc chụp ảnh
   const captureRawStr = dossier.faceCapturedAt || dossier.palmCapturedAt || dossier.bodyCapturedAt || dossier.lastUpdated || dossier.createdDate;
@@ -291,62 +291,62 @@ export function buildMasterDestinySynthesis(
   const fourLifeStages: DestinyLifeMilestone[] = [
     {
       stageKey: 'khoiSinh',
-      title: 'Khởi Sinh • Ươm Mầm Tiên Thiên',
+      title: 'Tuổi nhỏ • Lớn lên và học hành',
       ageRange: '0 – 18 tuổi',
-      theme: 'Thụ bẩm khí huyết cha mẹ, ươm mầm căn cốt & tích lũy phúc ấm tổ tiên',
+      theme: 'Lớn lên nhờ cha mẹ, nhờ phúc ông bà',
       icon: '🌱',
       color: 'from-sky-500 to-blue-600',
       badgeColor: 'bg-sky-500/20 text-sky-300 border-sky-400/40',
-      tuViAspect: `Cung Mệnh (${cungMenh}) và Cung Phụ Mẫu giữ vai trò chủ đạo. Căn cốt ngũ hành ${menhNguHanh} cùng Cục ${cuc} bắt đầu hấp thụ linh khí trời đất, định hình tính cách nền tảng.`,
-      physiognomyAspect: `Thượng Đình (vùng trán từ chân tóc tới chân mày) và hình dáng đôi tai (Luân Quách) biểu lộ trí tuệ bẩm sinh. Gốc đường Sinh Đạo chỉ rõ sự cứng cáp về thể trạng thuở ấu thơ.`,
-      numerologyAspect: `Sự thức tỉnh ban sơ của Con số chủ đạo ${lifePathNum}. Đương số bộc lộ thiên hướng tư duy đặc trưng ngay từ trong ghế nhà trường.`,
-      summary: `Giai đoạn xây nền đắp móng. Mọi sự bình an thuở nhỏ đều là phúc ấm của gia đình che chở, là hạt giống để chuẩn bị cho những bước nhảy vọt sau này.`,
-      remedyAdvice: `Nuôi dưỡng lòng hiếu thảo, rèn luyện thể chất dẻo dai, giữ tâm hồn trong sáng và tiếp thu tri thức văn hóa nền tảng vững vàng.`,
+      tuViAspect: `Lúc này xem cung Mệnh (ở ${cungMenh}) và cung cha mẹ là chính. Tính nết gốc của người mệnh ${menhNguHanh} hình thành từ đây.`,
+      physiognomyAspect: `Người xem tướng nhìn vầng trán và đôi tai để đoán thời thơ ấu, nhìn đầu đường đời trên bàn tay để đoán sức khỏe lúc nhỏ.`,
+      numerologyAspect: `Con số ${lifePathNum} của bạn bắt đầu lộ ra qua cách học, cách chơi từ nhỏ.`,
+      summary: `Quãng xây nền móng. Bình an lúc nhỏ là nhờ gia đình che chở.`,
+      remedyAdvice: `Thương cha mẹ, chịu khó tập thể dục, chăm học.`,
       isCurrentStage: currentStageKey === 'khoiSinh'
     },
     {
       stageKey: 'tuLuyen',
-      title: 'Tu Luyện • Trui Rèn Bản Lĩnh',
+      title: 'Tuổi trẻ • Va vấp và rèn bản lĩnh',
       ageRange: '19 – 30 tuổi',
-      theme: 'Học tập sâu rộng, đối diện thử thách đầu đời, mài gươm luyện ý chí',
+      theme: 'Học nghề, gặp thử thách đầu đời, rèn ý chí',
       icon: '⚔️',
       color: 'from-amber-500 to-orange-600',
       badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-400/40',
-      tuViAspect: `Vận hành qua các đại vận tiền tài và thử nghiệp. Cung Mệnh (${cungMenh}) tương tác mạnh mẽ với Cung Nô Bộc và Huynh Đệ, mở rộng quan hệ xã hội và nhận diện quý nhân lẫn tiểu nhân.`,
-      physiognomyAspect: `Vùng Ấn Đường (khoảng cách giữa hai đầu chân mày) mở rộng, ánh mắt bắt đầu có chiều sâu và sự quyết liệt. Điểm giao giữa Sinh Đạo và Trí Đạo phân nhánh rõ ràng định hình nghề nghiệp.`,
-      numerologyAspect: `Giai đoạn hấp thụ bài học then chốt của Số ${lifePathNum}. Đương số học cách tự lập, chịu trách nhiệm và khai phá tiềm năng vô hạn của bản thân.`,
-      summary: `Thời kỳ "ngọc bất trác bất thành khí". Những gập ghềnh, va vấp và thử thách thời kỳ này chính là lò luyện kim cương, tôi luyện bản lĩnh của bậc tài hoa.`,
-      remedyAdvice: `Không nản lòng trước thất bại tạm thời. Lấy việc học làm trọng, tìm kiếm minh sư và quý nhân dẫn đường, kiên trì trau dồi tay nghề lõi.`,
+      tuViAspect: `Cung Mệnh (ở ${cungMenh}) đi cùng cung bạn bè và anh em: lúc quen nhiều người, học cách nhận ra ai tốt ai xấu.`,
+      physiognomyAspect: `Người xem tướng nhìn khoảng giữa hai chân mày và ánh mắt; trên bàn tay thì nhìn chỗ đường đời và đường trí tuệ tách nhau để đoán đường nghề.`,
+      numerologyAspect: `Lúc học bài học của con số ${lifePathNum}: tự lập, tự chịu trách nhiệm.`,
+      summary: `"Ngọc không mài không sáng". Va vấp lúc này giúp bạn cứng cáp hơn.`,
+      remedyAdvice: `Thất bại thì đứng dậy. Tìm thầy giỏi, người tốt để học, giữ một nghề cho thật chắc.`,
       isCurrentStage: currentStageKey === 'tuLuyen'
     },
     {
       stageKey: 'thucChien',
-      title: 'Thực Chiến • Xung Trận Lập Nghiệp',
+      title: 'Trung niên • Dồn sức làm ăn',
       ageRange: '31 – 50 tuổi',
-      theme: 'Hoàng kim bùng nổ, Cung Thân tiếp quản, gặt hái đại thành tựu và danh vọng',
+      theme: 'Lúc gánh vác nhiều nhất, cũng là lúc dễ thành công nhất',
       icon: '⚡',
       color: 'from-purple-500 to-indigo-600',
       badgeColor: 'bg-purple-500/20 text-purple-300 border-purple-400/40',
-      tuViAspect: `Bước ngoặt định mệnh: Từ tuổi 30 trở đi, Cung Thân ngự tại ${cungThan} chính thức tiếp quản cán cân quyền lực, phối hợp cùng Cung Quan Lộc và Tài Bạch tạo nên đại vận thăng hoa tột đỉnh!`,
-      physiognomyAspect: `Trung Đình (Mũi - Chuẩn Đầu, Lưỡng Quyền, Thần Quang đôi mắt) làm chủ đại cục. Ba trục chỉ tay sâu đậm, gò Thái Dương và Thái Âm nở nang phản ánh năng lực quản trị, uy quyền và dòng tiền dồi dào.`,
-      numerologyAspect: `Năng lượng Con Số Chủ Đạo ${lifePathNum} đạt đỉnh cao phát tiết. Tố chất lãnh đạo, khả năng biến ý tưởng thành tài sản cụ thể và tạo dựng vị thế xã hội vững bền.`,
-      summary: `Thời khắc đại khai nhãn giới, tung hoành ngang dọc. Toàn bộ kiến thức tu luyện thời trẻ được đem ra thực chiến, tạo lập cơ nghiệp rực rỡ và gia tài hiển hách.`,
-      remedyAdvice: `Thời cơ vàng mười không thể chần chừ! Quyết đoán nắm bắt cơ hội chiến lược, giữ vững chữ tín, quản trị lòng tham và luôn đối đãi công bằng với cộng sự.`,
+      tuViAspect: `Người xưa nói qua 30 tuổi thì xem thêm cung Thân (ở ${cungThan}), cùng với cung công việc và cung tiền bạc.`,
+      physiognomyAspect: `Người xem tướng nhìn mũi, gò má và ánh mắt; trên bàn tay thì nhìn ba đường chỉ chính và mấy gò thịt dưới ngón tay.`,
+      numerologyAspect: `Cái mạnh của con số ${lifePathNum} lúc này dễ đem ra dùng nhất.`,
+      summary: `Những gì học được lúc trẻ giờ đem ra làm, gây dựng cơ nghiệp.`,
+      remedyAdvice: `Có dịp tốt thì mạnh dạn, nhưng giữ chữ tín, đừng tham, đối xử công bằng với người cùng làm.`,
       isCurrentStage: currentStageKey === 'thucChien'
     },
     {
       stageKey: 'hauVan',
-      title: 'Hậu Vận • Viên Mãn & Truyền Thừa',
+      title: 'Về già • Giữ của, giữ sức',
       ageRange: 'Từ 51 tuổi trở đi',
-      theme: 'Quy nguyên đại phúc, điền sản dồi dào, con cháu phương trưởng, an lạc trường thọ',
+      theme: 'Hưởng thành quả, vui với con cháu',
       icon: '👑',
       color: 'from-emerald-500 to-teal-600',
       badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
-      tuViAspect: `Cung Thân (${cungThan}) làm chủ toàn diện, hội tụ cùng Cung Điền Trạch và Cung Tử Tức. Phúc lộc từ trung niên kết tinh thành sự an nhàn, điền sản đất đai vững như bàn thạch.`,
-      physiognomyAspect: `Hạ Đình (Địa Các cằm tròn đầy đặn, rãnh Pháp Lệnh rộng mở bao quanh khóe miệng) biểu thị thọ trường cao, con đàn cháu đống. Đuôi chỉ tay tạo thành vân tài khố tụ tài khang kiện.`,
-      numerologyAspect: `Chuyển hóa năng lượng số học sang tầng rung động thông thái, truyền cảm hứng và trao truyền giá trị tinh hoa cho thế hệ kế tiếp.`,
-      summary: `Cảnh giới "Đức năng thắng số" đơm hoa kết trái. Sống an nhiên giữa đời thường, hưởng phúc lộc trời ban, gia đình hòa thuận, tiếng thơm lưu truyền.`,
-      remedyAdvice: `Buông bớt tranh đoạt danh lợi bên ngoài, quay về chăm sóc thân tâm, dưỡng sinh điều độ, tích cực làm việc thiện lành để bồi đắp phúc âm muôn đời cho con cháu.`,
+      tuViAspect: `Xem cung Thân (ở ${cungThan}) cùng cung nhà cửa và cung con cái.`,
+      physiognomyAspect: `Người xem tướng nhìn cằm và hai nếp nhăn bên khóe miệng để đoán tuổi già.`,
+      numerologyAspect: `Lúc đem kinh nghiệm cả đời dạy lại cho con cháu.`,
+      summary: `Sống tốt cả đời thì về già được thong thả, nhà cửa êm ấm.`,
+      remedyAdvice: `Bớt tranh hơn thua, ăn ngủ điều độ, làm điều tốt cho con cháu nhờ.`,
       isCurrentStage: currentStageKey === 'hauVan'
     }
   ];
@@ -362,46 +362,40 @@ export function buildMasterDestinySynthesis(
 
   const hasPhoto = hasFace || hasPalm;
 
+  // Nhìn tướng lúc chụp: chỉ nhắc lại lời đã xem thật (nếu có), không tự tả ảnh.
+  const loiTuongDaLuu = [dossier.faceVerdict && `tướng mặt: "${dossier.faceVerdict}"`, dossier.palmVerdict && `chỉ tay: "${dossier.palmVerdict}"`].filter(Boolean).join('; ');
+  facePalmRealtimeReflection = hasPhoto
+    ? (loiTuongDaLuu ? `Lời xem lúc chụp, ${loiTuongDaLuu}.` : `Đã có ảnh. Bấm xem tướng mặt hoặc chỉ tay để thầy luận kỹ.`)
+    : `Chưa có ảnh. Chụp khuôn mặt và lòng bàn tay để thầy xem thêm.`;
+
   if (currentStageKey === 'khoiSinh') {
-    stageTitle = 'Khởi Sinh • Ươm Mầm Tiên Thiên';
+    stageTitle = 'Tuổi nhỏ • Lớn lên và học hành';
     stageAgeRange = '0 – 18 tuổi';
-    positionDescription = `Ở thời điểm lưu dấu ảnh chụp (${formattedCaptureDate}), đương số đang ở tuổi ${ageAtCapture} (${lunarAge} tuổi mụ) — nằm trọn trong chặng đường KHỞI SINH.`;
-    tuViThanTransition = `Cung Mệnh tại ${cungMenh} đang nắm toàn quyền dẫn dắt. Cung Thân tại ${cungThan} vẫn đang ở trạng thái tích tụ tiềm năng ngầm.`;
-    facePalmRealtimeReflection = hasPhoto 
-      ? `Bức ảnh chụp ghi nhận nét diện tướng trong trẻo, Thượng Đình (trán) cao sáng biểu hiện trí thông minh thiên bẩm. Các đường chỉ tay đang dần định hình, cho thấy thể chất và ý chí đang phát triển rất tích cực.`
-      : `Hồ sơ chưa có ảnh chụp thời điểm này. Chụp ảnh sẽ giúp ghi nhận chuẩn xác khí sắc Thượng Đình thời niên thiếu.`;
-    immediateActionAdvice = `Tập trung trui rèn kiến thức nền tảng, vâng lời cha mẹ và xây dựng thói quen kỷ luật tự giác.`;
-    nextStagePreparation = `Chuẩn bị tâm thế độc lập để sẵn sàng bước vào giai đoạn TU LUYỆN đầy thử thách ở tuổi 19.`;
+    positionDescription = `Lúc chụp ảnh (${formattedCaptureDate}), bạn ${ageAtCapture} tuổi (${lunarAge} tuổi mụ), đang ở chặng tuổi nhỏ.`;
+    tuViThanTransition = `Người xưa nói trước 30 tuổi xem cung Mệnh (ở ${cungMenh}) là chính, sau 30 xem thêm cung Thân (ở ${cungThan}). Lúc này cung Mệnh còn dẫn đường.`;
+    immediateActionAdvice = `Chăm học, nghe lời cha mẹ, tập nề nếp từ sớm.`;
+    nextStagePreparation = `Tập tự lập dần, để bước vào tuổi trẻ (từ 19) cho vững.`;
   } else if (currentStageKey === 'tuLuyen') {
-    stageTitle = 'Tu Luyện • Trui Rèn Bản Lĩnh';
+    stageTitle = 'Tuổi trẻ • Va vấp và rèn bản lĩnh';
     stageAgeRange = '19 – 30 tuổi';
-    positionDescription = `Ở thời điểm lưu dấu ảnh chụp (${formattedCaptureDate}), đương số đang ở tuổi ${ageAtCapture} (${lunarAge} tuổi mụ) — đang ở tâm điểm của chặng đường TU LUYỆN & TÔI Ý CHÍ.`;
-    tuViThanTransition = `Cung Mệnh tại ${cungMenh} vẫn là ngọn hải đăng chỉ lối, nhưng đương số bắt đầu cảm nhận rõ rệt sự thức tỉnh của Cung Thân tại ${cungThan} thông qua những khát khao khẳng định sự nghiệp.`;
-    facePalmRealtimeReflection = hasPhoto
-      ? `Bức ảnh chụp ${hasFace ? 'gương mặt' : ''} ${hasFace && hasPalm ? 'và' : ''} ${hasPalm ? 'chỉ tay' : ''} phản ánh thần thái một chiến binh đang mài gươm. Ánh mắt có thần, đường Trí Đạo sâu dài cho thấy tư duy phân tích nhạy bén. Dù có đôi chút ưu tư về định hướng tương lai, nhưng cốt cách toát lên sự kiên trì hiếm có.`
-      : `Hồ sơ chưa có ảnh chụp thời điểm này. Chụp ảnh gương mặt và lòng bàn tay sẽ giúp soi rõ thần khí Ấn Đường và sự phân nhánh đường Trí Đạo ở độ tuổi lập thân này.`;
-    immediateActionAdvice = `Đừng sợ vấp ngã hay thử thách! Đây là thời điểm vàng để tích lũy kinh nghiệm, mở rộng mạng lưới quý nhân và rèn giũa kỹ năng then chốt của Số ${lifePathNum}.`;
-    nextStagePreparation = `Chuẩn bị nền tảng tài chính và chiến lược sự nghiệp vững vàng để bước vào giai đoạn THỰC CHIẾN bùng nổ từ tuổi 31.`;
+    positionDescription = `Lúc chụp ảnh (${formattedCaptureDate}), bạn ${ageAtCapture} tuổi (${lunarAge} tuổi mụ), đang ở chặng tuổi trẻ, lúc học nghề và tự đứng trên đôi chân mình.`;
+    tuViThanTransition = `Người xưa nói trước 30 tuổi xem cung Mệnh (ở ${cungMenh}) là chính. Gần 30, cung Thân (ở ${cungThan}) bắt đầu lên tiếng, bạn sẽ thấy mình muốn khẳng định công việc hơn.`;
+    immediateActionAdvice = `Đừng sợ vấp ngã. Đây là lúc gom kinh nghiệm, quen thêm người tốt và học cho giỏi một nghề.`;
+    nextStagePreparation = `Để dành một ít tiền và tính đường đi cho công việc, để từ tuổi 31 dồn sức làm ăn.`;
   } else if (currentStageKey === 'thucChien') {
-    stageTitle = 'Thực Chiến • Xung Trận Đại Lập Nghiệp';
+    stageTitle = 'Trung niên • Dồn sức làm ăn';
     stageAgeRange = '31 – 50 tuổi';
-    positionDescription = `Ở thời điểm lưu dấu ảnh chụp (${formattedCaptureDate}), đương số đang ở tuổi ${ageAtCapture} (${lunarAge} tuổi mụ) — chính xác đang ngự tại thời kỳ HOÀNG KIM THỰC CHIẾN rực rỡ nhất của đời người!`;
-    tuViThanTransition = `ĐÂY LÀ BƯỚC NGOẶT ĐỊNH MỆNH TRỌNG ĐẠI TRONG TỬ VI: Đương số đã bước qua tuổi 30, quyền lực vận mệnh đang được Cung Thân ngự tại ${cungThan} tiếp quản và phát huy uy lực tối đa! Mọi sự nỗ lực và quyết định lúc này sẽ trực tiếp quyết định tầm vóc của cả cuộc đời.`;
-    facePalmRealtimeReflection = hasPhoto
-      ? `Bức ảnh chụp thời khắc này (${formattedCaptureDate}) ${dossier.faceVerdict ? `với tướng mạo "${dossier.faceVerdict}"` : ''} ${dossier.palmVerdict ? `cùng chỉ tay "${dossier.palmVerdict}"` : ''} biểu lộ khí chất phong trần, từng trải nhưng vô cùng đĩnh đạc! Trung Đình (mũi và gò má) đầy đặn, ánh mắt hội tụ thần quang kiên định. Đây là nét tướng của một thủ lĩnh đang giữa trận tiền, sẵn sàng đón nhận cơ hội lớn và kiến tạo bước ngoặt tài chính vĩ đại.`
-      : `Hồ sơ chưa lưu ảnh chụp thời điểm thực chiến này. Hãy bật máy ảnh chụp ngay khuôn mặt và chỉ tay để đạo sĩ xem sắc khí Chuẩn Đầu và các vân tài lộc đang chuyển biến ra sao ở độ tuổi đại phát này!`;
-    immediateActionAdvice = `THỜI CƠ VÀNG MƯỜI ĐÃ ĐẾN, TUYỆT ĐỐI KHÔNG CHẦN CHỪ! Hãy dồn toàn tâm toàn lực vào các mục tiêu lớn, quyết đoán trong kinh doanh/sự nghiệp, kích hoạt thế mạnh số ${lifePathNum}, đồng thời quản trị rủi ro chặt chẽ và giữ tâm bình thản trước biến động.`;
-    nextStagePreparation = `Tích lũy tài sản thực (bất động sản, điền sản) và xây dựng bộ máy kế cận vững chắc để tạo đà chuyển tiếp hoàn mỹ sang HẬU VẬN phú quý sau tuổi 50.`;
+    positionDescription = `Lúc chụp ảnh (${formattedCaptureDate}), bạn ${ageAtCapture} tuổi (${lunarAge} tuổi mụ), đang ở chặng trung niên, quãng gánh vác nhiều nhất của đời người.`;
+    tuViThanTransition = `Người xưa nói qua 30 tuổi thì cung Thân (ở ${cungThan}) nói nhiều hơn về vận của bạn. Việc mình chọn làm lúc này ảnh hưởng lâu dài.`;
+    immediateActionAdvice = `Thấy việc đáng làm thì làm cho tới, nhưng tính kỹ đường lui, đừng liều. Giữ sức khỏe và giữ lòng bình tĩnh.`;
+    nextStagePreparation = `Dành dụm của cải chắc chắn, dạy dỗ người kế tiếp, để về sau được nhàn.`;
   } else {
-    stageTitle = 'Hậu Vận • Viên Mãn & Truyền Thừa';
+    stageTitle = 'Về già • Giữ của, giữ sức';
     stageAgeRange = 'Từ 51 tuổi trở đi';
-    positionDescription = `Ở thời điểm lưu dấu ảnh chụp (${formattedCaptureDate}), đương số đang ở tuổi ${ageAtCapture} (${lunarAge} tuổi mụ) — đã bước vào cảnh giới HẬU VẬN VIÊN MÃN, quả ngọt của cả một đời dâng hiến.`;
-    tuViThanTransition = `Cung Thân tại ${cungThan} đã nắm giữ trọn vẹn quyền trượng vận mệnh, phối chiếu Cung Điền Trạch và Tử Tức tỏa sáng phước lành.`;
-    facePalmRealtimeReflection = hasPhoto
-      ? `Bức ảnh lưu lại nét thần thái an hòa, bao dung của bậc tiền bối đức độ. Hạ Đình (Địa Các cằm) vững chãi, các nếp nhăn pháp lệnh rộng mở bao bọc phúc khí. Đường sinh đạo sâu dài biểu thị thọ khang miên viễn, gia đạo sum vầy.`
-      : `Hồ sơ chưa có ảnh chụp thời điểm hậu vận. Chụp ảnh chân dung sẽ giúp ghi nhận phúc tướng Địa Các và sắc thái an khang của đương số.`;
-    immediateActionAdvice = `Dưỡng tâm an lạc, buông bỏ lo toan thương trường bên ngoài, tập trung giữ gìn sức khỏe, vui vầy cùng con cháu và chia sẻ kinh nghiệm sống quý báu cho đời.`;
-    nextStagePreparation = `Di dưỡng tinh thần, tích cực gieo mầm phước đức qua các hoạt động thiện nguyện để để lại tiếng thơm muôn đời.`;
+    positionDescription = `Lúc chụp ảnh (${formattedCaptureDate}), bạn ${ageAtCapture} tuổi (${lunarAge} tuổi mụ), đã sang chặng về già, lúc hái quả của cả một đời.`;
+    tuViThanTransition = `Lúc này cung Thân (ở ${cungThan}) nói nhiều về vận của bạn, cùng với cung nhà cửa và cung con cái.`;
+    immediateActionAdvice = `Bớt lo việc bên ngoài, giữ sức khỏe, vui với con cháu và kể lại kinh nghiệm cho người sau.`;
+    nextStagePreparation = `Sống thong thả, làm điều tốt khi còn sức, để lại tiếng thơm.`;
   }
 
   const currentStageAnalysis: CurrentStageAnalysis = {
@@ -466,7 +460,7 @@ export function buildMasterDestinySynthesis(
       level: cPhu.level,
       icon: '❤️',
       color: 'from-rose-400 to-pink-500',
-      highlight: `Cung phi ${cungPhiRes.cung} (${batTrachGroup})`,
+      highlight: `Hướng nhà: cung ${cungPhiRes.cung}`,
       deepAnalysis: cPhu.text
     },
     {
@@ -475,7 +469,7 @@ export function buildMasterDestinySynthesis(
       level: cDi.level,
       icon: '🧭',
       color: 'from-cyan-400 to-blue-500',
-      highlight: `Hướng hợp theo Bát Trạch: ${luckyDirections[0]}`,
+      highlight: `Hướng hợp tuổi: ${luckyDirections[0]}`,
       deepAnalysis: cDi.text
     }
   ];
@@ -485,81 +479,60 @@ export function buildMasterDestinySynthesis(
   const overallVerdict = '';
 
   // 9. Toàn văn bài Tổng Luận Vận Mệnh (Offline Synthesis Text)
-  const synthesisArticle = `📜 ĐẠI TỔNG LUẬN VẬN MỆNH TOÀN THƯ
-Đương số: ${personName} (${gender === 'nam' ? 'Nam Mạng' : 'Nữ Mạng'})
-Sinh ngày: ${solarDateStr} (Dương Lịch) — ${lunarDateStr}
-Niên Mệnh: ${canChiYear} • Nạp Âm: ${menhNguHanh}
-Cung Mệnh: ${cungMenh} • Cung Thân: ${cungThan} • Cục: ${cuc}
-Bát Trạch Cung Phi: ${cungPhiRes.cung} (${cungPhiRes.hanh} - ${batTrachGroup})
-${numerologyData ? `Con Số Chủ Đạo Pythagoras: Số ${numerologyData.lifePathNumber}${numerologyData.isMaster22 ? ' (Master 22/4)' : ''}` : ''}
+  const synthesisArticle = `📜 LỜI BÀN CHUNG VỀ VẬN SỐ
+Người xem: ${personName} (${gender === 'nam' ? 'Nam' : 'Nữ'})
+Sinh ngày: ${solarDateStr} (dương lịch), tức ${lunarDateStr}
+Tuổi ${canChiYear}, mệnh ${menhNguHanh}
+Lá số Tử Vi: Mệnh ở cung ${cungMenh}, Thân ở cung ${cungThan}, ${cuc}
+Hướng nhà hợp tuổi: cung ${cungPhiRes.cung} (${cungPhiRes.hanh}, ${batTrachGroup})
+${numerologyData ? `Con số thần số học: ${numerologyData.lifePathNumber}${numerologyData.isMaster22 ? ' (số đặc biệt 22)' : ''}` : ''}
 
-═══════════════════════════════════════════════════════
-CHƯƠNG I: THIÊN MỆNH TIÊN THIÊN (LÁ SỐ TỬ VI & THẦN SỐ HỌC)
-═══════════════════════════════════════════════════════
-Đương số sinh nhằm năm ${canChiYear}, mang trong mình khí chất tinh hoa của nạp âm ${menhNguHanh}. Mệnh tọa thủ tại cung ${cungMenh}, Thân cư tại ${cungThan}, thuộc thế Cục ${cuc}. 
+━━━ 1. CÁI GỐC LÚC SINH RA ━━━
+Bạn sinh năm ${canChiYear}, mệnh ${menhNguHanh}. Trên lá số, Mệnh nằm ở cung ${cungMenh}, Thân ở cung ${cungThan}. Muốn biết tính nết, tiền bạc, công việc cụ thể ra sao, bạn xem các thẻ đọc theo sao ở phía trên.
+${numerologyData ? `\nTheo thần số học, con số ${lifePathNum} của bạn gắn với ${numerologyData.coreKeywords.join(', ')}.` : ''}
 
-Về bản tính, đương số là người có ý chí sắt đá, trọng danh dự và sống có tình có nghĩa. Khác với những người chỉ trông chờ vào may rủi, cuộc đời đương số là một hành trình tự lực cánh sinh đầy kiêu hãnh. 
-
-Kết hợp cùng Con số chủ đạo Pythagoras ${lifePathNum}, tần số rung động linh hồn của đương số mang trọng trách của ${numerologyData?.coreKeywords.join(', ') || 'sự phát triển vượt bậc'}. Đây là một phối hợp hiếm có: Tử Vi định hình căn cốt vững chãi, còn Thần Số Học trang bị tư duy chiến lược và tinh thần cầu tiến không ngừng.
-
-═══════════════════════════════════════════════════════
-CHƯƠNG II: HẬU THIÊN BIỂU TƯỚNG (TƯỚNG MẠO & CHỈ TAY ĐỐI CHIẾU)
-═══════════════════════════════════════════════════════
+━━━ 2. TƯỚNG MẶT VÀ CHỈ TAY ━━━
 ${tuViVsPhysiognomy}
 
-${dossier.faceVerdict ? `• Luận bàn Tướng Mặt đã ghi nhận: "${dossier.faceVerdict}"` : ''}
-${dossier.palmVerdict ? `• Luận bàn Chỉ Tay đã ghi nhận: "${dossier.palmVerdict}"` : ''}
-${dossier.bodyVerdict ? `• Luận bàn Dáng Vóc Toàn Thân đã ghi nhận: "${dossier.bodyVerdict}"` : ''}
+${dossier.faceVerdict ? `• Lời xem tướng mặt đã lưu: "${dossier.faceVerdict}"` : ''}
+${dossier.palmVerdict ? `• Lời xem chỉ tay đã lưu: "${dossier.palmVerdict}"` : ''}
+${dossier.bodyVerdict ? `• Lời xem dáng người đã lưu: "${dossier.bodyVerdict}"` : ''}
 
-Nếu lá số Tử Vi ví như hạt giống ban đầu, thì Tướng mạo chính là mảnh đất và sự chăm bón. Việc giữ nụ cười an hòa, ánh mắt chính trực và đôi bàn tay chăm chỉ lao động sẽ tiếp tục khai mở các vân tài khố cát tường, giúp tài lộc chảy vào như nước mùa xuân.
+━━━ 3. HƯỚNG NHÀ HỢP TUỔI ━━━
+• Hướng tốt: ${luckyDirections.join(', ')}.
+• Hướng nên tránh: ${unluckyDirections.join(', ')}.
+Bàn làm việc nên quay về hướng ${luckyDirections[0]}, đầu giường về hướng ${luckyDirections[1]}.
 
-═══════════════════════════════════════════════════════
-CHƯƠNG III: ĐỊA LỢI & PHƯƠNG VỊ PHONG THỦY BÁT TRẠCH
-═══════════════════════════════════════════════════════
-Đương số ngự tại Cung Phi ${cungPhiRes.cung}, thuộc dòng ${batTrachGroup}. 
-• Các hướng Đại Cát nghênh tài tụ phúc: ${luckyDirections.join(', ')}.
-• Các hướng Đại Hung cần tránh hoặc hóa giải: ${unluckyDirections.join(', ')}.
+━━━ 4. BỐN CHẶNG ĐỜI ━━━
+1. Tuổi nhỏ (0 đến 18): lớn lên, học hành, nhờ phúc ông bà cha mẹ.
+2. Tuổi trẻ (19 đến 30): va vấp, học nghề, rèn bản lĩnh.
+3. Trung niên (31 đến 50): lúc dồn sức làm ăn, gây dựng.
+4. Về già (từ 51): giữ của, giữ sức, vui với con cháu.
 
-Trong bài trí phong thủy: Đặt bàn làm việc quay về hướng ${luckyDirections[0]} để đón nhận Sinh Khí khai mở công danh; phòng ngủ và đầu giường hướng về ${luckyDirections[1]} để gia đạo hòa hợp, giấc ngủ an lành, thân thể khang kiện.
+━━━ 5. LÚC CHỤP ẢNH ━━━
+• Ngày chụp: ${formattedCaptureDate}
+• Tuổi lúc chụp: ${ageAtCapture} tuổi (${lunarAge} tuổi mụ), đang ở chặng ${stageTitle.toLowerCase()}.
+• Theo Tử Vi: ${tuViThanTransition}
+• Nhìn tướng lúc chụp: ${facePalmRealtimeReflection}
+• Nên làm ngay: ${immediateActionAdvice}
+• Chuẩn bị cho chặng sau: ${nextStagePreparation}
 
-═══════════════════════════════════════════════════════
-CHƯƠNG IV: TỔNG KẾT BỐN ĐẠI GIAI ĐOẠN ĐỊNH MỆNH
-═══════════════════════════════════════════════════════
-1. KHỞI SINH (0 – 18 tuổi): Ươm mầm căn cốt, thụ bẩm phúc đức tổ tiên và hoàn thiện thể chất.
-2. TU LUYỆN (19 – 30 tuổi): Mài gươm luyện ý chí, vượt qua gập ghềnh đầu đời để tôi luyện bản lĩnh tài hoa.
-3. THỰC CHIẾN (31 – 50 tuổi): Hoàng kim bùng nổ, Cung Thân tiếp quản, gặt hái đại thành tựu và danh vọng hiển hách.
-4. HẬU VẬN (Từ 51 tuổi trở đi): Viên mãn an lạc, điền sản dồi dào, con cháu vinh hiển, hưởng phước trọn vẹn.
+━━━ 6. BỐN VIỆC ĐỂ ĐỔI VẬN ━━━
+1. Giữ mình: đi đứng đàng hoàng, giữ chữ tín, hay cười.
+2. Giữ lòng: làm điều tốt không cần ai biết, thương cha mẹ.
+3. Giữ trí: chọn bạn làm ăn tử tế, giấy tờ rõ ràng.
+4. Giữ nhà: nhà cửa thoáng, sáng, gọn gàng.
 
-═══════════════════════════════════════════════════════
-CHƯƠNG V: TỌA ĐỘ VẬN MỆNH TẠI THỜI KHẮC CHỤP ẢNH
-═══════════════════════════════════════════════════════
-• Thời khắc lưu dấu ảnh chụp: ${formattedCaptureDate}
-• Độ tuổi đương số tại thời điểm chụp: ${ageAtCapture} tuổi (${lunarAge} tuổi mụ).
-• Phân vị hiện tại: Đang ngự tại chặng đường [${stageTitle.toUpperCase()}].
-• Chuyển giao Tử Vi: ${tuViThanTransition}
-• Nhận định Tướng Mạo & Khí Sắc tại thời khắc chụp ảnh:
-  ${facePalmRealtimeReflection}
-• Kim chỉ nam hành động tức thời:
-  ${immediateActionAdvice}
-• Định hướng cho chặng kế tiếp:
-  ${nextStagePreparation}
+Lời kết: "Tâm còn chưa thiện, phong thủy vô ích." Sống tốt là gốc, rồi mọi việc sẽ dần thuận.
 
-═══════════════════════════════════════════════════════
-CHƯƠNG VI: TỨ TRỤ CẢI VẬN PHÁP (KIM CHỈ NAM HÀNH ĐỘNG)
-═══════════════════════════════════════════════════════
-1. TU THÂN: Đi đứng đĩnh đạc, lưng thẳng mắt sáng, giữ chữ tín như giữ mạng sống. Nụ cười hòa ái là bùa chiêu tài số một.
-2. DƯỠNG TÂM: Làm việc thiện không vụ lợi, hiếu kính cha mẹ tổ tiên, buông bớt sự kiểm soát để tâm an trí sáng.
-3. LUYỆN TRÍ: Phát huy tối đa con số chủ đạo ${lifePathNum}, chọn cộng sự và đối tác làm ăn hợp mệnh, ký kết minh bạch.
-4. TỤ KHÍ: Sống và làm việc thuận theo phương vị Bát Trạch cát tường, giữ không gian nhà ở thông thoáng, đủ ánh sáng.
-
-Lời kết: "Tâm còn chưa thiện, phong thủy vô ích; Bất hiếu cha mẹ, thờ cúng vô ích." Lấy đạo đức làm gốc, vạn sự ắt hanh thông!`;
+(Đây là lời bàn soạn sẵn theo lá số, chỉ để tham khảo.)`;
 
   // 10. Tứ Trụ Cải Mệnh Pháp
   const fourPillarsRemedy = {
-    tuThan: `Rèn luyện phong thái chững chạc, đi đứng vững chãi, giữ ánh mắt có thần và nụ cười hòa nhã. Tránh ăn to nói lớn lúc giận dữ.`,
-    duongTam: `Lấy hiếu kính cha mẹ làm gốc rễ phúc phần. Tích cực phóng sinh, làm việc thiện cứu giúp người khó khăn để bồi đắp thọ khí.`,
-    luyenTri: `Phát huy năng lực con số chủ đạo ${lifePathNum}: Độc lập, kỷ luật và có tầm nhìn xa. Đọc sách thánh hiền để mở rộng nhãn quan.`,
-    tuKhi: `Bố trí không gian sống theo Cung Phi ${cungPhiRes.cung}: Bàn làm việc hướng ${luckyDirections[0]}, giường ngủ hướng ${luckyDirections[1]}, dùng các vật phẩm phong thủy tương sinh bản mệnh ${menhNguHanh}.`
+    tuThan: `Đi đứng đàng hoàng, hay cười, lúc giận thì bớt lớn tiếng.`,
+    duongTam: `Thương cha mẹ, giúp người khó khăn khi mình giúp được.`,
+    luyenTri: `Dùng cái mạnh của con số ${lifePathNum}, chịu khó đọc sách cho rộng tầm mắt.`,
+    tuKhi: `Kê bàn làm việc về hướng ${luckyDirections[0]}, đầu giường về hướng ${luckyDirections[1]}; nhà cửa thoáng, sáng, gọn.`
   };
 
   return {

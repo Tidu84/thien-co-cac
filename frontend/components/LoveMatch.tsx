@@ -321,18 +321,18 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
               <div className="flex items-center gap-2">
                 <span className="text-xl">💍</span>
                 <h2 className="font-mystic font-bold text-lg sm:text-xl text-rose-300">
-                  Hợp Duyên Tình Cảm & Bát Tự Hôn Nhân
+                  Xem hợp duyên
                 </h2>
               </div>
               <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
-                Xem mẫu người hợp tuổi và đối chiếu can chi, ngũ hành, cung phi của hai người.
+                Xem tuổi nào hợp với bạn, và hai người có hợp nhau không.
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-400/30">
-              {person1.gender === 'nam' ? 'Nam Mạng' : 'Nữ Mạng'}
+              {person1.gender === 'nam' ? 'Nam' : 'Nữ'}
             </span>
             <span className="text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-400/30">
               Sinh: {person1.day}/{person1.month}/{person1.year}
@@ -345,7 +345,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
           <div className="flex items-center gap-2.5">
             <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
             <span className="text-xs text-slate-200">
-              Đương số: <strong className="text-rose-300 font-bold">{person1.name}</strong>
+              Người xem: <strong className="text-rose-300 font-bold">{person1.name}</strong>
               {isDossierSynced && (
                 <span className="ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 inline-flex items-center gap-1">
                   <Check className="w-2.5 h-2.5 text-emerald-400" />
@@ -375,12 +375,12 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 font-bold uppercase tracking-wider">
-                    Lời Thầy Phán Tiền Định
+                    Thầy nói
                   </span>
-                  <span className="text-xs text-purple-300 font-medium hidden sm:inline">• Thấu Thị Mẫu Người Hợp Mệnh</span>
+                  <span className="text-xs text-purple-300 font-medium hidden sm:inline">• Người hợp với bạn</span>
                 </div>
                 <h3 className="font-mystic font-bold text-base sm:text-lg text-amber-300 mt-0.5">
-                  Mẫu Người Bạn Đời Đại Cát Dành Cho {idealAdvice.userSummary.name}
+                  Người hợp với {idealAdvice.userSummary.name}
                 </h3>
               </div>
             </div>
@@ -410,7 +410,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
                 ) : (
                   <>
                     <Volume2 className="w-3.5 h-3.5" />
-                    <span>Nghe Thầy Bói Phán</span>
+                    <span>Nghe thầy nói</span>
                   </>
                 )}
               </button>
@@ -421,13 +421,13 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
           <div className="p-4 bg-purple-950/40 border border-purple-500/30 rounded-2xl text-xs sm:text-sm text-slate-200 leading-relaxed space-y-2">
             <p className="italic text-purple-200 font-serif-title">
               "Chào <strong className="text-amber-300 not-italic">{idealAdvice.userSummary.name}</strong>, xem tình duyên hôn phối là việc trọng đại cả đời người. 
-              Thầy bấm quẻ Bát Tự cho con: Con là <strong className="text-rose-300 not-italic">{idealAdvice.userSummary.gender === 'nam' ? 'Nam' : 'Nữ'} mạng</strong>, 
+              Thầy xem tuổi cho con: Con là <strong className="text-rose-300 not-italic">{idealAdvice.userSummary.gender === 'nam' ? 'nam' : 'nữ'}</strong>, 
               tuổi <strong className="text-amber-300 not-italic">{idealAdvice.userSummary.canChiYear}</strong>, 
               bản mệnh <strong className="text-amber-300 not-italic">{idealAdvice.userSummary.napAm}</strong>, 
-              Cung Phi ngự tại <strong className="text-purple-300 not-italic">{idealAdvice.userSummary.cungPhi}</strong>."
+              cung <strong className="text-purple-300 not-italic">{idealAdvice.userSummary.cungPhi}</strong>."
             </p>
             <p className="text-slate-300">
-              Để gia đạo hưng vượng, vợ chồng thuận hòa trăm năm, con nên tìm kiếm người bạn đời hội tụ các yếu tố tương sinh sau:
+              Muốn vợ chồng êm ấm lâu dài, con nên tìm người hợp với mình ở những điểm sau:
             </p>
           </div>
 
@@ -437,7 +437,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
             <div className="p-3.5 bg-slate-900/90 border border-amber-500/30 rounded-2xl shadow">
               <div className="flex items-center gap-2 mb-1.5 text-amber-300 font-bold text-xs">
                 <span>🐉</span>
-                <span>Tuổi Địa Chi Cát Tường</span>
+                <span>Tuổi hợp</span>
               </div>
               <p className="text-xs text-white font-semibold mb-1">
                 Tam Hợp: <strong className="text-amber-300">{idealAdvice.idealCriteria.tamHopBranches.join(' • ')}</strong>
@@ -452,7 +452,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
             <div className="p-3.5 bg-slate-900/90 border border-rose-500/30 rounded-2xl shadow">
               <div className="flex items-center gap-2 mb-1.5 text-rose-300 font-bold text-xs">
                 <span>⚡</span>
-                <span>Ngũ Hành Dưỡng Mệnh</span>
+                <span>Mệnh hợp</span>
               </div>
               <p className="text-xs text-white font-semibold mb-1">
                 Hợp nhất: <strong className="text-rose-300">{idealAdvice.idealCriteria.sinhHanhList[0]}</strong>
@@ -460,17 +460,17 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
               <p className="text-[11px] text-slate-300">
                 Hợp nhì: {idealAdvice.idealCriteria.sinhHanhList.slice(1).join(', ')}
               </p>
-              <p className="text-[10px] text-slate-400 mt-1">Tương trợ sinh khí, đắc tài đắc lộc.</p>
+              <p className="text-[10px] text-slate-400 mt-1">Nâng đỡ nhau, làm ăn khấm khá.</p>
             </div>
 
             {/* 3. Cung Phi Phối Cát */}
             <div className="p-3.5 bg-slate-900/90 border border-purple-500/30 rounded-2xl shadow">
               <div className="flex items-center gap-2 mb-1.5 text-purple-300 font-bold text-xs">
                 <span>🧭</span>
-                <span>Cung Phi Bát Trạch</span>
+                <span>Cung hợp</span>
               </div>
               <p className="text-xs text-white font-semibold mb-1">
-                Các Cung Sinh Khí / Diên Niên:
+                Các cung hợp:
               </p>
               <p className="text-[11px] text-purple-200">
                 {idealAdvice.idealCriteria.cungPhiGoodList.slice(0, 2).join(' • ')}
@@ -482,7 +482,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
             <div className="p-3.5 bg-slate-900/90 border border-emerald-500/30 rounded-2xl shadow">
               <div className="flex items-center gap-2 mb-1.5 text-emerald-300 font-bold text-xs">
                 <span>🌟</span>
-                <span>Thiên Can Tương Hợp</span>
+                <span>Can hợp</span>
               </div>
               <p className="text-xs text-white font-semibold mb-1">
                 Can Hợp: <strong className="text-emerald-300">Can {idealAdvice.idealCriteria.hopCan}</strong>
@@ -500,11 +500,11 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
               <div className="flex items-center gap-2">
                 <Award className="w-4 h-4 text-amber-400" />
                 <h4 className="font-mystic font-bold text-sm text-amber-300">
-                  Những năm sinh hợp với {person1.name} (xét sơ bộ can chi, ngũ hành, cung phi):
+                  Những năm sinh hợp với {person1.name} (xét sơ qua theo tuổi và mệnh):
                 </h4>
               </div>
               <span className="text-[11px] text-slate-400 hidden sm:inline">
-                Bấm vào tuổi vàng để tự động nạp sang khung chấm chi tiết bên dưới
+                Bấm vào một tuổi để xem kỹ hơn ở bên dưới
               </span>
             </div>
 
@@ -561,17 +561,17 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-amber-300 uppercase tracking-wider">
-                  Thầy Bói Khảo Vấn Đương Số
+                  Thầy hỏi bạn
                 </span>
                 <span className="text-[10px] px-2 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold">
-                  Sẵn sàng đặt quẻ
+                  Sẵn sàng
                 </span>
               </div>
               <h3 className="font-mystic text-base sm:text-lg font-bold text-white mt-1">
                 "Thế hiện tại con đã có ai trong lòng hoặc đang tìm hiểu ai có ngày sinh cụ thể để thầy xem cho không?"
               </h3>
               <p className="text-xs text-slate-300 mt-1">
-                Hãy điền họ tên và ngày tháng năm sinh của người ấy vào khung bên phải bên dưới, thầy sẽ lập quẻ Bát Tự đối chiếu 4 phương diện và cho lời khuyên cải vận hôn nhân!
+                Điền tên và ngày sinh của người ấy vào khung bên dưới, thầy xem hai con có hợp không và nên giữ gìn thế nào.
               </p>
             </div>
           </div>
@@ -586,7 +586,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
                 Cần bổ sung Ngày sinh cho người thứ nhất "{person1.name}"
               </h4>
               <p className="text-xs text-slate-300 mt-0.5">
-                Xem hợp duyên cần ngày/tháng/năm sinh chính xác để đối chiếu Can Chi và Ngũ Hành Nạp Âm. Xin vui lòng điền ngày sinh ở khung bên trái bên dưới!
+                Thầy cần ngày sinh của cả hai người. Con điền giúp thầy ở khung bên dưới nhé.
               </p>
             </div>
           </div>
@@ -603,7 +603,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-400" />
                   <h3 className="font-mystic font-bold text-sm text-rose-300">
-                    Người Thứ Nhất (Chủ sự hồ sơ)
+                    Người thứ nhất (bạn)
                   </h3>
                 </div>
                 <div className="flex gap-1 text-[11px]">
@@ -790,7 +790,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
               {loading ? (
                 <>
                   <Loader2 className="w-5 h-5 animate-spin" />
-                  <span>Đang đối chiếu Ngũ Hành & Cung Phi...</span>
+                  <span>Thầy đang xem...</span>
                 </>
               ) : (
                 <>
@@ -813,14 +813,14 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
               {/* Thẻ Người 1 */}
               <div className="flex-1 w-full p-4 bg-slate-900/80 rounded-2xl border border-rose-500/30 text-center sm:text-left">
                 <span className="text-[10px] uppercase tracking-wider text-rose-300 font-bold block mb-1">
-                  {matchSummary.person1.gender === 'nam' ? 'Nam Mạng' : 'Nữ Mạng'}
+                  {matchSummary.person1.gender === 'nam' ? 'Nam' : 'Nữ'}
                 </span>
                 <h4 className="text-lg font-bold text-white mb-2">{matchSummary.person1.name}</h4>
                 <div className="space-y-1 text-xs text-slate-300">
                   <p>📅 Ngày sinh: <strong className="text-rose-200">{matchSummary.person1.solarDate}</strong> (ÂL: {matchSummary.person1.lunarDate})</p>
-                  <p>🐉 Tuổi Can Chi: <strong className="text-amber-300">{matchSummary.person1.canChiYear}</strong></p>
-                  <p>⚡ Bản Mệnh: <strong className="text-amber-300">{matchSummary.person1.napAm}</strong></p>
-                  <p>🧭 Cung Phi: <strong className="text-purple-300">{matchSummary.person1.cungPhi}</strong></p>
+                  <p>🐉 Tuổi: <strong className="text-amber-300">{matchSummary.person1.canChiYear}</strong></p>
+                  <p>⚡ Mệnh: <strong className="text-amber-300">{matchSummary.person1.napAm}</strong></p>
+                  <p>🧭 Cung: <strong className="text-purple-300">{matchSummary.person1.cungPhi}</strong></p>
                 </div>
               </div>
 
@@ -844,14 +844,14 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
               {/* Thẻ Người 2 */}
               <div className="flex-1 w-full p-4 bg-slate-900/80 rounded-2xl border border-pink-500/30 text-center sm:text-left">
                 <span className="text-[10px] uppercase tracking-wider text-pink-300 font-bold block mb-1">
-                  {matchSummary.person2.gender === 'nam' ? 'Nam Mạng' : 'Nữ Mạng'}
+                  {matchSummary.person2.gender === 'nam' ? 'Nam' : 'Nữ'}
                 </span>
                 <h4 className="text-lg font-bold text-white mb-2">{matchSummary.person2.name}</h4>
                 <div className="space-y-1 text-xs text-slate-300">
                   <p>📅 Ngày sinh: <strong className="text-pink-200">{matchSummary.person2.solarDate}</strong> (ÂL: {matchSummary.person2.lunarDate})</p>
-                  <p>🐉 Tuổi Can Chi: <strong className="text-amber-300">{matchSummary.person2.canChiYear}</strong></p>
-                  <p>⚡ Bản Mệnh: <strong className="text-amber-300">{matchSummary.person2.napAm}</strong></p>
-                  <p>🧭 Cung Phi: <strong className="text-purple-300">{matchSummary.person2.cungPhi}</strong></p>
+                  <p>🐉 Tuổi: <strong className="text-amber-300">{matchSummary.person2.canChiYear}</strong></p>
+                  <p>⚡ Mệnh: <strong className="text-amber-300">{matchSummary.person2.napAm}</strong></p>
+                  <p>🧭 Cung: <strong className="text-purple-300">{matchSummary.person2.cungPhi}</strong></p>
                 </div>
               </div>
 

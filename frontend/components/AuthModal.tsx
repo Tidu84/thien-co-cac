@@ -163,7 +163,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
           </h2>
           <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 sm:mt-1">
             {mode === 'login' 
-              ? 'Thấu thị vận mệnh • Đồng bộ hồ sơ cá nhân' 
+              ? 'Giữ hồ sơ của bạn ở mọi máy' 
               : 'Ghi danh hội quán • Khởi tạo vận số cá nhân'}
           </p>
         </div>

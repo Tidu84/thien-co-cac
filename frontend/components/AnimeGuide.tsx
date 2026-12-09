@@ -411,7 +411,7 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
     if (response.suggestedTab) {
       const labels: Record<string, string> = {
         iching: "🪙 Đến Gieo Quẻ Kinh Dịch",
-        tuvi: "📜 An Sao Lá Số Tử Vi",
+        tuvi: "📜 Lập lá số Tử Vi",
         compass: "🧭 Mở La Bàn Phong Thủy",
         numerology: "🔢 Tra Cứu Thần Số Học",
         love_match: "❤️ Xem Hợp Duyên",
