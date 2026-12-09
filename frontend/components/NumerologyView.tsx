@@ -314,7 +314,7 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
             {/* 1. Con số chủ đạo */}
             <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-br from-indigo-950 via-slate-900 to-purple-950 border-2 border-indigo-400/60 shadow-xl relative overflow-hidden flex flex-col justify-between">
               <div className="flex items-center justify-between text-xs text-indigo-300 font-bold mb-2">
-                <span>CON SỐ CHỦ ĐẠO</span>
+                <span>Con số chủ đạo</span>
                 <span className="text-[10px] px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/40">Đường đời</span>
               </div>
               <div className="flex items-baseline gap-2 my-2">
@@ -333,7 +333,7 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
             {/* 2. Con số Linh hồn */}
             <div className="p-4 sm:p-5 rounded-3xl bg-slate-950/80 border border-purple-500/40 shadow-xl flex flex-col justify-between">
               <div className="flex items-center justify-between text-xs text-purple-300 font-bold mb-2">
-                <span>SỐ LINH HỒN</span>
+                <span>Số linh hồn</span>
                 <span className="text-[10px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-400/40">Điều bạn khao khát</span>
               </div>
               <div className="my-2">
@@ -349,7 +349,7 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
             {/* 3. Con số Sứ mệnh */}
             <div className="p-4 sm:p-5 rounded-3xl bg-slate-950/80 border border-cyan-500/40 shadow-xl flex flex-col justify-between">
               <div className="flex items-center justify-between text-xs text-cyan-300 font-bold mb-2">
-                <span>SỐ SỨ MỆNH</span>
+                <span>Số sứ mệnh</span>
                 <span className="text-[10px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/40">Việc đời giao cho bạn</span>
               </div>
               <div className="my-2">

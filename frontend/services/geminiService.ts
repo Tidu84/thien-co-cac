@@ -5,6 +5,10 @@ import { interpretTuViChartAuthentic } from './tuviInterpretationEngine';
 // Trùng giá trị với vertex-ai-proxy-interceptor.js để máy chủ nhận biết yêu cầu từ app.
 const APP_PROXY_HEADER = '92Duj0VCLcRcFpuPQ1ywxI33dJsDwGU9';
 
+/** Câu báo thẳng khi thầy chưa luận được, đặt trên lời soạn sẵn để người xem không nhầm là lời luận riêng. */
+export const LOI_BAO_CHUA_LUAN = 'Thầy chưa luận riêng cho bạn được lúc này (mạng chập chờn hoặc thầy đang bận). Dưới đây chỉ là lời soạn sẵn theo sách, bạn thử lại sau ít phút để có lời luận riêng nhé.';
+const kemLoiBao = (text: string) => `⚠️ ${LOI_BAO_CHUA_LUAN}\n\n${text}`;
+
 async function goiThayLuan(kind: string, data: unknown): Promise<string> {
   // Không để nút "đang luận" quay mãi: quá 2 phút thì dừng và dùng lời có sẵn.
   const ctrl = new AbortController();
@@ -69,9 +73,9 @@ export async function chatWithLinhNhi(
     console.error("Chat error:", error);
     return {
       reply: persona === 'female'
-        ? "Được thôi! Thiếp có thể cùng bạn hữu xem Tử Vi, Thần Số Học, Chỉ Tay, Tướng Mạo hoặc gieo một quẻ Kinh Dịch để soi đường sắp tới."
-        : "Được thôi! Bần đạo có thể giúp bạn hữu xem Tử Vi, Thần Số Học, Chỉ Tay, Tướng Mạo hoặc gieo một quẻ Kinh Dịch để soi đường sắp tới.",
-      mood: 'happy',
+        ? "Thiếp chưa nghe rõ, mạng đang chập chờn. Bạn hữu hỏi lại sau ít phút nhé. Trong lúc chờ, bạn vẫn có thể gieo một quẻ hay xem Tử Vi ở trang chính."
+        : "Bần đạo chưa nghe rõ, mạng đang chập chờn. Bạn hữu hỏi lại sau ít phút nhé. Trong lúc chờ, bạn vẫn có thể gieo một quẻ hay xem Tử Vi ở trang chính.",
+      mood: 'thoughtful',
       suggestedTab: 'iching'
     };
   }
@@ -89,10 +93,10 @@ export async function explainIChingWithGemini(
   try {
     const response = { text: await goiThayLuan('iching', { question, hexagramName, lines, meaning }) };
 
-    return response.text || "Quẻ này cho thấy thời vận đang xoay vần, nên thủ chính giữ tâm an định.";
+    return response.text || kemLoiBao("Quẻ này cho thấy thời vận đang xoay vần, nên thủ chính giữ tâm an định.");
   } catch (error) {
     console.error("Gemini I Ching error:", error);
-    return `Quẻ ${hexagramName} mang điềm ${meaning}. Trong giai đoạn này, lấy tĩnh chế động, tích đức hành thiện là thượng sách để đón lành tránh dữ.`;
+    return kemLoiBao(`Quẻ ${hexagramName} mang điềm ${meaning}. Trong giai đoạn này, lấy tĩnh chế động, tích đức hành thiện là thượng sách để đón lành tránh dữ.`);
   }
 }
 
@@ -171,10 +175,10 @@ ${interp.nhanXet}
   try {
     const response = { text: await goiThayLuan('tuvi', { name, gender, solarDate, lunarDate, birthHour, cungMenh, cungThan, menhNguHanh, cuc, canChiDay, canChiMonth, canChiYear, palaceSummary }) };
 
-    return response.text || getAuthenticFallback();
+    return response.text || getAuthenticFallback().replace('[THAY_PHAN]\n', `[THAY_PHAN]\n⚠️ ${LOI_BAO_CHUA_LUAN}\n\n`);
   } catch (error) {
     console.error("Gemini TuVi error, switching to authentic ancient TuVi engine:", error);
-    return getAuthenticFallback();
+    return getAuthenticFallback().replace('[THAY_PHAN]\n', `[THAY_PHAN]\n⚠️ ${LOI_BAO_CHUA_LUAN}\n\n`);
   }
 }
 
@@ -196,10 +200,10 @@ export async function askTuViDeepDiveQuestion(
   try {
     const response = { text: await goiThayLuan('tuviAsk', { profileSummary, question }) };
 
-    return response.text || generateOfflineTuViAnswer(profileSummary, question);
+    return response.text || kemLoiBao(generateOfflineTuViAnswer(profileSummary, question));
   } catch (error) {
     console.error("Gemini TuVi Deep Dive error:", error);
-    return generateOfflineTuViAnswer(profileSummary, question);
+    return kemLoiBao(generateOfflineTuViAnswer(profileSummary, question));
   }
 }
 
@@ -243,10 +247,10 @@ export async function analyzeNumerologyWithGemini(report: NumerologyReport): Pro
   try {
     const response = { text: await goiThayLuan('numerology', { report }) };
 
-    return response.text || "Bộ chỉ số của bạn sở hữu trường năng lượng mạnh mẽ và độc đáo. Hãy tự tin bước đi trên hành trình sứ mệnh của riêng mình.";
+    return response.text || kemLoiBao("Bộ chỉ số của bạn sở hữu trường năng lượng mạnh mẽ và độc đáo. Hãy tự tin bước đi trên hành trình sứ mệnh của riêng mình.");
   } catch (error) {
     console.error("Gemini Numerology error:", error);
-    return `Con số chủ đạo ${report.isMaster22 ? '22/4' : report.lifePathNumber} mang năng lượng độc đáo của ${report.coreKeywords.join(', ')}. Năm nay bạn bước vào Năm Cá Nhân số ${report.personalYear}, là thời điểm thuận lợi để bạn tập trung phát triển kỹ năng, mở rộng tầm nhìn và đón nhận những cơ hội thăng tiến vượt bậc.`;
+    return kemLoiBao(`Con số chủ đạo ${report.isMaster22 ? '22/4' : report.lifePathNumber} mang năng lượng độc đáo của ${report.coreKeywords.join(', ')}. Năm nay bạn bước vào Năm Cá Nhân số ${report.personalYear}, là thời điểm thuận lợi để bạn tập trung phát triển kỹ năng, mở rộng tầm nhìn và đón nhận những cơ hội thăng tiến vượt bậc.`);
   }
 }
 
@@ -257,10 +261,10 @@ export async function analyzeLoveMatchWithGemini(summary: LoveMatchSummary): Pro
   try {
     const response = { text: await goiThayLuan('love', { summary }) };
 
-    return response.text || "Đôi lứa hữu duyên tương ngộ, thuận vợ thuận chồng tát biển Đông cũng cạn.";
+    return response.text || kemLoiBao("Đôi lứa hữu duyên tương ngộ, thuận vợ thuận chồng tát biển Đông cũng cạn.");
   } catch (error) {
     console.error("Gemini Love Match error:", error);
-    return `Đôi lứa ${summary.person1.name} (${summary.person1.canChiYear}) và ${summary.person2.name} (${summary.person2.canChiYear}) có chỗ hợp, có chỗ khắc. Bản mệnh ${summary.factors.nguHanh.title}, Cung Phi ${summary.factors.cungPhi.title}. Hai người chỉ cần thấu hiểu, nhường nhịn và đồng lòng thì gia đạo ắt hưng long đại cát.`;
+    return kemLoiBao(`Đôi lứa ${summary.person1.name} (${summary.person1.canChiYear}) và ${summary.person2.name} (${summary.person2.canChiYear}) có chỗ hợp, có chỗ khắc. Bản mệnh ${summary.factors.nguHanh.title}, Cung Phi ${summary.factors.cungPhi.title}. Hai người chỉ cần thấu hiểu, nhường nhịn và đồng lòng thì gia đạo ắt hưng long đại cát.`);
   }
 }
 
@@ -274,10 +278,10 @@ export async function explainTarotWithGemini(
   try {
     const response = { text: await goiThayLuan('tarot', { question, cards }) };
 
-    return response.text || "Những lá bài khuyên bạn hãy dũng cảm lắng nghe trực giác để mở ra cánh cửa mới.";
+    return response.text || kemLoiBao("Những lá bài khuyên bạn hãy dũng cảm lắng nghe trực giác để mở ra cánh cửa mới.");
   } catch (error) {
     console.error("Gemini Tarot error:", error);
-    return "Trải bài cho thấy một giai đoạn chuyển giao mạnh mẽ. Hãy buông bỏ những điều cũ kỹ để đón nhận những cơ hội tươi sáng đang chờ đợi phía trước.";
+    return kemLoiBao("Trải bài cho thấy một giai đoạn chuyển giao mạnh mẽ. Hãy buông bỏ những điều cũ kỹ để đón nhận những cơ hội tươi sáng đang chờ đợi phía trước.");
   }
 }
 
@@ -288,10 +292,10 @@ export async function scryCrystalBallWithGemini(userQuestion: string): Promise<s
   try {
     const response = { text: await goiThayLuan('crystal', { userQuestion }) };
 
-    return response.text || "Trong làn sương pha lê, ta nhìn thấy một ngọn lửa hy vọng đang bùng cháy rực rỡ sau đám mây u tối.";
+    return response.text || kemLoiBao("Trong làn sương pha lê, ta nhìn thấy một ngọn lửa hy vọng đang bùng cháy rực rỡ sau đám mây u tối.");
   } catch (error) {
     console.error("Gemini Crystal ball error:", error);
-    return "Làn sương trong quả cầu từ từ hé lộ: Ngôi sao bản mệnh của bạn đang chuyển động vào cung cát lợi. Mọi sự chờ đợi và kiên trì thời gian qua sắp đơm hoa kết trái.";
+    return kemLoiBao("Làn sương trong quả cầu từ từ hé lộ: Ngôi sao bản mệnh của bạn đang chuyển động vào cung cát lợi. Mọi sự chờ đợi và kiên trì thời gian qua sắp đơm hoa kết trái.");
   }
 }
 
@@ -333,10 +337,10 @@ export async function generateMasterDestinySynthesisWithGemini(
   try {
     const response = { text: await goiThayLuan('synthesis', { synthesisData }) };
 
-    return response.text || synthesisData.offlineFallback;
+    return response.text || kemLoiBao(synthesisData.offlineFallback);
   } catch (err) {
     console.error("Gemini Master Synthesis error:", err);
-    return synthesisData.offlineFallback;
+    return kemLoiBao(synthesisData.offlineFallback);
   }
 }
 

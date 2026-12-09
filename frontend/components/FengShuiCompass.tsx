@@ -307,7 +307,7 @@ ${compassProfile.directions.filter(d => !d.isGood).map(d => `+ Hướng ${d.dire
 
 HƯỚNG ĐANG CHỈ:
 - Góc: ${heading}° (${currentFacingDir.directionName} - ${currentFacingDir.quality})
-- Đánh giá: ${currentFacingDir.isGood ? 'HƯỚNG TỐT ĐẠI CÁT' : 'HƯỚNG XẤU CẦN TRÁNH HOẶC TRẤN YỂM'}`;
+- Đánh giá: ${currentFacingDir.isGood ? 'Hướng tốt' : 'Hướng xấu nên tránh'}`;
 
     onSaveResult({
       title: `La Bàn Phong Thủy: ${compassProfile.name} (${compassProfile.cungPhi} - ${compassProfile.menhQuai})`,
@@ -545,7 +545,7 @@ HƯỚNG ĐANG CHỈ:
                   <AlertTriangle className="w-5 h-5 text-rose-400" />
                 )}
                 <span className="text-sm sm:text-base font-bold font-mystic">
-                  Hướng {currentFacingDir.directionName}: {currentFacingDir.quality} ({currentFacingDir.isGood ? 'HƯỚNG TỐT' : 'HƯỚNG XẤU'})
+                  Hướng {currentFacingDir.directionName}: {currentFacingDir.quality} ({currentFacingDir.isGood ? 'Hướng tốt' : 'Hướng xấu'})
                 </span>
               </div>
               <p className="text-[11px] opacity-90 mt-0.5 line-clamp-1">

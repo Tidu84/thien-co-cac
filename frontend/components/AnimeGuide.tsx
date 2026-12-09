@@ -33,9 +33,14 @@ const normalizeDossierGender = (value: unknown): 'nam' | 'nu' | null => {
 interface AnimeGuideProps {
   onQuickQuestion: (question: string) => void;
   onNavigateTab?: (tab: NavTab, subMode?: 'face' | 'palm' | 'body') => void;
+  /** Bản gọn ở trang chính: chỉ ảnh nhỏ, một câu chào và nút nghe. */
+  compact?: boolean;
 }
 
-export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavigateTab }) => {
+// Lời chào tự đọc chỉ phát một lần mỗi lần mở app, dù người dùng qua lại giữa các trang.
+let daChaoLanDau = false;
+
+export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavigateTab, compact = false }) => {
   const { voiceEnabled, toggleVoice: toggleAppVoice, unlockAudio, speak, stopSpeaking } = useAppVoice();
   // Chưa biết giới tính người xem thì để null: Chân Nhân (giọng nam) ra đón.
   const [userGender, setUserGender] = useState<'nam' | 'nu' | null>(() => {
@@ -143,7 +148,7 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
   const handleQuickAction = (tab: NavTab) => {
     if (tab === 'iching') {
       onQuickQuestion('Tôi muốn xem vận hạn sắp tới, công việc, tài lộc và điều cần lưu ý trong thời gian gần đây.');
-      window.setTimeout(() => document.getElementById('iching-divination')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+      onNavigateTab?.('iching');
       return;
     }
     onNavigateTab?.(tab);
@@ -200,8 +205,9 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
     let hasPlayed = false;
 
     const playIntroGreeting = () => {
-      if (hasPlayed || introSpeechAttemptedRef.current) return;
+      if (hasPlayed || introSpeechAttemptedRef.current || daChaoLanDau) return;
       hasPlayed = true;
+      daChaoLanDau = true;
       unlockAudio();
       speakTextRef.current(introScriptRef.current);
     };
@@ -464,6 +470,40 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
     }
   };
 
+  if (compact) {
+    const anhThay = guidePersona === 'female' ? '/assets/nguyet_co_teppi.jpg' : '/assets/manga_master.jpg';
+    return (
+      <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-gradient-to-br from-purple-950/70 to-slate-900 border border-purple-800/50">
+        <button
+          type="button"
+          onClick={() => { unlockAudio(); speakText(initialIntroScript); }}
+          aria-label={`Nghe ${guideName} nói`}
+          className={`shrink-0 w-16 h-16 rounded-full overflow-hidden border-2 ${isSpeaking ? 'border-amber-300 ring-4 ring-amber-400/30' : 'border-amber-400/80'}`}
+        >
+          <img src={anhThay} alt={guideName} className="w-full h-full object-cover object-top" />
+        </button>
+        <div className="min-w-0">
+          <p className="text-sm leading-snug text-slate-200">
+            Chào {userName || 'bạn'}, ta là <b className="text-amber-300 font-semibold">{guideName}</b>. Hôm nay bạn muốn hỏi chuyện gì?
+          </p>
+          <div className="mt-1.5 flex items-center gap-3 text-xs">
+            <button
+              type="button"
+              onClick={() => { unlockAudio(); isSpeaking ? stopSpeaking() : speakText(initialIntroScript); }}
+              className="flex items-center gap-1 text-amber-300"
+            >
+              {isSpeaking ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+              <span>{isSpeaking ? 'Dừng' : 'Nghe thầy nói'}</span>
+            </button>
+            <button type="button" onClick={() => onNavigateTab?.('guide')} className="text-slate-400 underline underline-offset-2">
+              Trò chuyện với thầy
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="relative bg-gradient-to-b from-slate-900 via-purple-950/40 to-slate-950 border-2 border-amber-400/50 rounded-3xl p-4 sm:p-6 shadow-2xl backdrop-blur-xl overflow-hidden">
       {/* 1. LỚP SƯƠNG KHÓI HUYỀN HUYỄN BACKGROUND (CHUYỂN ĐỘNG TRÔI LƯỢN MƯỢT MÀ, KHÔNG NHẤP NHÁY) */}
@@ -558,7 +598,7 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
             }`}
           >
             {voiceEnabled ? <Volume2 className="w-3.5 h-3.5 text-emerald-400" /> : <VolumeX className="w-3.5 h-3.5" />}
-            <span>{voiceEnabled ? 'Giọng: BẬT' : 'Giọng: TẮT'}</span>
+            <span>{voiceEnabled ? 'Có tiếng' : 'Tắt tiếng'}</span>
           </button>
 
           <button

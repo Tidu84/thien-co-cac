@@ -205,7 +205,7 @@ export const Character3D: React.FC<Character3DProps> = ({
         onCharacterClick?.();
       }}
       style={{ perspective: '1200px' }}
-      className="relative w-full min-h-[320px] max-h-[70vh] py-3 sm:py-6 flex items-center justify-center select-none cursor-pointer group"
+      className="relative w-full min-h-[200px] max-h-[40vh] sm:max-h-[60vh] py-1 sm:py-6 flex items-center justify-center select-none cursor-pointer group"
       title={`${characterName} đang đàm đạo với bạn`}
     >
       {/* 1. HÀO QUANG VŨ TRỤ BÁT QUÁI SAU LƯNG THẦY BÓI */}
@@ -227,7 +227,7 @@ export const Character3D: React.FC<Character3DProps> = ({
           transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
           transition: tilt.rx === 0 ? 'transform 0.5s ease-out' : 'transform 0.08s ease-out'
         }}
-        className="relative w-[85%] max-w-[280px] sm:max-w-[340px] md:max-w-[380px] aspect-[3/4] max-h-[58vh] flex flex-col items-center justify-center filter drop-shadow-2xl"
+        className="relative w-[55%] max-w-[180px] sm:max-w-[320px] md:max-w-[360px] aspect-[3/4] max-h-[36vh] sm:max-h-[56vh] flex flex-col items-center justify-center filter drop-shadow-2xl"
       >
         {currentStyle === 'manga_cool' || currentStyle === 'female_oracle' ? (
           /* TẠO HÌNH TRUYỆN TRANH MANGA / TEPPI SỐNG ĐỘNG VỚI PARALLAX 3D & SƯƠNG KHÓI TIÊN KHÍ */
@@ -259,21 +259,10 @@ export const Character3D: React.FC<Character3DProps> = ({
             {isSpeaking && (
               <div className="absolute bottom-14 inset-x-3 pointer-events-none flex justify-center z-10">
                 <span className="max-w-full truncate whitespace-nowrap px-3 py-1 bg-gradient-to-r from-amber-500/90 to-yellow-400/90 text-slate-950 text-[11px] font-extrabold rounded-full shadow-lg shadow-amber-500/50 backdrop-blur-sm">
-                  {characterName} đang cất lời...
+                  Thầy đang nói...
                 </span>
               </div>
             )}
-
-            {/* Nhãn tên nhân vật gọn đẹp góc trên */}
-            <div className="absolute top-3 inset-x-3 flex items-start justify-between gap-2">
-              <div className="min-w-0 px-2.5 py-1 bg-slate-950/80 backdrop-blur-md rounded-lg border border-amber-400/40 flex items-center gap-1.5 shadow">
-                <span className="w-2 h-2 flex-shrink-0 rounded-full bg-emerald-400 animate-ping" />
-                <span className="truncate text-[10px] font-bold text-amber-300">{characterName}</span>
-              </div>
-              <div className="hidden min-[360px]:flex flex-shrink-0 px-2 py-1 bg-slate-950/80 backdrop-blur-md rounded-lg border border-cyan-400/40 items-center gap-1 shadow text-[10px] text-cyan-300 font-bold whitespace-nowrap">
-                <span>{currentStyle === 'female_oracle' ? '🌙 Nguyệt Đài' : '☯ Bát Quái'}</span>
-              </div>
-            </div>
 
             {/* Nút nghe thầy bói đọc rõ ràng khi chạm trên điện thoại */}
             <div className="absolute bottom-3 inset-x-3 flex justify-center z-20">
@@ -286,7 +275,7 @@ export const Character3D: React.FC<Character3DProps> = ({
                 className="max-w-full px-3.5 py-1.5 rounded-full bg-slate-950/90 backdrop-blur-md border border-amber-400/60 hover:border-amber-300 text-[11px] text-amber-200 font-bold shadow-lg shadow-amber-500/20 active:scale-95 transition flex items-center gap-1.5"
               >
                 <Volume2 className="w-3.5 h-3.5 flex-shrink-0 text-amber-400 animate-pulse" />
-                <span className="truncate">Chạm để nghe {characterName} đọc</span>
+                <span className="truncate">Nghe thầy nói</span>
               </button>
             </div>
           </div>

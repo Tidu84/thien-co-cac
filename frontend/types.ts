@@ -1,4 +1,4 @@
-export type NavTab = 'home' | 'iching' | 'tuvi' | 'love_match' | 'numerology' | 'compass' | 'facepalm' | 'western' | 'history';
+export type NavTab = 'home' | 'iching' | 'tuvi' | 'love_match' | 'numerology' | 'compass' | 'facepalm' | 'western' | 'history' | 'guide';
 
 export type CharacterMood = 'mysterious' | 'happy' | 'thoughtful' | 'divine' | 'concerned';
 

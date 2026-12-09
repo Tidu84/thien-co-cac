@@ -432,7 +432,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
             </button>
           )}
 
-          {/* CHỈ HIỆN ĐỔI NGƯỜI KHI ĐÃ ĐĂNG NHẬP VÀ CÓ TỪ 2 HỒ SƠ TRỞ LÊN */}
+          {/* CHỈ HIỆN Đổi người KHI ĐÃ ĐĂNG NHẬP VÀ CÓ TỪ 2 HỒ SƠ TRỞ LÊN */}
           {currentUser && dossiers.length > 1 && (
             <button
               type="button"
@@ -450,7 +450,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
         </div>
       </div>
 
-      {/* DANH SÁCH HỒ SƠ MỞ RỘNG (CHỈ HIỆN KHI BẤM "ĐỔI NGƯỜI") */}
+      {/* DANH SÁCH HỒ SƠ MỞ RỘNG (CHỈ HIỆN KHI BẤM "Đổi người") */}
       {isExpanded && (
         <div className="pt-3 mt-3 border-t border-slate-800/80 space-y-3 animate-fadeIn">
           {/* Bộ Lọc Quan Hệ & Tìm Kiếm Hồ Sơ */}
@@ -653,7 +653,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                 </div>
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 uppercase tracking-wider">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 tracking-wider">
                       Hồ sơ & lá số Tử Vi
                     </span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-400/30">
@@ -730,7 +730,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                 className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:brightness-110 text-slate-950 shadow-md shadow-amber-500/20 active:scale-95 transition"
               >
                 <Sparkles className="w-3.5 h-3.5 text-slate-950" />
-                <span>⭐ TỔNG HỢP VẬN MỆNH</span>
+                <span>Tổng hợp vận mệnh</span>
               </button>
 
               <button

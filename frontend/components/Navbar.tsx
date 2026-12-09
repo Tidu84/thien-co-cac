@@ -50,7 +50,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [showDossierDropdown, setShowDossierDropdown] = useState(false);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
-  const [showMobileNav, setShowMobileNav] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncToast, setSyncToast] = useState('');
   const dropdownRef = useRef<HTMLDivElement | null>(null);
@@ -90,6 +89,8 @@ export const Navbar: React.FC<NavbarProps> = ({
     window.addEventListener('thien_co_cac_active_name_changed', handleUpdate);
     window.addEventListener('thien_co_cac_dossier_updated', handleUpdate);
     window.addEventListener('thien_co_cac_auth_changed', handleAuth);
+    const openAccount = () => setShowUserDropdown(true);
+    window.addEventListener('thien_co_cac_open_account', openAccount);
 
     const handleClickOutside = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
@@ -105,6 +106,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       window.removeEventListener('thien_co_cac_active_name_changed', handleUpdate);
       window.removeEventListener('thien_co_cac_dossier_updated', handleUpdate);
       window.removeEventListener('thien_co_cac_auth_changed', handleAuth);
+      window.removeEventListener('thien_co_cac_open_account', openAccount);
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, []);
@@ -115,18 +117,18 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   const tabs = [
-    { id: 'home', label: 'Trang Chính', icon: Compass },
+    { id: 'home', label: 'Trang chính', icon: Compass },
     { id: 'tuvi', label: 'Tử Vi', icon: Sparkles },
+    { id: 'iching', label: 'Gieo quẻ', icon: Sparkles },
     { id: 'compass', label: 'La Bàn Phong Thủy', icon: Navigation },
     { id: 'numerology', label: 'Thần Số Học', icon: Binary },
     { id: 'love_match', label: 'Hợp Duyên', icon: Heart },
     { id: 'facepalm', label: 'Tướng Mặt & Chỉ Tay', icon: Eye },
     { id: 'western', label: 'Bài Tarot & Quả Cầu', icon: Moon },
-    { id: 'history', label: `Sổ Vận Mệnh (${savedCount})`, icon: Bookmark },
+    { id: 'guide', label: 'Hỏi thầy', icon: User },
+    { id: 'history', label: `Sổ của tôi (${savedCount})`, icon: Bookmark },
   ];
   const mainTabs = tabs.filter(t => t.id !== 'history');
-  const activeTab = tabs.find(tab => tab.id === currentTab) || tabs[0];
-  const ActiveTabIcon = activeTab.icon;
 
   return (
     <header className="sticky top-0 z-40 backdrop-blur-xl bg-slate-950/90 border-b border-slate-800/80 shadow-lg shadow-slate-950/50 overflow-x-clip">
@@ -184,11 +186,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                     style={{ backgroundColor: '#020617' }}
                   >
                     <div className="px-3 py-1.5 border-b border-slate-800 text-[11px] font-bold text-amber-400 flex items-center justify-between">
-                      <span>{currentUser ? `HỒ SƠ ĐÃ LƯU (${dossiers.length})` : 'HỒ SƠ CỦA BẠN (CỤC BỘ)'}</span>
+                      <span>{currentUser ? `Hồ sơ đã lưu (${dossiers.length})` : 'Hồ sơ trên máy này'}</span>
                       <button
                         onClick={() => {
                           setShowDossierDropdown(false);
-                          onSelectTab('home');
+                          onSelectTab('history');
                         }}
                         className="text-slate-400 hover:text-amber-300 text-[10px]"
                       >
@@ -302,10 +304,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                   ? 'bg-amber-500/20 text-amber-300 border-amber-400/50 font-bold'
                   : 'bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-700/80'
               }`}
-              title="Sổ Vận Mệnh đã lưu"
+              title="Sổ của tôi"
             >
               <Bookmark className="w-3.5 h-3.5 text-amber-400" />
-              <span>Sổ Vận Mệnh</span>
+              <span>Sổ của tôi</span>
               {savedCount > 0 && (
                 <span className="px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold">
                   {savedCount}
@@ -407,51 +409,6 @@ export const Navbar: React.FC<NavbarProps> = ({
           })}
         </nav>
 
-        {/* TẦNG 2 (MOBILE): MENU THẢ XUỐNG GỌN GÀNG */}
-        <div className="md:hidden pt-2 mt-2 border-t border-slate-800/60">
-          <div className="relative w-full">
-            <button
-              type="button"
-              onClick={() => setShowMobileNav(open => !open)}
-              aria-expanded={showMobileNav}
-              aria-label="Chọn tính năng"
-              className="w-full min-h-9 flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 text-amber-200 text-xs font-semibold"
-            >
-              <span className="flex items-center gap-2 min-w-0">
-                <ActiveTabIcon className="w-4 h-4 text-amber-400 shrink-0" />
-                <span className="truncate">{activeTab.label}</span>
-              </span>
-              <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${showMobileNav ? 'rotate-180' : ''}`} />
-            </button>
-
-            {showMobileNav && (
-              <nav aria-label="Các tính năng" className="absolute left-0 right-0 top-full mt-1.5 z-50 grid grid-cols-2 gap-1.5 p-2 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl">
-                {tabs.map(tab => {
-                  const Icon = tab.icon;
-                  const isActive = currentTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => {
-                        onSelectTab(tab.id as NavTab);
-                        setShowMobileNav(false);
-                      }}
-                      className={`min-h-9 flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left text-[11px] font-medium ${
-                        isActive
-                          ? 'bg-amber-500/20 text-amber-200 border border-amber-400/50 font-semibold'
-                          : 'bg-slate-800/80 text-slate-300 border border-slate-700/60'
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                      <span className="leading-tight truncate">{tab.label}</span>
-                    </button>
-                  );
-                })}
-              </nav>
-            )}
-          </div>
-        </div>
       </div>
 
       {/* Toast Thông Báo Kết Quả Đồng Bộ Firebase */}

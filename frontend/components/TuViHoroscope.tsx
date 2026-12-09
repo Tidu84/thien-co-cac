@@ -952,7 +952,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                 </div>
               ) : activeTopic === 'nhanXet' ? (
                 <div className="bg-purple-950/30 p-5 rounded-2xl border-l-4 border-purple-400 my-2">
-                  <span className="text-[11px] font-bold text-purple-300 uppercase tracking-wider block mb-1">
+                  <span className="text-[11px] font-bold text-purple-300 tracking-wider block mb-1">
                     Thầy dặn:
                   </span>
                   <p className="text-sm text-purple-100 leading-relaxed whitespace-pre-line">
@@ -973,7 +973,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
               <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-purple-500/10 blur-3xl" />
               <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <span className="inline-flex rounded-full border border-purple-300/30 bg-purple-400/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-purple-200">Lá số của {profileSummary.fullName} · {profileSummary.canChiYear}</span>
+                  <span className="inline-flex rounded-full border border-purple-300/30 bg-purple-400/10 px-3 py-1 text-[10px] font-bold tracking-wider text-purple-200">Lá số của {profileSummary.fullName} · {profileSummary.canChiYear}</span>
                   <h3 className="mt-2 flex items-center gap-2 font-mystic text-xl font-bold text-amber-200"><Calendar className="h-5 w-5 text-amber-300" /> Vận hạn sắp tới</h3>
                   <p className="mt-1 text-xs text-slate-300">Các mốc tuổi và gợi ý cho {forecastYear}–{nextForecastYear}; nội dung để tham khảo, không phải dự đoán chắc chắn.</p>
                 </div>
@@ -993,7 +993,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                   { label: 'Bước ngoặt', text: parsedSections.daiVanBuocNgoat, icon: '✧', color: 'border-emerald-400/30 bg-emerald-950/25 text-emerald-100' }
                 ].map((item) => (
                   <article key={item.label} className={`rounded-2xl border p-4 ${item.color}`}>
-                    <div className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide"><span>{item.icon}</span><span>{item.label}</span></div>
+                    <div className="mb-2 flex items-center gap-2 text-[11px] font-bold tracking-wide"><span>{item.icon}</span><span>{item.label}</span></div>
                     <p className="whitespace-pre-line text-sm leading-relaxed text-slate-200">{item.text}</p>
                   </article>
                 ))}
@@ -1008,7 +1008,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                   <p className="whitespace-pre-line text-sm leading-relaxed text-slate-200">{parsedSections.tieuVan}</p>
                 </article>
                 <article className="rounded-2xl border border-teal-400/30 bg-teal-950/20 p-4">
-                  <div className="mb-2 text-[11px] font-bold uppercase tracking-wide text-teal-200">Nên làm gì</div>
+                  <div className="mb-2 text-[11px] font-bold tracking-wide text-teal-200">Nên làm gì</div>
                   <p className="whitespace-pre-line text-sm leading-relaxed text-slate-200">{parsedSections.hoaGiai}</p>
                 </article>
               </div>
@@ -1030,7 +1030,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 font-bold uppercase tracking-wider">
+                      <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 font-bold tracking-wider">
                         Cả đời
                       </span>
                       <span className="text-xs text-purple-300 flex items-center gap-1 font-semibold">
@@ -1383,8 +1383,8 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                 <div className="p-3.5 rounded-2xl bg-slate-950/80 border border-amber-400/50 hover:border-amber-400 transition flex flex-col justify-between gap-3 shadow">
                   <div>
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 uppercase">
-                        Nên xem nhất ⭐⭐⭐
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">
+                        Nên xem nhất
                       </span>
                       <span className="text-amber-400 text-xs font-semibold">So với dáng người</span>
                     </div>
@@ -1417,8 +1417,8 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                 <div className="p-3.5 rounded-2xl bg-slate-950/80 border border-indigo-400/50 hover:border-indigo-400 transition flex flex-col justify-between gap-3 shadow">
                   <div>
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/40 uppercase">
-                        Nên xem ⭐⭐
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/40">
+                        Nên xem
                       </span>
                       <span className="text-indigo-400 text-xs font-semibold">Mười năm</span>
                     </div>
@@ -1457,7 +1457,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                 <div className="p-3.5 rounded-2xl bg-slate-950/80 border border-emerald-400/50 hover:border-emerald-400 transition flex flex-col justify-between gap-3 shadow">
                   <div>
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 uppercase">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
                         Việc gấp ⚡
                       </span>
                       <span className="text-emerald-400 text-xs font-semibold">Hỏi việc</span>
@@ -1490,7 +1490,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 font-semibold uppercase tracking-wider">
+                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 font-semibold tracking-wider">
                       Xem thêm
                     </span>
                     <span className="text-xs text-purple-300 flex items-center gap-1">
@@ -1722,7 +1722,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                         <div key={idx} className={`p-4 rounded-xl border ${item.color} space-y-1.5 shadow`}>
                           <div className="flex items-center justify-between">
                             <span className="text-xs font-bold">{item.type}</span>
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-950 border border-current font-bold uppercase tracking-wider">
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-950 border border-current font-bold tracking-wider">
                               {item.badge}
                             </span>
                           </div>

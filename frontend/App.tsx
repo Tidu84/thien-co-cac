@@ -6,6 +6,9 @@ import { IChingDivination } from './components/IChingDivination';
 import { NguonThamKhao } from './components/NguonThamKhao';
 import { RecentDossiersBanner } from './components/RecentDossiersBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { HomeMenu } from './components/HomeMenu';
+import { BottomBar } from './components/BottomBar';
+import { getCurrentUser } from './services/authService';
 import { getUserDossiers, syncDossierRecordCounts, syncDossiersWithCloudNow } from './services/dossierService';
 import { pushRecordToCloudAsync, deleteRecordFromCloud } from './services/cloudStorageService';
 import { pushRecordToFirebaseAsync, deleteRecordFromFirebase } from './services/firebaseService';
@@ -41,6 +44,15 @@ export default function App() {
     }
     setCurrentTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  // Nút "Tài khoản" ở thanh dưới: chưa đăng nhập thì mở ô đăng nhập, quản trị thì mở bảng quản trị,
+  // người dùng thường thì mở danh mục tài khoản trên đầu trang.
+  const handleOpenAccount = useCallback(() => {
+    const user = getCurrentUser();
+    if (!user) setShowAuthModal(true);
+    else if (user.role === 'admin') setShowAdminModal(true);
+    else window.dispatchEvent(new Event('thien_co_cac_open_account'));
   }, []);
 
   // Load saved fortune records from LocalStorage & Cloud auto-sync
@@ -154,22 +166,37 @@ export default function App() {
       {/* Navigation Header */}
       <Navbar
         currentTab={currentTab}
-        onSelectTab={setCurrentTab}
+        onSelectTab={handleNavigateTab}
         savedCount={savedRecords.length}
         onOpenAuth={() => setShowAuthModal(true)}
         onOpenAdmin={() => setShowAdminModal(true)}
       />
 
       {/* Main Container */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6 space-y-5 relative z-10">
-        {/* Tab 1: Home / Sảnh Tiên Tri & Kinh Dịch */}
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6 pb-24 md:pb-6 space-y-5 relative z-10">
+        {/* Trang chính: lời chào gọn + các ô môn xem */}
         {currentTab === 'home' && (
-          <div className="space-y-5">
-            <RecentDossiersBanner onNavigateTab={handleNavigateTab} />
+          <div className="max-w-xl mx-auto space-y-5">
             <AnimeGuide
+              compact
               onQuickQuestion={setActiveQuestion}
               onNavigateTab={handleNavigateTab}
             />
+            <HomeMenu onNavigateTab={handleNavigateTab} />
+          </div>
+        )}
+
+        {/* Hỏi thầy: trò chuyện đầy đủ với nhân vật */}
+        {currentTab === 'guide' && (
+          <AnimeGuide
+            onQuickQuestion={setActiveQuestion}
+            onNavigateTab={handleNavigateTab}
+          />
+        )}
+
+        {/* Gieo quẻ */}
+        {currentTab === 'iching' && (
+          <div className="space-y-5">
             <IChingDivination
               initialQuestion={activeQuestion}
               onSaveResult={handleSaveRecord}
@@ -229,18 +256,21 @@ export default function App() {
 
           {/* Tab 8: History Log & Storage Backup */}
           {currentTab === 'history' && (
+            <div className="space-y-5">
+            <RecentDossiersBanner onNavigateTab={handleNavigateTab} />
             <HistoryModal
               records={savedRecords}
               onDeleteRecord={handleDeleteRecord}
               onClearAll={handleClearAllRecords}
               onImportRecords={handleImportRecords}
             />
+            </div>
           )}
         </Suspense>
       </main>
 
       {/* Footer */}
-      <footer className="mt-auto border-t border-slate-800/80 bg-slate-950 py-6 text-center text-xs text-slate-500">
+      <footer className="hidden md:block mt-auto border-t border-slate-800/80 bg-slate-950 py-6 text-center text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="text-amber-400 font-serif-title text-sm tracking-wide">☯ Xem bói - Nhân duyên - Tiền căn - Hệ quả</span>
@@ -251,6 +281,8 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      <BottomBar currentTab={currentTab} onSelectTab={handleNavigateTab} onOpenAccount={handleOpenAccount} />
 
       {/* Auth Modal (Đăng nhập / Đăng ký) */}
       {showAuthModal && (

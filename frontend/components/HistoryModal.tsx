@@ -226,7 +226,7 @@ export const HistoryModal: React.FC<HistoryProps> = ({
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-purple-950 text-purple-300 border border-purple-800 uppercase tracking-wide">
+                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-purple-950 text-purple-300 border border-purple-800 tracking-wide">
                         {rec.type === 'face' ? 'Tướng Mặt' : rec.type === 'palm' ? 'Chỉ Tay' : rec.type === 'body' ? 'Toàn Thân' : rec.type}
                       </span>
                       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40">

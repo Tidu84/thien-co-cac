@@ -213,7 +213,7 @@ export const IChingDivination: React.FC<IChingProps> = ({ initialQuestion = '', 
 
       {/* Question Input */}
       <div className="mb-6">
-        <label className="block text-xs font-semibold text-amber-200/90 uppercase tracking-wider mb-2">
+        <label className="block text-xs font-semibold text-amber-200/90 tracking-wider mb-2">
           Bạn muốn hỏi việc gì? Lòng thành thì quẻ ứng:
         </label>
         <div className="relative">
@@ -298,7 +298,7 @@ export const IChingDivination: React.FC<IChingProps> = ({ initialQuestion = '', 
         {/* Right: The 6 Hexagram Lines drawing from bottom to top */}
         <div className="md:col-span-7 bg-slate-950/70 border border-amber-500/20 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-3 text-xs text-amber-300">
-            <span className="font-semibold uppercase tracking-wider">Hình quẻ (đọc từ dưới lên):</span>
+            <span className="font-semibold tracking-wider">Hình quẻ (đọc từ dưới lên):</span>
             <span>{lines.length} / 6 Hào</span>
           </div>
 
@@ -387,7 +387,7 @@ export const IChingDivination: React.FC<IChingProps> = ({ initialQuestion = '', 
 
           {/* Original Judgement */}
           <div className="p-3.5 bg-amber-500/10 border-l-4 border-amber-400 rounded-r-xl mb-4">
-            <span className="text-[11px] font-bold text-amber-400 uppercase tracking-wider block mb-1">
+            <span className="text-[11px] font-bold text-amber-400 tracking-wider block mb-1">
               Lời quẻ trong sách cổ:
             </span>
             <p className="text-sm text-amber-100 font-serif-title italic">
@@ -397,7 +397,7 @@ export const IChingDivination: React.FC<IChingProps> = ({ initialQuestion = '', 
 
           {/* Gemini Detailed Reading */}
           <div>
-            <h4 className="text-xs font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5 mb-2">
+            <h4 className="text-xs font-bold text-amber-300 tracking-wider flex items-center gap-1.5 mb-2">
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
               <span>Lời thầy bàn quẻ:</span>
             </h4>

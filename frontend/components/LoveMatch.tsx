@@ -374,7 +374,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 font-bold uppercase tracking-wider">
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 font-bold tracking-wider">
                     Thầy nói
                   </span>
                   <span className="text-xs text-purple-300 font-medium hidden sm:inline">• Người hợp với bạn</span>
@@ -560,7 +560,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
             <span className="text-3xl mt-0.5">🔮</span>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-amber-300 uppercase tracking-wider">
+                <span className="text-xs font-bold text-amber-300 tracking-wider">
                   Thầy hỏi bạn
                 </span>
                 <span className="text-[10px] px-2 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold">
@@ -812,7 +812,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
               
               {/* Thẻ Người 1 */}
               <div className="flex-1 w-full p-4 bg-slate-900/80 rounded-2xl border border-rose-500/30 text-center sm:text-left">
-                <span className="text-[10px] uppercase tracking-wider text-rose-300 font-bold block mb-1">
+                <span className="text-[10px] tracking-wider text-rose-300 font-bold block mb-1">
                   {matchSummary.person1.gender === 'nam' ? 'Nam' : 'Nữ'}
                 </span>
                 <h4 className="text-lg font-bold text-white mb-2">{matchSummary.person1.name}</h4>
@@ -843,7 +843,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
 
               {/* Thẻ Người 2 */}
               <div className="flex-1 w-full p-4 bg-slate-900/80 rounded-2xl border border-pink-500/30 text-center sm:text-left">
-                <span className="text-[10px] uppercase tracking-wider text-pink-300 font-bold block mb-1">
+                <span className="text-[10px] tracking-wider text-pink-300 font-bold block mb-1">
                   {matchSummary.person2.gender === 'nam' ? 'Nam' : 'Nữ'}
                 </span>
                 <h4 className="text-lg font-bold text-white mb-2">{matchSummary.person2.name}</h4>

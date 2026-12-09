@@ -53,6 +53,10 @@
       }
       .mobile-lite [class*="blur-"] { filter: none !important; }
       .mobile-lite .drop-shadow-2xl { filter: none !important; }
+      /* Bớt khung lồng nhau trên điện thoại: từ lớp khung thứ ba trở vào thì bỏ viền và bóng. */
+      .mobile-lite main [class*="rounded-"][class*="border"] [class*="rounded-"][class*="border"] [class*="rounded-"][class*="border"]:not(button):not(input):not(select):not(textarea):not([class*="rounded-full"]) {
+        border-color: transparent !important; box-shadow: none !important;
+      }
       .mobile-lite [class*="backdrop-blur"] { backdrop-filter: none !important; }
     }
     @media (prefers-reduced-motion: reduce) {

@@ -179,7 +179,7 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
           </div>
 
           <div className="mb-6">
-            <label className="block text-xs font-semibold text-purple-200 uppercase tracking-wider mb-2">
+            <label className="block text-xs font-semibold text-purple-200 tracking-wider mb-2">
               Bạn muốn hỏi điều gì:
             </label>
             <div className="flex flex-col sm:flex-row gap-3">
@@ -218,7 +218,7 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
                   key={idx}
                   className="bg-slate-950 border border-purple-500/30 rounded-2xl p-4 flex flex-col items-center shadow-xl hover:border-amber-400/50 transition group"
                 >
-                  <span className="text-xs font-bold text-amber-300 uppercase tracking-widest mb-2 px-3 py-1 bg-purple-950/80 rounded-full border border-purple-800">
+                  <span className="text-xs font-bold text-amber-300 tracking-widest mb-2 px-3 py-1 bg-purple-950/80 rounded-full border border-purple-800">
                     {item.position}
                   </span>
 
@@ -318,7 +318,7 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
                 ) : (
                   <div className="flex flex-col items-center">
                     <span className="text-4xl mb-1">🔮</span>
-                    <span className="text-xs text-cyan-300 font-semibold tracking-wider uppercase">
+                    <span className="text-xs text-cyan-300 font-semibold tracking-wider">
                       Chạm để soi
                     </span>
                   </div>
