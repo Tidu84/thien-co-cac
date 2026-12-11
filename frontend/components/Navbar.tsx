@@ -248,11 +248,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                               <div className="truncate pr-2">
                                 <div className="flex items-center gap-1.5">
                                   <span className="truncate">{d.fullName}</span>
-                                  {d.relation && d.relation !== 'Bản thân' && (
-                                    <span className="text-[9px] font-medium px-1.5 py-0.2 rounded-full bg-slate-800 text-slate-300 border border-slate-700 shrink-0">
-                                      {d.relation}
-                                    </span>
-                                  )}
                                 </div>
                                 <div className="text-[10px] text-slate-500 font-normal">
                                   {d.birthDate || d.canChiYear || 'Chưa cập nhật ngày sinh'}
@@ -287,7 +282,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           className="w-full py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition"
                         >
                           <Lock className="w-3 h-3 text-amber-400" />
-                          <span>Đăng nhập để xem cho người thân và giữ hồ sơ khi đổi máy</span>
+                          <span>Đăng nhập để giữ hồ sơ khi đổi máy</span>
                         </button>
                       )}
                     </div>

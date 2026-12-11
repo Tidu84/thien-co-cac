@@ -380,7 +380,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
               }`}
             >
               <Database className="w-3.5 h-3.5" />
-              <span>Hồ sơ & Xem hộ ({dossiers.length})</span>
+              <span>Hồ sơ ({dossiers.length})</span>
             </button>
 
             <button
@@ -595,7 +595,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
                     <thead>
                       <tr className="border-b border-slate-800 text-slate-400 font-semibold bg-slate-950/50">
                         <th className="py-2.5 px-3">Họ và Tên</th>
-                        <th className="py-2.5 px-3">Quan hệ (Xem hộ)</th>
+                        <th className="py-2.5 px-3">Quan hệ</th>
                         <th className="py-2.5 px-3">Tài khoản & Thiết bị tạo</th>
                         <th className="py-2.5 px-3">Giới tính</th>
                         <th className="py-2.5 px-3">Ngày sinh & Can Chi</th>

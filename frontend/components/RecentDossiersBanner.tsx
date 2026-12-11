@@ -6,16 +6,12 @@ import {
   getUserDossiers, 
   getActiveDossierName, 
   setActiveDossierName, 
-  upsertUserDossier, 
-  deleteUserDossier,
-  syncDossiersWithCloudNow
+  upsertUserDossier
 } from '../services/dossierService';
 import { 
   Users, 
-  UserPlus, 
   Calendar, 
   Clock, 
-  Trash2, 
   Sparkles, 
   X,
   Search,
@@ -28,9 +24,7 @@ import {
   Hand,
   Eye,
   Activity,
-  Cloud,
-  RefreshCw,
-  Lock
+  Cloud
 } from 'lucide-react';
 import { getCurrentUser } from '../services/authService';
 import { buildTuViProfileAndLifeDossier, CompleteTuViBundle } from '../services/tuViService';
@@ -48,8 +42,6 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
   const [currentUser, setCurrentUser] = useState(() => getCurrentUser());
   const [dossiers, setDossiers] = useState<UserDossier[]>([]);
   const [activeName, setActiveName] = useState<string>('');
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [isExpanded, setIsExpanded] = useState(false);
 
   // Modal xem Bảng Tử Vi & Luận Bàn Bản Mệnh Cả Đời của hồ sơ được chọn
   const [viewingTuViBundle, setViewingTuViBundle] = useState<CompleteTuViBundle | null>(null);
@@ -59,25 +51,12 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
   const [isVoiceSpeaking, setIsVoiceSpeaking] = useState(false);
   const [synthesisDossier, setSynthesisDossier] = useState<UserDossier | null>(null);
 
-  // Form thêm hồ sơ mới & Xem hộ người quen
-  const [newName, setNewName] = useState('');
-  const [newRelation, setNewRelation] = useState<string>('Bản thân');
-  const [newGender, setNewGender] = useState<'nam' | 'nu'>('nam');
-  const [newBirthDate, setNewBirthDate] = useState('');
-  const [newBirthHour, setNewBirthHour] = useState('Thìn (07h00 - 09h00)');
-  const [newNotes, setNewNotes] = useState('');
-
   // Modal bổ sung ngày sinh cho hồ sơ chưa có ngày sinh
   const [dossierToEditBirthDate, setDossierToEditBirthDate] = useState<UserDossier | null>(null);
   const [supplementBirthDate, setSupplementBirthDate] = useState<string>('');
   const [supplementBirthHour, setSupplementBirthHour] = useState<string>('Thìn (07h00 - 09h00)');
 
   // Lọc và tìm kiếm hồ sơ người thân / người quen
-  const [filterRelation, setFilterRelation] = useState<string>('all');
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [isSyncingCloud, setIsSyncingCloud] = useState<boolean>(false);
-  const [cloudSyncedTime, setCloudSyncedTime] = useState<string>('');
-  const [syncSuccessInfo, setSyncSuccessInfo] = useState<{ count: number; time: string; project: string } | null>(null);
 
   // Nạp danh sách hồ sơ & lắng nghe sự kiện thay đổi
   const reloadDossiers = () => {
@@ -86,7 +65,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
   };
 
   // Khóa cuộn trang nền khi có bất kỳ modal nào đang mở (tránh tương tác nhầm với trang phía dưới)
-  const isAnyModalOpen = !!(showAddModal || viewingTuViBundle || previewZoomImage || synthesisDossier || syncSuccessInfo || dossierToEditBirthDate);
+  const isAnyModalOpen = !!(viewingTuViBundle || previewZoomImage || synthesisDossier || dossierToEditBirthDate);
 
   useEffect(() => {
     if (isAnyModalOpen) {
@@ -171,108 +150,6 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
     setIsVoiceSpeaking(false);
   };
 
-  const handleDelete = (e: React.MouseEvent, id: string, name: string) => {
-    e.stopPropagation();
-    if (window.confirm(`Bạn có chắc muốn xóa hồ sơ của "${name}" khỏi danh sách không?`)) {
-      deleteUserDossier(id);
-      reloadDossiers();
-    }
-  };
-
-  const handleCloudSync = async () => {
-    if (!currentUser) {
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('thien_co_cac_request_auth', {
-          detail: {
-            mode: 'login',
-            message: 'Bạn đăng nhập để giữ hồ sơ khi đổi máy nhé.'
-          }
-        }));
-      }
-      return;
-    }
-
-    setIsSyncingCloud(true);
-    try {
-      const merged = await syncDossiersWithCloudNow();
-      setDossiers(merged);
-      const timeStr = new Date().toLocaleTimeString('vi-VN');
-      setCloudSyncedTime(timeStr);
-      setSyncSuccessInfo({
-        count: merged.length,
-        time: timeStr,
-        project: 'ai-vibe-coder-vn'
-      });
-    } catch (e: any) {
-      console.warn("Cloud sync error:", e);
-      alert("Chưa đồng bộ được, bạn thử lại sau nhé.");
-    } finally {
-      setIsSyncingCloud(false);
-    }
-  };
-
-  const RELATION_OPTIONS = [
-    { label: '👑 Bản thân', value: 'Bản thân' },
-    { label: '👨‍👩‍👧 Bố mẹ', value: 'Bố mẹ' },
-    { label: '💍 Vợ chồng', value: 'Vợ chồng' },
-    { label: '👶 Con cái', value: 'Con cái' },
-    { label: '💖 Người yêu', value: 'Người yêu' },
-    { label: '🤝 Bạn bè', value: 'Bạn bè' },
-    { label: '💼 Đối tác', value: 'Đối tác' },
-    { label: '👥 Khác', value: 'Khác' },
-  ];
-
-  const filteredDossiers = dossiers.filter(d => {
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      const matchName = d.fullName.toLowerCase().includes(q);
-      const matchCanChi = (d.canChiYear || '').toLowerCase().includes(q);
-      const matchNotes = (d.notes || '').toLowerCase().includes(q);
-      if (!matchName && !matchCanChi && !matchNotes) return false;
-    }
-    if (filterRelation === 'all') return true;
-    if (filterRelation === 'self') return !d.relation || d.relation === 'Bản thân';
-    if (filterRelation === 'family') return ['Bố mẹ', 'Vợ chồng', 'Con cái'].includes(d.relation || '');
-    if (filterRelation === 'friends') return ['Bạn bè', 'Người yêu'].includes(d.relation || '');
-    if (filterRelation === 'work') return ['Đối tác', 'Khác'].includes(d.relation || '');
-    return true;
-  });
-
-  const handleCreateNewDossier = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!currentUser) {
-      alert("⚠️ Chức năng Xem Hộ người thân/bạn bè yêu cầu Đăng Nhập tài khoản để lưu trữ đám mây. Chưa đăng nhập chỉ xem cho một mình bản thân bạn!");
-      return;
-    }
-
-    const trimmed = newName.trim();
-    if (!trimmed || trimmed === 'Hồ sơ trống' || trimmed === 'Khách Vãng Lai') {
-      alert("⚠️ Bắt buộc phải nhập Họ và Tên của người xem để tạo hồ sơ!");
-      return;
-    }
-
-    if (!newBirthDate || !/^\d{4}-\d{2}-\d{2}$/.test(newBirthDate)) {
-      alert("⚠️ Bắt buộc phải chọn đầy đủ Ngày, Tháng và Năm sinh! Chưa điền ngày tháng năm sinh thì chưa được phép xem bói.");
-      return;
-    }
-
-    upsertUserDossier({
-      fullName: trimmed,
-      relation: newRelation,
-      gender: newGender,
-      birthDate: newBirthDate,
-      birthHour: newBirthHour || undefined,
-      notes: newNotes || undefined
-    });
-
-    setNewName('');
-    setNewBirthDate('');
-    setNewNotes('');
-    setNewRelation('Bản thân');
-    setShowAddModal(false);
-    reloadDossiers();
-  };
-
   const currentActiveDossier = (activeName && activeName.trim() !== '' && activeName !== 'Khách Vãng Lai' && activeName !== 'Hồ sơ trống')
     ? (dossiers.find(d => d.fullName.trim().toLowerCase() === activeName.trim().toLowerCase()) || null)
     : null;
@@ -349,8 +226,8 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
                 <Users className="w-4 h-4" />
               </div>
               <div>
-                <p className="text-xs font-semibold text-slate-200">Chưa chọn ai</p>
-                <p className="text-[11px] text-slate-400">Bạn chọn một người trong danh sách, hoặc cứ xem tự do.</p>
+                <p className="text-xs font-semibold text-slate-200">Chưa có hồ sơ</p>
+                <p className="text-[11px] text-slate-400">Bạn xem thử một mục bất kỳ, tên và ngày sinh sẽ tự được lưu ở đây.</p>
               </div>
             </div>
           )}
@@ -400,216 +277,8 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
               </button>
             </>
           )}
-
-          {/* NÚT XEM HỘ: YÊU CẦU ĐĂNG NHẬP NẾU CHƯA ĐĂNG NHẬP */}
-          {currentUser ? (
-            <button
-              type="button"
-              onClick={() => setShowAddModal(true)}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95"
-            >
-              <UserPlus className="w-3.5 h-3.5 text-amber-400" />
-              <span>+ Xem Hộ</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                if (typeof window !== 'undefined') {
-                  window.dispatchEvent(new CustomEvent('thien_co_cac_request_auth', {
-                    detail: {
-                      mode: 'login',
-                      message: 'Tính năng Xem Hộ người thân/bạn bè yêu cầu Đăng Nhập tài khoản để lưu trữ an toàn trên Đám Mây Cloud.'
-                    }
-                  }));
-                }
-              }}
-              className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-400 hover:text-amber-300 border border-slate-800 text-xs font-medium flex items-center gap-1.5 transition active:scale-95"
-              title="Đăng nhập để xem cho người thân, bạn bè"
-            >
-              <Lock className="w-3.5 h-3.5 text-amber-500/70" />
-              <span>Xem cho người khác (cần đăng nhập)</span>
-            </button>
-          )}
-
-          {/* CHỈ HIỆN Đổi người KHI ĐÃ ĐĂNG NHẬP VÀ CÓ TỪ 2 HỒ SƠ TRỞ LÊN */}
-          {currentUser && dossiers.length > 1 && (
-            <button
-              type="button"
-              onClick={() => setIsExpanded(!isExpanded)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 border transition ${
-                isExpanded
-                  ? 'bg-amber-500/15 text-amber-300 border-amber-400/40'
-                  : 'bg-slate-950 hover:bg-slate-800 text-slate-300 border-slate-800'
-              }`}
-            >
-              <Users className="w-3.5 h-3.5 text-slate-400" />
-              <span>{isExpanded ? 'Thu gọn' : `Đổi người (${dossiers.length})`}</span>
-            </button>
-          )}
         </div>
       </div>
-
-      {/* DANH SÁCH HỒ SƠ MỞ RỘNG (CHỈ HIỆN KHI BẤM "Đổi người") */}
-      {isExpanded && (
-        <div className="pt-3 mt-3 border-t border-slate-800/80 space-y-3 animate-fadeIn">
-          {/* Bộ Lọc Quan Hệ & Tìm Kiếm Hồ Sơ */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
-              {[
-                { id: 'all', label: `Tất cả (${dossiers.length})` },
-                { id: 'self', label: 'Bản thân' },
-                { id: 'family', label: 'Gia đình' },
-                { id: 'friends', label: 'Người yêu & Bạn bè' },
-                { id: 'work', label: 'Đối tác & Khác' },
-              ].map(tab => (
-                <button
-                  key={tab.id}
-                  onClick={() => setFilterRelation(tab.id)}
-                  className={`px-2.5 py-1 rounded-lg font-medium transition whitespace-nowrap ${
-                    filterRelation === tab.id
-                      ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40 font-semibold'
-                      : 'bg-slate-950/70 text-slate-400 hover:text-slate-200 border border-slate-800'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1 md:w-56">
-                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={e => setSearchQuery(e.target.value)}
-                  placeholder="Tìm theo tên hoặc tuổi..."
-                  className="w-full bg-slate-950/80 border border-slate-800 focus:border-amber-400/50 rounded-xl pl-8 pr-3 py-1 text-xs text-slate-200 placeholder-slate-500 focus:outline-none"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
-
-              <button
-                onClick={handleCloudSync}
-                disabled={isSyncingCloud}
-                className="px-2.5 py-1 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-amber-300 border border-slate-800 text-[11px] flex items-center gap-1 transition shrink-0"
-                title="Đồng bộ hồ sơ"
-              >
-                <RefreshCw className={`w-3 h-3 ${isSyncingCloud ? 'animate-spin text-amber-400' : ''}`} />
-                <span className="hidden sm:inline">{isSyncingCloud ? 'Đang lưu...' : 'Đồng bộ mây'}</span>
-              </button>
-            </div>
-          </div>
-
-          {filteredDossiers.length === 0 ? (
-            <div className="text-center py-4 px-4 bg-slate-950/50 rounded-xl border border-slate-800/60 text-xs text-slate-400">
-              Không tìm thấy hồ sơ phù hợp. Hãy bấm <strong>"+ Xem Hộ"</strong> để tạo mới.
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
-              {/* Thẻ Hồ sơ trống (Khách Vãng Lai) */}
-              <div
-                onClick={() => {
-                  setActiveDossierName('');
-                  setActiveName('');
-                  setIsExpanded(false);
-                }}
-                className={`p-3 rounded-xl border transition cursor-pointer group flex items-center justify-between gap-2 ${
-                  !currentActiveDossier
-                    ? 'bg-amber-500/10 border-amber-400/60 text-amber-200'
-                    : 'bg-slate-950/70 border-slate-800/80 hover:border-slate-700 text-slate-300'
-                }`}
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-lg bg-slate-900 border border-slate-700 flex items-center justify-center shrink-0 text-sm text-slate-400">
-                    ⚪
-                  </div>
-                  <div className="min-w-0">
-                    <h4 className="font-semibold text-xs truncate text-slate-100">
-                      Hồ sơ trống
-                    </h4>
-                    <p className="text-[10px] text-slate-400 truncate mt-0.5">
-                      Khách vãng lai • Chưa chọn người
-                    </p>
-                  </div>
-                </div>
-                {!currentActiveDossier && (
-                  <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
-                )}
-              </div>
-
-              {filteredDossiers.map((dossier) => {
-                const isActive = activeName.trim().toLowerCase() === dossier.fullName.trim().toLowerCase();
-                return (
-                  <div
-                    key={dossier.id}
-                    onClick={() => {
-                      setActiveDossierName(dossier.fullName);
-                      setActiveName(dossier.fullName);
-                      setIsExpanded(false);
-                    }}
-                    className={`p-3 rounded-xl border transition cursor-pointer group flex items-center justify-between gap-2 ${
-                      isActive
-                        ? 'bg-amber-500/10 border-amber-400/60 text-amber-200'
-                        : 'bg-slate-950/70 border-slate-800/80 hover:border-slate-700 text-slate-300'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-9 h-9 rounded-lg bg-slate-900 border border-slate-700 flex items-center justify-center shrink-0 text-sm">
-                        {dossier.gender === 'nu' ? '🌸' : '👤'}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <h4 className="font-semibold text-xs truncate text-slate-100">
-                            {dossier.fullName}
-                          </h4>
-                          {dossier.relation && dossier.relation !== 'Bản thân' && (
-                            <span className="text-[9px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-300 shrink-0">
-                              {dossier.relation}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[10px] text-slate-400 truncate mt-0.5">
-                          {dossier.canChiYear || dossier.birthDate || (dossier.gender === 'nu' ? 'Nữ mạng' : 'Nam mạng')}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleSelectDossier(dossier);
-                        }}
-                        className="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-[10px] text-amber-300 border border-slate-700"
-                      >
-                        Mở
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => handleDelete(e, dossier.id, dossier.fullName)}
-                        className="p-1 rounded-lg text-slate-500 hover:text-red-400 opacity-0 group-hover:opacity-100 transition"
-                        title="Xóa"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
 
       {/* Modal Bảng Tử Vi & Luận Bàn Bản Mệnh Cả Đời */}
       {viewingTuViBundle && (
@@ -1242,166 +911,6 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
         </div>
       )}
 
-      {/* Modal Thêm Hồ Sơ Mới */}
-      {showAddModal && (
-        <div 
-          onClick={() => setShowAddModal(false)}
-          className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-fadeIn overflow-y-auto overscroll-contain touch-none"
-        >
-          <div 
-            onClick={e => e.stopPropagation()}
-            className="bg-slate-900 border-2 border-amber-400/60 rounded-3xl p-5 sm:p-6 max-w-md w-full shadow-2xl space-y-4 my-auto max-h-[90vh] overflow-y-auto overscroll-contain flex flex-col touch-pan-y"
-          >
-            <div className="sticky top-0 bg-slate-900/95 backdrop-blur-md z-10 flex items-center justify-between border-b border-slate-800 pb-3 -mt-1 pt-1 shrink-0">
-              <div className="flex items-center gap-2">
-                <UserPlus className="w-5 h-5 text-amber-400" />
-                <h3 className="font-mystic font-bold text-amber-300 text-base sm:text-lg">
-                  Thêm người để xem
-                </h3>
-              </div>
-              <button 
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                className="text-xs text-slate-400 hover:text-white p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 transition"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateNewDossier} className="space-y-3.5 flex-1">
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Họ và tên người xem: <span className="text-rose-400">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newName}
-                  onChange={e => setNewName(e.target.value)}
-                  placeholder="Ví dụ: Nguyễn Văn An, Trần Thị Bích..."
-                  className="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-3.5 py-2 text-sm text-amber-200 placeholder-slate-500 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                  Mối quan hệ (Xem cho ai):
-                </label>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {RELATION_OPTIONS.map(opt => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => setNewRelation(opt.value)}
-                      className={`py-1.5 px-2 rounded-xl text-xs font-bold transition border ${
-                        newRelation === opt.value
-                          ? 'bg-amber-400 text-slate-950 border-amber-400 shadow-md shadow-amber-500/20'
-                          : 'bg-slate-950 text-slate-300 border-slate-700 hover:border-amber-400/40'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Giới tính:</label>
-                  <select
-                    value={newGender}
-                    onChange={e => setNewGender(e.target.value as 'nam' | 'nu')}
-                    className="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none"
-                  >
-                    <option value="nam">Nam mạng</option>
-                    <option value="nu">Nữ mạng</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Giờ sinh:</label>
-                  <select
-                    value={newBirthHour}
-                    onChange={e => setNewBirthHour(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none"
-                  >
-                    <option value="Tý (23h00 - 01h00)">Tý (23h00 - 01h00)</option>
-                    <option value="Sửu (01h00 - 03h00)">Sửu (01h00 - 03h00)</option>
-                    <option value="Dần (03h00 - 05h00)">Dần (03h00 - 05h00)</option>
-                    <option value="Mão (05h00 - 07h00)">Mão (05h00 - 07h00)</option>
-                    <option value="Thìn (07h00 - 09h00)">Thìn (07h00 - 09h00)</option>
-                    <option value="Tỵ (09h00 - 11h00)">Tỵ (09h00 - 11h00)</option>
-                    <option value="Ngọ (11h00 - 13h00)">Ngọ (11h00 - 13h00)</option>
-                    <option value="Mùi (13h00 - 15h00)">Mùi (13h00 - 15h00)</option>
-                    <option value="Thân (15h00 - 17h00)">Thân (15h00 - 17h00)</option>
-                    <option value="Dậu (17h00 - 19h00)">Dậu (17h00 - 19h00)</option>
-                    <option value="Tuất (19h00 - 21h00)">Tuất (19h00 - 21h00)</option>
-                    <option value="Hợi (21h00 - 23h00)">Hợi (21h00 - 23h00)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Ngày sinh Dương lịch (Ngày / Tháng / Năm): <span className="text-rose-400">* Bắt buộc</span>
-                </label>
-                <BirthDateSelector
-                  day={(() => {
-                    const p = (newBirthDate || '').split('-');
-                    return p.length === 3 ? parseInt(p[2], 10) || 0 : 0;
-                  })()}
-                  month={(() => {
-                    const p = (newBirthDate || '').split('-');
-                    return p.length === 3 ? parseInt(p[1], 10) || 0 : 0;
-                  })()}
-                  year={(() => {
-                    const p = (newBirthDate || '').split('-');
-                    return p.length === 3 ? parseInt(p[0], 10) || 0 : 0;
-                  })()}
-                  onChange={(d, m, y) => {
-                    if (d > 0 && m > 0 && y > 0) {
-                      setNewBirthDate(`${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
-                    } else {
-                      setNewBirthDate('');
-                    }
-                  }}
-                  theme="amber"
-                  compact={true}
-                  allowEmpty={true}
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Ghi chú (là ai với bạn...):</label>
-                <input
-                  type="text"
-                  value={newNotes}
-                  onChange={e => setNewNotes(e.target.value)}
-                  placeholder="Ví dụ: Bạn thân, đồng nghiệp, người yêu..."
-                  className="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none"
-                />
-              </div>
-
-              <div className="sticky bottom-0 bg-slate-900/95 backdrop-blur-md pt-3 -mb-1 pb-1 border-t border-slate-800/80 flex gap-2 z-10 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition active:scale-95"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:brightness-110 text-slate-950 text-xs font-extrabold shadow-lg transition active:scale-95"
-                >
-                  Lưu và xem cho người này
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
       {/* Modal Đại Tổng Luận Vận Mệnh Toàn Thư */}
       {synthesisDossier && (
         <Suspense fallback={null}>
@@ -1437,64 +946,6 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
             </div>
             <div className="mt-3 w-full max-h-[70vh] flex items-center justify-center overflow-hidden rounded-2xl bg-slate-950 p-2">
               <img src={previewZoomImage.url} alt="Phóng to" className="max-h-[65vh] max-w-full w-auto h-auto object-contain rounded-xl shadow-lg" />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal Báo Cáo Đồng Bộ Google Firebase Thành Công */}
-      {syncSuccessInfo && (
-        <div 
-          onClick={() => setSyncSuccessInfo(null)}
-          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-fadeIn overflow-y-auto overscroll-contain touch-none"
-        >
-          <div 
-            onClick={e => e.stopPropagation()}
-            className="bg-slate-900 border-2 border-amber-400 rounded-3xl p-5 sm:p-6 max-w-md w-full my-auto shadow-2xl text-center space-y-4 touch-pan-y"
-          >
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 border border-amber-400 flex items-center justify-center text-3xl shadow-lg shadow-amber-500/30">
-              🔥
-            </div>
-
-            <div>
-              <h3 className="font-mystic font-bold text-amber-300 text-lg sm:text-xl">
-                Đã đồng bộ hồ sơ
-              </h3>
-              <p className="text-xs text-slate-300 mt-1">
-                Hồ sơ và các lần xem của bạn đã được sao lưu.
-              </p>
-            </div>
-
-            <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 text-left text-xs space-y-2">
-              <div className="flex justify-between items-center text-slate-400">
-                <span>Số hồ sơ đã lưu:</span>
-                <strong className="text-amber-300">{syncSuccessInfo.count} hồ sơ</strong>
-              </div>
-              <div className="flex justify-between items-center text-slate-400">
-                <span>Thời gian đồng bộ:</span>
-                <span className="text-slate-300">{syncSuccessInfo.time}</span>
-              </div>
-            </div>
-
-            <div className="space-y-2 pt-1">
-              {currentUser?.role === 'admin' && (
-                <a
-                  href={`https://console.firebase.google.com/project/${syncSuccessInfo.project}/firestore`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:brightness-110 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/25 transition active:scale-95"
-                >
-                  <span>Mở Firebase Console Xem Dữ Liệu ↗</span>
-                </a>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setSyncSuccessInfo(null)}
-                className="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition"
-              >
-                Đóng
-              </button>
             </div>
           </div>
         </div>

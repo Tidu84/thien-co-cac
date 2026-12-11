@@ -23,6 +23,17 @@ export function isForbiddenDossierName(name: string): boolean {
 }
 
 /**
+ * Chọn hồ sơ của chính người dùng trong danh sách (đã bỏ xem hộ)
+ */
+function chonHoSoBanThan(list: UserDossier[]): UserDossier | undefined {
+  if (list.length === 0) return undefined;
+  const active = (localStorage.getItem(ACTIVE_NAME_STORAGE_KEY) || '').trim().toLowerCase();
+  return list.find(d => !d.relation || d.relation === 'Bản thân')
+    || list.find(d => d.fullName.trim().toLowerCase() === active)
+    || list[0];
+}
+
+/**
  * Lấy danh sách toàn bộ hồ sơ đương số đã lưu trữ (Tự động dọn dẹp hồ sơ mẫu)
  */
 export function getUserDossiers(): UserDossier[] {
@@ -65,6 +76,10 @@ export function getUserDossiers(): UserDossier[] {
     if (!isAdmin) {
       // Người dùng thành viên đã đăng nhập: Chỉ thấy các hồ sơ thuộc về userId của chính mình
       cleanList = cleanList.filter(d => d.userId && d.userId === currentUser.id);
+      // Đã bỏ chức năng xem hộ: mỗi tài khoản chỉ có một hồ sơ của chính mình.
+      // Hồ sơ người khác lưu từ trước vẫn còn trên máy chủ, chỉ không hiện ra nữa.
+      const self = chonHoSoBanThan(cleanList);
+      return self ? [self] : [];
     }
 
     if (cleanList.length !== list.length) {
@@ -243,11 +258,13 @@ export function upsertUserDossier(info: {
     return targetDossier;
   }
 
-  // ĐÃ ĐĂNG NHẬP: Được phép lưu nhiều hồ sơ (bản thân & xem hộ) và đồng bộ lên Cloud
+  // ĐÃ ĐĂNG NHẬP: mỗi tài khoản chỉ một hồ sơ của chính mình (đã bỏ xem hộ), có đồng bộ lên máy chủ.
+  // Riêng quản trị vẫn giữ nhiều hồ sơ để quản lý.
   const currentUserId = info.userId || currentUser.id;
-  const existingIndex = dossiers.findIndex(
-    d => d.fullName.trim().toLowerCase() === trimmedName.toLowerCase()
-  );
+  const isAdmin = currentUser.role === 'admin';
+  const existingIndex = isAdmin
+    ? dossiers.findIndex(d => d.fullName.trim().toLowerCase() === trimmedName.toLowerCase())
+    : (dossiers.length > 0 ? 0 : -1);
 
   let targetDossier: UserDossier;
 
@@ -257,7 +274,7 @@ export function upsertUserDossier(info: {
       ...dossiers[existingIndex],
       userId: currentUserId !== 'guest' ? currentUserId : (dossiers[existingIndex].userId || 'guest'),
       deviceId: dossiers[existingIndex].deviceId || currentDeviceId,
-      relation: info.relation !== undefined ? info.relation : (dossiers[existingIndex].relation || 'Bản thân'),
+      relation: isAdmin && info.relation !== undefined ? info.relation : (isAdmin ? (dossiers[existingIndex].relation || 'Bản thân') : 'Bản thân'),
       fullName: trimmedName,
       gender: info.gender || dossiers[existingIndex].gender,
       birthDate: info.birthDate || dossiers[existingIndex].birthDate,
@@ -293,7 +310,7 @@ export function upsertUserDossier(info: {
       id: 'dos-' + Date.now(),
       userId: currentUserId,
       deviceId: currentDeviceId,
-      relation: info.relation || 'Bản thân',
+      relation: isAdmin ? (info.relation || 'Bản thân') : 'Bản thân',
       fullName: trimmedName,
       gender: info.gender,
       birthDate: info.birthDate,
