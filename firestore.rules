@@ -33,6 +33,12 @@ service cloud.firestore {
       allow update: if cuaMinh() && ghiCuaMinh();
     }
 
+    // Ngăn "players" là của app khác dùng chung dự án Firebase: giữ nguyên như cũ (mở),
+    // chưa đụng tới để không làm hỏng app đó.
+    match /players/{document=**} {
+      allow read, write: if true;
+    }
+
     // Nút "thử kết nối" của trang quản trị
     match /system_health/{id} {
       allow read, write: if coChia();
