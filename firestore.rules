@@ -1,8 +1,41 @@
 rules_version = '2';
+
+// Thiên Cơ Các: mỗi máy có một chìa khóa riêng (đăng nhập ẩn danh của Firebase).
+// Chìa nào chỉ đọc/ghi/xóa được giấy tờ có ownerUid trùng với chìa đó.
+// Quản trị xem toàn bộ trong Firebase Console, không qua app.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if true;
+    function coChia() {
+      return request.auth != null;
+    }
+    function cuaMinh() {
+      return coChia() && resource.data.ownerUid == request.auth.uid;
+    }
+    function ghiCuaMinh() {
+      return coChia() && request.resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /dossiers/{id} {
+      allow read, delete: if cuaMinh();
+      allow create: if ghiCuaMinh();
+      allow update: if cuaMinh() && ghiCuaMinh();
+    }
+
+    match /divination_records/{id} {
+      allow read, delete: if cuaMinh();
+      allow create: if ghiCuaMinh();
+      allow update: if cuaMinh() && ghiCuaMinh();
+    }
+
+    match /profiles/{id} {
+      allow read, delete: if cuaMinh();
+      allow create: if ghiCuaMinh();
+      allow update: if cuaMinh() && ghiCuaMinh();
+    }
+
+    // Nút "thử kết nối" của trang quản trị
+    match /system_health/{id} {
+      allow read, write: if coChia();
     }
   }
 }

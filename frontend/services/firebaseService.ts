@@ -13,6 +13,7 @@ import {
   where, 
   serverTimestamp 
 } from 'firebase/firestore';
+import { getAuth, signInAnonymously } from 'firebase/auth';
 import { UserDossier, DivinationRecord } from '../types';
 import { getCurrentUser, getDeviceId } from './authService';
 
@@ -144,6 +145,39 @@ export function getFirebaseDb(): Firestore | null {
 }
 
 /**
+ * Chìa khóa riêng của máy với Firebase: đăng nhập ẩn danh một lần (Firebase tự nhớ trên máy).
+ * Kho chỉ cho mỗi chìa đọc/ghi giấy tờ có ownerUid trùng với nó (xem firestore.rules).
+ */
+let chuMayPromise: Promise<string | null> | null = null;
+
+export function layChuMay(): Promise<string | null> {
+  if (chuMayPromise) return chuMayPromise;
+  const app = getFirebaseApp();
+  if (!app) return Promise.resolve(null);
+  chuMayPromise = (async () => {
+    try {
+      const auth = getAuth(app);
+      await auth.authStateReady();
+      if (auth.currentUser) return auth.currentUser.uid;
+      const cred = await signInAnonymously(auth);
+      return cred.user.uid;
+    } catch (e) {
+      console.warn('[Firebase] Chưa lấy được chìa khóa máy:', e);
+      chuMayPromise = null;
+      return null;
+    }
+  })();
+  return chuMayPromise;
+}
+
+async function layDbCoChuMay(): Promise<{ db: Firestore; uid: string } | null> {
+  const db = getFirebaseDb();
+  if (!db) return null;
+  const uid = await layChuMay();
+  return uid ? { db, uid } : null;
+}
+
+/**
  * Kiểm tra xem Firebase đã được thiết lập đủ thông tin hay chưa
  */
 export function isFirebaseConfigured(): boolean {
@@ -164,6 +198,9 @@ export async function testFirebaseConnection(): Promise<{ success: boolean; mess
   }
 
   try {
+    if (!(await layChuMay())) {
+      return { success: false, message: 'Chưa bật đăng nhập ẩn danh trên Firebase.' };
+    }
     const pingRef = doc(db, 'system_health', 'ping');
     await setDoc(pingRef, {
       status: 'online',
@@ -203,16 +240,9 @@ export async function testFirebaseConnection(): Promise<{ success: boolean; mess
  * Quy tắc bảo mật Firestore (Security Rules) 1-Click Copy
  */
 export function getFirestoreRules(): string {
-  return `rules_version = '2';
-
-service cloud.firestore {
-  match /databases/{database}/documents {
-    // Cho phép đọc/ghi dữ liệu hồ sơ và quẻ bói an toàn
-    match /{document=**} {
-      allow read, write: if true;
-    }
-  }
-}`;
+  // Bản chuẩn nằm ở firestore.rules trong mã nguồn; đây chỉ để quản trị xem nhanh.
+  return `Mỗi máy chỉ đọc/ghi được hồ sơ và quẻ có ownerUid là chìa khóa của chính máy đó.
+Xem đầy đủ trong tệp firestore.rules của mã nguồn.`;
 }
 
 /**
@@ -226,8 +256,9 @@ export async function pushDossierToFirebaseAsync(dossier: UserDossier, userId?: 
     return;
   }
 
-  const db = getFirebaseDb();
-  if (!db) return;
+  const kho = await layDbCoChuMay();
+  if (!kho) return;
+  const { db, uid } = kho;
 
   const currentDeviceId = dossier.deviceId || getDeviceId();
   const resolvedUserId = userId || dossier.userId || currentUser.id;
@@ -235,6 +266,7 @@ export async function pushDossierToFirebaseAsync(dossier: UserDossier, userId?: 
   try {
     const ref = doc(db, 'dossiers', dossier.id);
     await setDoc(ref, {
+      ownerUid: uid,
       id: dossier.id,
       userId: resolvedUserId,
       deviceId: currentDeviceId,
@@ -272,8 +304,9 @@ export async function pushDossierToFirebaseAsync(dossier: UserDossier, userId?: 
  * Xóa một hồ sơ trên Firestore
  */
 export async function deleteDossierFromFirebase(dossierId: string): Promise<void> {
-  const db = getFirebaseDb();
-  if (!db) return;
+  const kho = await layDbCoChuMay();
+  if (!kho) return;
+  const { db, uid } = kho;
 
   try {
     const ref = doc(db, 'dossiers', dossierId);
@@ -353,10 +386,11 @@ export async function syncDossiersWithFirebase(localDossiers: UserDossier[]): Pr
     return localDossiers;
   }
 
-  const db = getFirebaseDb();
-  if (!db) {
+  const kho = await layDbCoChuMay();
+  if (!kho) {
     return localDossiers;
   }
+  const { db, uid } = kho;
 
   const currentDeviceId = getDeviceId();
 
@@ -364,8 +398,8 @@ export async function syncDossiersWithFirebase(localDossiers: UserDossier[]): Pr
     const dossiersCol = collection(db, 'dossiers');
     const cloudDocsMap = new Map<string, any>();
 
-    // 1. Người dùng đã đăng nhập: Tải các hồ sơ thuộc về tài khoản này
-    const qUser = query(dossiersCol, where('userId', '==', currentUser.id));
+    // 1. Tải các hồ sơ do chính máy này cất (kho chỉ cho đọc giấy tờ của mình)
+    const qUser = query(dossiersCol, where('ownerUid', '==', uid), where('userId', '==', currentUser.id));
     const snapUser = await getDocs(qUser);
     snapUser.forEach(docSnap => cloudDocsMap.set(docSnap.id, docSnap.data()));
 
@@ -463,14 +497,16 @@ export async function pushRecordToFirebaseAsync(record: DivinationRecord): Promi
     return;
   }
 
-  const db = getFirebaseDb();
-  if (!db) return;
+  const kho = await layDbCoChuMay();
+  if (!kho) return;
+  const { db, uid } = kho;
 
   const currentDeviceId = record.deviceId || getDeviceId();
 
   try {
     const ref = doc(db, 'divination_records', record.id);
     await setDoc(ref, {
+      ownerUid: uid,
       id: record.id,
       userId: record.userId || currentUser?.id || 'guest',
       deviceId: currentDeviceId,
@@ -493,8 +529,9 @@ export async function pushRecordToFirebaseAsync(record: DivinationRecord): Promi
  * Xóa quẻ trên Firestore
  */
 export async function deleteRecordFromFirebase(recordId: string): Promise<void> {
-  const db = getFirebaseDb();
-  if (!db) return;
+  const kho = await layDbCoChuMay();
+  if (!kho) return;
+  const { db, uid } = kho;
 
   try {
     const ref = doc(db, 'divination_records', recordId);
@@ -508,12 +545,14 @@ export async function deleteRecordFromFirebase(recordId: string): Promise<void> 
  * Đẩy tài khoản người dùng đăng ký lên Firestore
  */
 export async function pushProfileToFirebaseAsync(user: any): Promise<void> {
-  const db = getFirebaseDb();
-  if (!db) return;
+  const kho = await layDbCoChuMay();
+  if (!kho) return;
+  const { db, uid } = kho;
 
   try {
     const ref = doc(db, 'profiles', user.id);
     await setDoc(ref, {
+      ownerUid: uid,
       id: user.id,
       username: user.username,
       fullName: user.fullName,
