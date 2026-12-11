@@ -1,6 +1,8 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { DivinationRecord } from '../types';
-import { Bookmark, Trash2, Calendar, FileText, Download, Upload, HardDrive, User, Search, Filter, Eye } from 'lucide-react';
+import { Bookmark, Trash2, Calendar, FileText, Download, Upload, HardDrive, User, Search, Filter, Eye, Copy, Check } from 'lucide-react';
+import { getOrCreateDeviceId } from '../services/authService';
+import { getActiveDossier, getUserDossiers, upsertUserDossier } from '../services/dossierService';
 
 interface HistoryProps {
   records: DivinationRecord[];
@@ -19,6 +21,23 @@ export const HistoryModal: React.FC<HistoryProps> = ({
   const [selectedPersonFilter, setSelectedPersonFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [maMay] = useState<string>(() => getOrCreateDeviceId());
+  const [daChep, setDaChep] = useState(false);
+
+  const chepMaMay = async () => {
+    try {
+      await navigator.clipboard.writeText(maMay);
+    } catch {
+      const o = document.createElement('textarea');
+      o.value = maMay;
+      document.body.appendChild(o);
+      o.select();
+      try { document.execCommand('copy'); } catch {}
+      o.remove();
+    }
+    setDaChep(true);
+    window.setTimeout(() => setDaChep(false), 1800);
+  };
 
   useEffect(() => {
     if (previewImage) {
@@ -32,11 +51,13 @@ export const HistoryModal: React.FC<HistoryProps> = ({
 
   // Xuất file JSON để lưu vĩnh viễn về máy
   const handleExportBackup = () => {
-    if (records.length === 0) {
-      alert("Chưa có quẻ nào để xuất dữ liệu!");
+    const hoSo = getActiveDossier() || getUserDossiers()[0] || null;
+    if (records.length === 0 && !hoSo) {
+      alert("Chưa có gì để tải về!");
       return;
     }
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(records, null, 2));
+    const banSao = { ungDung: 'Thien Co Cac', phienBan: 2, maMay, ngayTai: new Date().toISOString(), hoSo, records };
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(banSao, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute("href", dataStr);
     downloadAnchor.setAttribute("download", `Thien_Co_Cac_So_Van_Menh_${new Date().toISOString().slice(0, 10)}.json`);
@@ -54,9 +75,18 @@ export const HistoryModal: React.FC<HistoryProps> = ({
     reader.onload = (event) => {
       try {
         const parsed = JSON.parse(event.target?.result as string);
-        if (Array.isArray(parsed) && onImportRecords) {
-          onImportRecords(parsed);
-          alert(`Đã khôi phục thành công ${parsed.length} quẻ vận mệnh vào sổ tay!`);
+        // Bản sao cũ là một danh sách quẻ; bản mới có thêm mã máy và hồ sơ
+        const dsQue = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.records) ? parsed.records : null);
+        if (dsQue && onImportRecords) {
+          const hoSo = !Array.isArray(parsed) ? parsed.hoSo : null;
+          let daMoHoSo = false;
+          if (hoSo && typeof hoSo.fullName === 'string' && hoSo.fullName.trim() && !getActiveDossier()) {
+            const { id, userId, deviceId, syncStatus, createdDate, lastUpdated, recordsCount, ...thongTin } = hoSo;
+            upsertUserDossier({ ...thongTin, relation: 'Bản thân' });
+            daMoHoSo = true;
+          }
+          onImportRecords(dsQue.map((r: DivinationRecord) => ({ ...r, deviceId: r.deviceId || maMay })));
+          alert(`Đã mở lại ${dsQue.length} lần xem${daMoHoSo ? ' và hồ sơ của bạn' : ''}.`);
         } else {
           alert("Tệp sao lưu không đúng định dạng.");
         }
@@ -97,8 +127,19 @@ export const HistoryModal: React.FC<HistoryProps> = ({
             </h3>
             <div className="text-xs sm:text-sm text-slate-300 space-y-1.5 leading-relaxed">
               <p>
-                💾 <strong className="text-amber-200">Lưu trên máy bạn:</strong> Hồ sơ và các lần xem được lưu tự động trên máy bạn đang dùng, xếp theo tên từng người. Khi bạn đăng nhập tài khoản, bản sao được lưu thêm lên máy chủ của Thiên Cơ Các để dùng được trên máy khác. Bạn có thể tải tệp sao lưu về hoặc xóa bất cứ lúc nào.
+                💾 <strong className="text-amber-200">Lưu ngay trên máy này:</strong> Không cần đăng nhập. Lần đầu mở app, máy bạn được cấp một mã riêng, hồ sơ và các lần xem tự cất theo mã đó. Đổi máy thì tải bản sao về rồi mở lại ở máy mới. Muốn tự có trên máy khác thì đăng nhập.
               </p>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <span className="text-slate-400">Mã máy của bạn:</span>
+                <span className="font-mono font-bold tracking-wider text-amber-200 bg-slate-950/60 border border-amber-400/30 rounded-lg px-2.5 py-1">{maMay}</span>
+                <button
+                  onClick={chepMaMay}
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-xs font-semibold active:scale-95"
+                >
+                  {daChep ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{daChep ? 'Đã chép' : 'Chép mã'}</span>
+                </button>
+              </div>
             </div>
 
             {/* Quick backup buttons */}

@@ -9,7 +9,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { HomeMenu } from './components/HomeMenu';
 import { BottomBar } from './components/BottomBar';
 import { HoiMotLan, daCoNgaySinh } from './components/HoiMotLan';
-import { getCurrentUser } from './services/authService';
+import { getCurrentUser, getOrCreateDeviceId } from './services/authService';
 import { getUserDossiers, syncDossierRecordCounts, syncDossiersWithCloudNow } from './services/dossierService';
 import { pushRecordToCloudAsync, deleteRecordFromCloud } from './services/cloudStorageService';
 import { pushRecordToFirebaseAsync, deleteRecordFromFirebase } from './services/firebaseService';
@@ -44,6 +44,9 @@ export default function App() {
 
   // Hỏi ngày sinh một lần: các mục cần ngày sinh sẽ hỏi trước nếu chưa có
   const [hoiMotLan, setHoiMotLan] = useState<{ tabCho: NavTab | null } | null>(null);
+
+  // Mã máy: tạo ngay lần đầu mở app, hồ sơ và sổ gắn theo mã này, không cần đăng nhập
+  useEffect(() => { getOrCreateDeviceId(); }, []);
 
   useEffect(() => {
     try {
@@ -142,6 +145,7 @@ export default function App() {
       id: Date.now().toString(),
       ...item,
       personName: item.personName || defaultPersonName || 'Hữu Duyên Khách',
+      deviceId: getOrCreateDeviceId(),
       date: new Date().toLocaleString('vi-VN')
     };
     setSavedRecords(prev => {

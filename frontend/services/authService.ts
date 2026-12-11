@@ -29,18 +29,37 @@ const NOTIFICATIONS_KEY = 'thien_co_cac_admin_notifications';
 const DEVICE_ID_KEY = 'thien_co_cac_device_id';
 
 /**
- * Lấy hoặc khởi tạo Device ID định danh duy nhất cho máy/thiết bị này
+ * Mã máy: tạo một lần khi mở app lần đầu, cất trên máy người dùng, không cần đăng nhập.
+ * Dạng dễ đọc TCC-XXXX-XXXX (bỏ các chữ dễ nhầm 0/O, 1/I/L). Máy đã có mã cũ thì giữ nguyên
+ * để hồ sơ và sổ cũ vẫn khớp.
  */
+const BANG_CHU_MA_MAY = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+
+function taoMaMayMoi(): string {
+  const so = new Uint8Array(8);
+  try {
+    crypto.getRandomValues(so);
+  } catch {
+    for (let i = 0; i < so.length; i++) so[i] = Math.floor(Math.random() * 256);
+  }
+  const chu = Array.from(so, b => BANG_CHU_MA_MAY[b % BANG_CHU_MA_MAY.length]).join('');
+  return `TCC-${chu.slice(0, 4)}-${chu.slice(4)}`;
+}
+
+let maMayTam: string | null = null;
+
 export function getOrCreateDeviceId(): string {
   try {
     let id = localStorage.getItem(DEVICE_ID_KEY);
     if (!id) {
-      id = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 9);
+      id = taoMaMayMoi();
       localStorage.setItem(DEVICE_ID_KEY, id);
     }
     return id;
   } catch {
-    return 'dev_fallback';
+    // Trình duyệt chặn lưu trữ (chế độ ẩn danh...): dùng tạm một mã cho lần mở này.
+    if (!maMayTam) maMayTam = taoMaMayMoi();
+    return maMayTam;
   }
 }
 
@@ -48,10 +67,59 @@ export function getDeviceId(): string {
   return getOrCreateDeviceId();
 }
 
-// Cấu hình tài khoản Quản Trị Viên Hệ Thống (Bảo mật tối cao, không lộ ra UI hay Export)
-const ADMIN_EMAIL = 'tidu888@gmail.com';
+// Tài khoản quản trị: chỉ có tên đăng nhập ở đây. Mật khẩu KHÔNG nằm trong app,
+// máy chủ kiểm qua /api/quan-tri (biến ADMIN_PASSWORD đặt trên Vercel / backend/.env).
+const ADMIN_EMAIL = 'tidu888@gmail.com'; // chỉ dùng để nhận thư báo có người đăng ký
 const ADMIN_USERNAMES = ['tidu', 'admin'];
-const ADMIN_PASSWORDS = ['Tidudaulau'];
+const APP_PROXY_HEADER = '92Duj0VCLcRcFpuPQ1ywxI33dJsDwGU9';
+
+async function kiemQuanTriOMayChu(matKhau: string): Promise<'dung' | 'sai' | 'loi'> {
+  try {
+    const res = await fetch('/api/quan-tri', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-App-Proxy': APP_PROXY_HEADER },
+      body: JSON.stringify({ matKhau }),
+    });
+    if (res.ok) return 'dung';
+    if (res.status === 401) return 'sai';
+    return 'loi';
+  } catch {
+    return 'loi';
+  }
+}
+
+// Mật khẩu người dùng: băm PBKDF2 (WebCrypto) có muối, không lưu dạng đọc ngược được.
+const SO_VONG_BAM = 150000;
+const sangB64 = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b as ArrayBuffer)));
+const tuB64 = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+async function bamMatKhau(matKhau: string, muoi: Uint8Array, soVong: number): Promise<string> {
+  const khoa = await crypto.subtle.importKey('raw', new TextEncoder().encode(matKhau), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: muoi, iterations: soVong }, khoa, 256);
+  return sangB64(bits);
+}
+
+export async function taoBanBamMatKhau(matKhau: string): Promise<string> {
+  const muoi = crypto.getRandomValues(new Uint8Array(16));
+  return `pbkdf2$${SO_VONG_BAM}$${sangB64(muoi)}$${await bamMatKhau(matKhau, muoi, SO_VONG_BAM)}`;
+}
+
+/** Đúng hay sai. Bản lưu kiểu cũ (base64) vẫn nhận; đúng thì báo cần đổi sang bản băm. */
+export async function kiemMatKhau(matKhau: string, banLuu: string | null): Promise<{ dung: boolean; canDoi: boolean }> {
+  if (!banLuu) return { dung: false, canDoi: false };
+  if (banLuu.startsWith('pbkdf2$')) {
+    const [, vong, muoi, bam] = banLuu.split('$');
+    const tinh = await bamMatKhau(matKhau, tuB64(muoi), Number(vong));
+    let khac = tinh.length ^ bam.length;
+    for (let i = 0; i < Math.min(tinh.length, bam.length); i++) khac |= tinh.charCodeAt(i) ^ bam.charCodeAt(i);
+    return { dung: khac === 0, canDoi: false };
+  }
+  try {
+    return { dung: atob(banLuu) === matKhau, canDoi: true };
+  } catch {
+    return { dung: false, canDoi: false };
+  }
+}
 
 export function isReservedAdminUsername(username: string): boolean {
   const u = (username || '').trim().toLowerCase();
@@ -218,11 +286,13 @@ export async function registerUser(params: {
     avatar: '☯️'
   };
 
-  // Lưu danh sách người dùng (mã hóa cơ bản mật khẩu)
+  // Lưu mật khẩu dạng băm (không đọc ngược được)
   const passwordKey = `pwd_${newUser.id}`;
   try {
-    localStorage.setItem(passwordKey, btoa(params.password));
-  } catch {}
+    localStorage.setItem(passwordKey, await taoBanBamMatKhau(params.password));
+  } catch {
+    return { success: false, message: 'Máy này chưa cho lưu mật khẩu an toàn, bạn thử trình duyệt khác nhé.' };
+  }
 
   users.unshift(newUser);
   saveUsers(users);
@@ -256,11 +326,11 @@ export async function loginUser(
     return { success: false, message: 'Vui lòng nhập tên đăng nhập/email và mật khẩu!' };
   }
 
-  // 1. Kiểm tra tài khoản Quản Trị Viên Hệ Thống
-  const isAdminMatch = (ADMIN_USERNAMES.includes(inputClean) || inputClean === ADMIN_EMAIL.toLowerCase()) &&
-    ADMIN_PASSWORDS.includes(passwordInput);
-
-  if (isAdminMatch) {
+  // 1. Tài khoản quản trị: mật khẩu do máy chủ kiểm
+  if (ADMIN_USERNAMES.includes(inputClean)) {
+    const kq = await kiemQuanTriOMayChu(passwordInput);
+    if (kq === 'loi') return { success: false, message: 'Chưa kiểm được lúc này, bạn thử lại sau ít phút nhé.' };
+    if (kq === 'sai') return { success: false, message: 'Mật khẩu không chính xác, vui lòng kiểm tra lại!' };
     const adminUser: AuthUser = {
       id: 'admin-master',
       username: 'admin',
@@ -286,10 +356,13 @@ export async function loginUser(
 
   const passwordKey = `pwd_${matchedUser.id}`;
   const storedHash = localStorage.getItem(passwordKey);
-  const isPasswordCorrect = storedHash ? (atob(storedHash) === passwordInput) : true;
+  const { dung, canDoi } = await kiemMatKhau(passwordInput, storedHash);
 
-  if (!isPasswordCorrect) {
+  if (!dung) {
     return { success: false, message: 'Mật khẩu không chính xác, vui lòng kiểm tra lại!' };
+  }
+  if (canDoi) {
+    try { localStorage.setItem(passwordKey, await taoBanBamMatKhau(passwordInput)); } catch {}
   }
 
   setCurrentUser(matchedUser);

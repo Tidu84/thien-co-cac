@@ -12,6 +12,7 @@ import rateLimit from 'express-rate-limit';
 import { WebSocketServer, WebSocket } from 'ws';
 import { buildTuongPhapPrompt } from './tuongPhap.js';
 import { buildThayLuan } from './thayLuan.js';
+import { kiemMatKhauQuanTri, choChut } from './kiemQuanTri.js';
 
 const app = express();
 app.use(express.json({limit: process?.env?.API_PAYLOAD_MAX_SIZE || "7mb"}));
@@ -603,6 +604,20 @@ app.post('/api/xem-tuong', async (req, res) => {
     console.error('[Xem tuong] Error', error);
     return res.status(500).json({ error: 'internal' });
   }
+});
+
+// Kiểm mật khẩu quản trị (mật khẩu đặt trong backend/.env, biến ADMIN_PASSWORD)
+app.post('/api/quan-tri', rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false }), async (req, res) => {
+  if (req.headers['x-app-proxy'] !== PROXY_HEADER) {
+    return res.status(403).json({ error: 'forbidden' });
+  }
+  const kq = kiemMatKhauQuanTri((req.body || {}).matKhau);
+  if (kq === 'chua_dat') return res.status(503).json({ error: 'chua_dat_mat_khau' });
+  if (kq === 'sai') {
+    await choChut(800);
+    return res.status(401).json({ ok: false });
+  }
+  return res.json({ ok: true });
 });
 
 // Thầy luận các môn: giao diện chỉ gửi loại môn + dữ liệu người xem, lời dặn máy luận ghép ở đây (thayLuan.js)
