@@ -6,6 +6,14 @@ import { explainIChingWithGemini } from '../services/geminiService';
 import { getActiveDossierName } from '../services/dossierService';
 import { RotateCcw, Loader2, CheckCircle2, Sparkles } from 'lucide-react';
 import { cuonToi } from '../services/cuonToi';
+import { HAO_TU, LoiHao } from '../constants/haoTu';
+
+/** Lời các hào đổi; đổi cả 6 hào ở quẻ Càn/Khôn thì đọc hào Dụng. */
+function loiHaoDoi(so: number, vachDoi: number[]): LoiHao[] {
+  const ds = HAO_TU[so] || [];
+  if (vachDoi.length === 6 && ds[6]) return [ds[6]];
+  return vachDoi.map((v) => ds[v - 1]).filter(Boolean);
+}
 
 interface IChingProps {
   initialQuestion?: string;
@@ -123,6 +131,8 @@ export const IChingDivination: React.FC<IChingProps> = ({ initialQuestion = '', 
     setLoadingAi(true);
     cuonToi(ketQuaRef);
 
+    const haoDoi = loiHaoDoi(primaryNumber, changingLines);
+    const yHao = haoDoi.length ? ` Lời hào đổi: ${haoDoi.map((h) => `${h.vi} (${h.han}) ${h.y}`).join(' ')}` : '';
     const yQueBien = changedNumber
       ? ` Có vạch đổi ở vị trí ${changingLines.join(', ')} (đếm từ dưới lên), quẻ chuyển sang ${tenQue(changedNumber)}: ${HEXAGRAMS_MAP[changedNumber]?.meaning || ''}.`
       : '';
@@ -130,7 +140,7 @@ export const IChingDivination: React.FC<IChingProps> = ({ initialQuestion = '', 
       question,
       info.name,
       du6.map((l) => l.value),
-      info.meaning + yQueBien
+      info.meaning + yQueBien + yHao
     );
     setLoadingAi(false);
 
@@ -366,6 +376,21 @@ export const IChingDivination: React.FC<IChingProps> = ({ initialQuestion = '', 
               <span className="text-[12px] font-bold text-amber-400 block mb-1">Ý lời quẻ theo Kinh Dịch</span>
               <p className="text-sm text-amber-100 leading-relaxed">{result.originalJudgement}</p>
             </div>
+
+            {queBien && loiHaoDoi(result.hexagramNumber, queBien.vachDoi).length > 0 && (
+              <div className="p-3.5 bg-sky-500/10 border-l-4 border-sky-400 rounded-r-xl mb-4">
+                <span className="text-[12px] font-bold text-sky-300 block mb-1">Lời hào đang đổi</span>
+                <ul className="space-y-2.5">
+                  {loiHaoDoi(result.hexagramNumber, queBien.vachDoi).map((h) => (
+                    <li key={h.vi} className="text-sm text-sky-50 leading-relaxed">
+                      <strong className="text-sky-200">{h.vi}:</strong> {h.y}
+                      <span className="block text-[12.5px] text-slate-400 mt-0.5" lang="zh-Hant">{h.han}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-[11.5px] text-slate-500 mt-2">Nguyên văn Chu Dịch, lời giảng theo nghĩa thông dụng.</p>
+              </div>
+            )}
 
             {queBien && (
               <div className="p-3.5 bg-purple-500/10 border-l-4 border-purple-400 rounded-r-xl mb-4">

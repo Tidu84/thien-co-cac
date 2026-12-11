@@ -23,9 +23,11 @@ const NGUON: Record<MonXem, { nguon: Nguon[]; ghiChu: string }> = {
     nguon: [
       { label: 'Ngô Tất Tố dịch và chú giải, Kinh Dịch' },
       { label: 'Chu Dịch (周易), bản chữ Hán', url: 'https://zh.wikisource.org/wiki/%E5%91%A8%E6%98%93' },
+      { label: 'Chu Dịch, bản chữ Hán của Project Gutenberg (số 25501)', url: 'https://www.gutenberg.org/ebooks/25501' },
+      { label: 'James Legge dịch, The Yi King (Sacred Books of the East, tập 16, 1882)', url: 'https://en.wikisource.org/wiki/Sacred_Books_of_the_East/Volume_16' },
       { label: 'Cách gieo quẻ bằng ba đồng xu (Wikipedia: I Ching divination)', url: 'https://en.wikipedia.org/wiki/I_Ching_divination' },
     ],
-    ghiChu: 'Gieo ba đồng xu sáu lần là lối gieo quẻ dân gian lâu đời; tên quẻ và ý lời quẻ theo Chu Dịch. Kim Quy là tên gọi cho vui, lời bàn chỉ để tham khảo.',
+    ghiChu: 'Gieo ba đồng xu sáu lần là lối gieo quẻ dân gian lâu đời; tên quẻ và ý lời quẻ theo Chu Dịch. Lời hào lấy nguyên văn Chu Dịch, đối chiếu hai bản chữ Hán, lời giảng theo nghĩa thông dụng. Kim Quy là tên gọi cho vui, lời bàn chỉ để tham khảo.',
   },
   tarot: {
     nguon: [
