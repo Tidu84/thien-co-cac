@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { TimHieuThem } from './NguonThamKhao';
+import React, { useState, useEffect, useRef } from 'react';
+import { KhoiGap } from './NguonThamKhao';
+import { cuonToi } from '../services/cuonToi';
 import { useAppVoice } from '../contexts/VoiceContext';
 import { TuViProfile, TuViPalace, NavTab } from '../types';
 import { calculateTuViChart } from '../services/tuviEngine';
@@ -85,7 +86,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
       const saved = localStorage.getItem('thien_co_cac_user_name');
       if (saved && saved.trim()) return saved.trim();
     } catch {}
-    return 'Người tuổi Giáp Tý';
+    return '';
   });
   const [gender, setGender] = useState<'nam' | 'nu'>('nam');
   const [birthHour, setBirthHour] = useState('Thìn (07h00 - 09h00)');
@@ -94,6 +95,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
   const [isVoiceSpeaking, setIsVoiceSpeaking] = useState(false);
   const [currentlySpeakingSection, setCurrentlySpeakingSection] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const ketQuaRef = useRef<HTMLDivElement | null>(null);
   const [readingResult, setReadingResult] = useState<string | null>(null);
   const [parsedSections, setParsedSections] = useState<ParsedTuViSections | null>(null);
   const [activeTopic, setActiveTopic] = useState<'thayPhan' | 'banMenh' | 'congDanh' | 'tinhDuyen' | 'vanHan' | 'nhanXet'>('thayPhan');
@@ -340,6 +342,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
     }
 
     setLoading(true);
+    cuonToi(ketQuaRef);
 
     let chart;
     try {
@@ -418,6 +421,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
     setParsedSections(parsed);
     setActiveTopic('thayPhan');
     setLoading(false);
+    cuonToi(ketQuaRef);
 
     // TỰ ĐỘNG LƯU VÀO SỔ TAY VẬN MỆNH & HỒ SƠ ĐƯƠNG SỐ (AUTO-SAVE 100%)
     onSaveResult({
@@ -807,6 +811,15 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
         )}
       </div>
 
+      <div ref={ketQuaRef} className="scroll-mt-20" />
+      {loading && (
+        <div className="p-6 rounded-2xl bg-purple-950/40 border border-purple-500/30 flex flex-col items-center gap-3 text-center" role="status">
+          <Loader2 className="w-8 h-8 text-amber-400 animate-spin" />
+          <p className="text-base text-amber-200 font-semibold">Thầy đang xem lá số...</p>
+          <p className="text-[13px] text-slate-400">Chờ chừng một phút, thầy xem xong sẽ hiện ngay ở đây.</p>
+        </div>
+      )}
+
       {/* KẾT QUẢ AN SAO VÀ CÁC PHẦN BÌNH GIẢI NGẮN GỌN VỚI GIỌNG THẦY BÓI */}
       {profileSummary && parsedSections && (
         <div className="space-y-6">
@@ -968,6 +981,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
 
           </div>
 
+          <KhoiGap icon="📅" tieuDe="Vận hạn sắp tới" moTa="Mười năm này, năm nay và năm tới nên làm gì">
           {profileSummary && parsedSections && (
             <section className="relative overflow-hidden rounded-3xl border border-purple-400/40 bg-gradient-to-br from-slate-950 via-indigo-950/60 to-slate-950 p-5 shadow-xl sm:p-7 space-y-5">
               <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-purple-500/10 blur-3xl" />
@@ -1014,8 +1028,10 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
               </div>
             </section>
           )}
+          </KhoiGap>
 
           {/* BẢNG CHI TIẾT LÝ GIẢI BẢN MỆNH CẢ ĐỜI (LIFELONG DESTINY DOSSIER) */}
+          <KhoiGap icon="📖" tieuDe="Đọc lá số cả đời" moTa="Tuổi trẻ, trung niên, về già và chuyện chính của đời người">
           {lifeDossier && (
             <div className="bg-slate-950/95 border-2 border-amber-400/60 rounded-3xl p-5 sm:p-7 shadow-2xl space-y-6 backdrop-blur-xl relative overflow-hidden">
               {/* Glowing decorative ambient */}
@@ -1284,9 +1300,10 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
 
             </div>
           )}
+          </KhoiGap>
 
           {/* 12 Cung Tử Vi Matrix */}
-          <TimHieuThem title="Tìm hiểu thêm: các sao ở 12 cung">
+          <KhoiGap icon="🔭" tieuDe="Các sao ở 12 cung" moTa="Cho ai muốn xem kỹ lá số">
             <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-mystic text-lg font-bold text-amber-300 flex items-center gap-2">
@@ -1323,9 +1340,10 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                 ))}
               </div>
             </div>
-          </TimHieuThem>
+          </KhoiGap>
 
           {/* KHU VỰC BƯỚC TIẾP THEO: XEM TIẾP SÂU HƠN HOẶC XEM CÁI KHÁC */}
+          <KhoiGap icon="🧭" tieuDe="Hỏi thêm thầy, xem tiếp" moTa="Đại vận từng mười năm, hỏi riêng một việc, hoặc xem môn khác">
           <div className="bg-slate-950/95 border-2 border-amber-400/60 rounded-3xl p-5 sm:p-7 shadow-2xl space-y-6 backdrop-blur-xl relative overflow-hidden">
             {/* Background glowing ambient effect */}
             <div className="absolute -top-24 -right-24 w-72 h-72 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -1463,7 +1481,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                       <span className="text-emerald-400 text-xs font-semibold">Hỏi việc</span>
                     </div>
                     <h5 className="font-mystic font-bold text-sm text-emerald-200 mt-2">
-                      3. Gieo quẻ hỏi việc gấp
+                      3. Hỏi Kim Quy việc gấp
                     </h5>
                     <p className="text-xs text-slate-300 mt-1 line-clamp-2">
                       Đang phân vân chuyện làm ăn, đổi việc hay ký giấy tờ? Gieo ba đồng xu xin một quẻ.
@@ -1475,7 +1493,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                       className="w-full py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/50 text-xs font-bold transition flex items-center justify-center gap-1.5 active:scale-95"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
-                      <span>Gieo quẻ ngay</span>
+                      <span>Xoa mai rùa xin quẻ</span>
                     </button>
                   </div>
                 </div>
@@ -1908,7 +1926,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                       </div>
                       <div className="flex items-center justify-between">
                         <h4 className="font-mystic font-bold text-emerald-300 text-sm group-hover:text-emerald-200">
-                          Gieo quẻ hỏi việc gấp
+                          Hỏi Kim Quy việc gấp
                         </h4>
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold">
                           64 Quẻ
@@ -2008,6 +2026,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
               </div>
             )}
           </div>
+          </KhoiGap>
 
         </div>
       )}

@@ -7,10 +7,10 @@ interface HomeMenuProps {
 
 type Muc = { tab: NavTab; icon: string; ten: string; moTa: string; subMode?: 'face' | 'palm' | 'body' };
 
-const MUC_CHINH: Muc = { tab: 'tuvi', icon: '📜', ten: 'Xem lá số Tử Vi', moTa: 'Nhập ngày giờ sinh, thầy xem cả đời cho bạn' };
+const MUC_HANG_NGAY: Muc = { tab: 'iching', icon: '🐢', ten: 'Kim Quy chỉ lối', moTa: 'Hôm nay nên làm gì? Xoa mai rùa sáu lần, rùa thần chỉ cho một quẻ' };
+const MUC_CHINH: Muc = { tab: 'tuvi', icon: '📜', ten: 'Xem lá số Tử Vi', moTa: 'Thầy xem cả đời cho bạn theo ngày giờ sinh' };
 const CAC_MUC: Muc[] = [
   { tab: 'facepalm', icon: '✋', ten: 'Chỉ tay, tướng mặt', moTa: 'Chụp một tấm ảnh là xem được', subMode: 'palm' },
-  { tab: 'iching', icon: '🪙', ten: 'Gieo quẻ', moTa: 'Hỏi nhanh một việc đang phân vân' },
   { tab: 'love_match', icon: '💞', ten: 'Hợp duyên', moTa: 'Hai người có hợp nhau không' },
   { tab: 'numerology', icon: '🔢', ten: 'Thần số học', moTa: 'Con số ẩn trong ngày sinh' },
 ];
@@ -28,6 +28,18 @@ export const HomeMenu: React.FC<HomeMenuProps> = ({ onNavigateTab }) => {
       <div className="grid grid-cols-2 gap-3">
         <button
           type="button"
+          onClick={() => mo(MUC_HANG_NGAY)}
+          className="col-span-2 flex items-center gap-4 p-4 rounded-2xl text-left bg-gradient-to-br from-emerald-900/70 via-teal-950/80 to-slate-950 border border-emerald-500/50 shadow-lg shadow-emerald-900/30 active:scale-[0.98] transition"
+        >
+          <span className="text-[40px] leading-none" aria-hidden="true">{MUC_HANG_NGAY.icon}</span>
+          <span>
+            <span className="block text-[11.5px] font-semibold text-emerald-300/90 uppercase tracking-wide">Quẻ hôm nay</span>
+            <span className="block text-lg font-semibold text-emerald-100">{MUC_HANG_NGAY.ten}</span>
+            <span className="block text-[13px] text-emerald-100/70 leading-snug">{MUC_HANG_NGAY.moTa}</span>
+          </span>
+        </button>
+        <button
+          type="button"
           onClick={() => mo(MUC_CHINH)}
           className="col-span-2 flex items-center gap-3.5 p-4 rounded-2xl text-left bg-gradient-to-br from-amber-900/70 to-amber-950/80 border border-amber-600/50 active:scale-[0.98] transition"
         >
@@ -37,12 +49,12 @@ export const HomeMenu: React.FC<HomeMenuProps> = ({ onNavigateTab }) => {
             <span className="block text-[13px] text-amber-100/70 leading-snug">{MUC_CHINH.moTa}</span>
           </span>
         </button>
-        {CAC_MUC.map(m => (
+        {CAC_MUC.map((m, i) => (
           <button
             key={m.tab}
             type="button"
             onClick={() => mo(m)}
-            className="flex flex-col gap-1.5 min-h-[112px] p-4 rounded-2xl text-left bg-slate-900/80 border border-slate-700/70 active:scale-[0.98] transition"
+            className={`${i === CAC_MUC.length - 1 && CAC_MUC.length % 2 === 1 ? 'col-span-2 ' : ''}flex flex-col gap-1.5 min-h-[112px] p-4 rounded-2xl text-left bg-slate-900/80 border border-slate-700/70 active:scale-[0.98] transition`}
           >
             <span className="text-[28px] leading-none" aria-hidden="true">{m.icon}</span>
             <span className="text-base font-semibold text-slate-100">{m.ten}</span>

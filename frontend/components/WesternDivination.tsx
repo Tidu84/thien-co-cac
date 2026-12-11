@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { cuonToi } from '../services/cuonToi';
 import { TAROT_DECK } from '../constants';
 import { TarotCard } from '../types';
 import { NguonThamKhao } from './NguonThamKhao';
@@ -58,6 +59,8 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
   const [crystalProphecy, setCrystalProphecy] = useState<string | null>(null);
   const [crystalLoading, setCrystalLoading] = useState(false);
   const [crystalGlowing, setCrystalGlowing] = useState(false);
+  const baiRef = useRef<HTMLDivElement | null>(null);
+  const cauRef = useRef<HTMLDivElement | null>(null);
 
   // Rút 3 lá bài Tarot ngẫu nhiên (Quá khứ - Hiện tại - Tương lai)
   const drawTarotCards = async () => {
@@ -67,11 +70,12 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
     // Shuffle and pick 3 cards
     const shuffled = [...TAROT_DECK].sort(() => Math.random() - 0.5);
     const picked = [
-      { card: shuffled[0], isReversed: Math.random() > 0.7, position: "Quá Khứ (Past)" },
-      { card: shuffled[1], isReversed: Math.random() > 0.7, position: "Hiện Tại (Present)" },
-      { card: shuffled[2], isReversed: Math.random() > 0.7, position: "Tương Lai (Future)" },
+      { card: shuffled[0], isReversed: Math.random() > 0.7, position: "Quá khứ" },
+      { card: shuffled[1], isReversed: Math.random() > 0.7, position: "Hiện tại" },
+      { card: shuffled[2], isReversed: Math.random() > 0.7, position: "Tương lai" },
     ];
     setSelectedCards(picked);
+    cuonToi(baiRef);
 
     const cardsForAi = picked.map(p => ({
       name: `${p.card.vietnameseName} (${p.isReversed ? 'Ngược' : 'Xuôi'})`,
@@ -104,6 +108,7 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
     const prophecy = await scryCrystalBallWithGemini(crystalQuestion);
     setCrystalProphecy(prophecy);
     setCrystalLoading(false);
+    cuonToi(cauRef);
     setTimeout(() => setCrystalGlowing(false), 2000);
 
     // TỰ ĐỘNG LƯU VÀO SỔ TAY VẬN MỆNH (AUTO-SAVE 100%)
@@ -211,6 +216,7 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
           </div>
 
           {/* 3 Tarot Cards display */}
+          <div ref={baiRef} className="scroll-mt-20" />
           {selectedCards.length > 0 && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5 my-6">
               {selectedCards.map((item, idx) => (
@@ -253,6 +259,9 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
           )}
 
           {/* AI Tarot Reading */}
+          {tarotLoading && !tarotReading && (
+            <p className="text-center text-base text-purple-200 font-semibold py-3" role="status">Thầy đang đọc ba lá bài...</p>
+          )}
           {tarotReading && (
             <div className="mt-6 bg-slate-950 border-2 border-purple-400/40 rounded-2xl p-5 sm:p-7 shadow-2xl">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
@@ -349,6 +358,7 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
           </div>
 
           {/* Prophecy Output */}
+          <div ref={cauRef} className="scroll-mt-20" />
           {crystalProphecy && (
             <div className="mt-8 max-w-2xl w-full bg-slate-950 border-2 border-cyan-400/50 rounded-2xl p-6 shadow-2xl text-left">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">

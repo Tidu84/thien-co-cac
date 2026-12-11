@@ -1,5 +1,6 @@
 import { BirthDateSelector } from './BirthDateSelector';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { cuonToi } from '../services/cuonToi';
 import { TimHieuThem } from './NguonThamKhao';
 import { NumerologyReport } from '../types';
 import { generateNumerologyReport } from '../services/numerologyService';
@@ -41,7 +42,7 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
       const saved = localStorage.getItem('thien_co_cac_user_name');
       if (saved && saved.trim()) return saved.trim();
     } catch {}
-    return 'Nguyễn Văn An';
+    return '';
   });
   const [birthDate, setBirthDate] = useState(() => {
     try {
@@ -53,6 +54,7 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
   const [report, setReport] = useState<NumerologyReport | null>(null);
   const [aiReading, setAiReading] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const ketQuaRef = useRef<HTMLDivElement | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [isDossierSynced, setIsDossierSynced] = useState<boolean>(false);
 
@@ -148,6 +150,7 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
     // Tính toán theo trường phái Pythagoras
     const generated = generateNumerologyReport(fullName, birthDate);
     setReport(generated);
+    cuonToi(ketQuaRef);
 
     // Gọi Gemini phân tích chuyên sâu
     const analysis = await analyzeNumerologyWithGemini(generated);
@@ -307,6 +310,12 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
       </div>
 
       {/* KẾT QUẢ THẦN SỐ HỌC */}
+      <div ref={ketQuaRef} className="scroll-mt-20" />
+      {loading && (
+        <p className="text-center text-base text-indigo-200 font-semibold flex items-center justify-center gap-2" role="status">
+          <Loader2 className="w-5 h-5 animate-spin" /> Thầy đang xem các con số...
+        </p>
+      )}
       {report && (
         <div className="space-y-6">
           {/* BANNER 4 CHỈ SỐ CỐT LÕI */}

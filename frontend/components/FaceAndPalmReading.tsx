@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { cuonToi } from '../services/cuonToi';
 import { useAppVoice } from '../contexts/VoiceContext';
 import { xemTuong } from '../services/tuongPhapService';
 import { 
@@ -313,6 +314,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
   // Ô chụp ảnh bằng máy ảnh của điện thoại: dùng được cả khi trang không phải https (camera trong trang bị chặn).
   const cameraCaptureRef = useRef<HTMLInputElement | null>(null);
   const cameraViewportRef = useRef<HTMLDivElement | null>(null);
+  const ketQuaTuongRef = useRef<HTMLDivElement | null>(null);
 
   // Hàm tự động nạp ảnh đã lưu của hồ sơ đang chọn
   const loadPhotoFromDossier = (dossierName?: string, mode?: 'face' | 'palm' | 'body') => {
@@ -871,6 +873,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
   const handleAnalyze = async () => {
     if (!imagePreview) return;
     setLoading(true);
+    cuonToi(ketQuaTuongRef);
     setAnalysisError(null);
 
     const sample = activeMode === 'palm'
@@ -903,6 +906,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
     }
     setAnalysisText(result);
     setLoading(false);
+    cuonToi(ketQuaTuongRef);
 
     // TỰ ĐỘNG LƯU NGAY KẾT QUẢ VÀO HỒ SƠ ĐƯƠNG SỐ & SỔ TAY VẬN MỆNH (AUTO-SAVE 100%)
     const finalPersonName = userName.trim() || 'Hữu Duyên Khách';
@@ -1661,6 +1665,12 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
       </div>
 
       {/* Analysis Output Result */}
+      <div ref={ketQuaTuongRef} className="scroll-mt-20" />
+      {loading && (
+        <div className="max-w-3xl mx-auto p-5 rounded-2xl bg-purple-950/40 border border-purple-500/30 text-center" role="status">
+          <p className="text-base text-amber-200 font-semibold">Thầy đang xem ảnh của bạn...</p>
+        </div>
+      )}
       {analysisText && (
         <div className="max-w-3xl mx-auto bg-slate-950 border-2 border-amber-400/50 rounded-3xl p-5 sm:p-7 shadow-2xl space-y-4">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">

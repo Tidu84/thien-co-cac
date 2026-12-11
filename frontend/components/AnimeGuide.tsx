@@ -136,8 +136,8 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
 
   // Lời mở đầu "hữu duyên" thay đổi theo nhân vật đang dẫn chuyện.
   const introForPersona = (persona: GuidePersona) => persona === 'female'
-    ? 'Giờ này khắc này, giữa muôn vạn người lướt qua màn hình, duyên cớ nào đưa huynh bước vào đây? Tinh bàn vừa khẽ động, dường như có một điềm báo về vận số đang đón chờ huynh ở khúc quanh phía trước... Huynh có muốn cùng thiếp mở quẻ xem thử không?'
-    : 'Không có cuộc hội ngộ nào là ngẫu nhiên cả. Kim đồng hồ điểm đúng khắc này nàng ghé bước, quẻ bài trên bàn đã sớm ứng nghiệm một chữ “Biến”. Nàng muốn tường tỏ sự chuyển biến này trong tình duyên hay tài lộc?';
+    ? 'Giờ này khắc này, giữa muôn vạn người lướt qua màn hình, duyên cớ nào đưa bạn bước vào đây? Tinh bàn vừa khẽ động, dường như có một điềm báo về vận số đang đón chờ bạn ở khúc quanh phía trước... Bạn có muốn cùng ta mở quẻ xem thử không?'
+    : 'Không có cuộc hội ngộ nào là ngẫu nhiên cả. Kim đồng hồ điểm đúng khắc này bạn ghé bước, quẻ bài trên bàn đã sớm ứng nghiệm một chữ “Biến”. Bạn muốn tỏ tường sự chuyển biến này trong tình duyên hay tài lộc?';
   const initialIntroScript = introForPersona(guidePersona);
 
   const quickActions = [
@@ -200,42 +200,7 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
   const introScriptRef = useRef(initialIntroScript);
   introScriptRef.current = initialIntroScript;
 
-  // TỰ ĐỘNG PHÁT TIẾNG NÓI CỦA NHÂN VẬT KHI MỞ ỨNG DỤNG (HOẶC KHI CHẠM MÀN HÌNH LẦN ĐẦU)
-  useEffect(() => {
-    let hasPlayed = false;
-
-    const playIntroGreeting = () => {
-      if (hasPlayed || introSpeechAttemptedRef.current || daChaoLanDau) return;
-      hasPlayed = true;
-      daChaoLanDau = true;
-      unlockAudio();
-      speakTextRef.current(introScriptRef.current);
-    };
-
-    // Thử phát ngay sau 400ms khi mở ứng dụng
-    const timer = setTimeout(() => {
-      playIntroGreeting();
-    }, 400);
-
-    // Xử lý chính sách Autoplay của trình duyệt/di động: phát ngay khi chạm/click lần đầu
-    const onFirstUserAction = () => {
-      playIntroGreeting();
-      ['pointerdown', 'touchstart', 'click'].forEach(ev => {
-        window.removeEventListener(ev, onFirstUserAction, true);
-      });
-    };
-
-    ['pointerdown', 'touchstart', 'click'].forEach(ev => {
-      window.addEventListener(ev, onFirstUserAction, { once: true, capture: true, passive: true });
-    });
-
-    return () => {
-      clearTimeout(timer);
-      ['pointerdown', 'touchstart', 'click'].forEach(ev => {
-        window.removeEventListener(ev, onFirstUserAction, true);
-      });
-    };
-  }, [unlockAudio]);
+  // Không tự đọc to khi mở app: người dùng tự bấm "Nghe thầy nói" khi muốn nghe.
 
   useEffect(() => {
     voiceEnabledRef.current = voiceEnabled;
@@ -347,7 +312,7 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
   // Người dùng phân vân -> Hướng dẫn gieo quẻ Kinh Dịch
   const handleDecideIChing = () => {
     const userText = "Tôi chưa chọn được, gieo quẻ xem trước cát hung cho tôi!";
-    const replyText = "Được lắm! Lòng thành ắt ứng. Hãy tập trung tâm niệm và bấm gieo quẻ ở ngay bên dưới để xem điềm lành dữ sắp tới nào!";
+    const replyText = "Được lắm! Lòng thành ắt ứng. Nghĩ thầm điều muốn hỏi, rồi xoa mai rùa sáu lần, rùa thần sẽ chỉ lối cho!";
 
     const userMsg: ChatMessage = {
       id: Date.now().toString(),
@@ -362,7 +327,7 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
       text: replyText,
       timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
       suggestedAction: {
-        label: "🪙 Chạm vào 3 đồng xu gieo quẻ ngay",
+        label: "🐢 Xoa mai rùa, xin một quẻ",
         targetTab: 'home'
       }
     };
@@ -619,8 +584,32 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
       {/* MAIN TWO-COLUMN STAGE: MÔ HÌNH THẦY BÓI & KHUNG ĐỐI THOẠI */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch relative z-10">
 
-        {/* CỘT TRÁI: NHÂN VẬT THẦY BÓI */}
-        <div className="lg:col-span-5 flex flex-col items-center justify-center bg-slate-950/75 border border-slate-800/90 rounded-2xl p-3 relative overflow-visible">
+        {/* Trên điện thoại: ảnh thầy thu nhỏ thành một dòng */}
+        <div className="lg:hidden flex items-center gap-3 bg-slate-950/75 border border-slate-800/90 rounded-2xl p-2.5">
+          <img
+            src={guidePersona === 'female' ? '/assets/nguyet_co_teppi.jpg' : '/assets/manga_master.jpg'}
+            alt={guideName}
+            className={`w-14 h-14 rounded-xl object-cover object-top border border-amber-400/50 ${isSpeaking ? 'ring-2 ring-amber-300 animate-pulse' : ''}`}
+          />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-amber-200 truncate">{guideName}</p>
+            <p className="text-[12px] text-slate-400">{isTyping ? 'Đang trả lời...' : isSpeaking ? 'Đang nói...' : 'Sẵn sàng nghe bạn hỏi'}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              unlockAudio();
+              setHasIntroAppeared(true);
+              speakText(userChoice === 'yes' ? messages[messages.length - 1]?.text : initialIntroScript);
+            }}
+            className="shrink-0 px-3 py-2 rounded-xl border border-amber-400/50 text-amber-200 text-[13px] flex items-center gap-1.5"
+          >
+            <Volume2 className="w-4 h-4" /> Nghe
+          </button>
+        </div>
+
+        {/* CỘT TRÁI: NHÂN VẬT THẦY BÓI (máy tính) */}
+        <div className="hidden lg:col-span-5 lg:flex flex-col items-center justify-center bg-slate-950/75 border border-slate-800/90 rounded-2xl p-3 relative overflow-visible">
           <div className="w-full flex-1 flex items-center justify-center relative">
             <Character3D
               isSpeaking={isSpeaking}
@@ -647,7 +636,7 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
           {/* Lịch sử trò chuyện */}
           <div
             ref={chatScrollRef}
-            className="flex-1 mb-2.5 space-y-2.5 max-h-[250px] sm:max-h-[270px] overflow-y-auto pr-1"
+            className="flex-1 mb-2.5 space-y-2.5 min-h-[40vh] max-h-[52vh] lg:min-h-0 lg:max-h-[270px] overflow-y-auto pr-1"
           >
             {!hasIntroAppeared && messages.length <= 1 && (
               <div
@@ -715,7 +704,7 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
                       <div className="mt-2.5 pt-2 border-t border-slate-700/60 flex items-center justify-end">
                         <button
                           onClick={() => {
-                            if (msg.suggestedAction?.label.includes("Kinh Dịch") || msg.suggestedAction?.label.includes("gieo quẻ")) {
+                            if (msg.suggestedAction?.label.includes("Kinh Dịch") || msg.suggestedAction?.label.includes("gieo quẻ") || msg.suggestedAction?.label.includes("mai rùa")) {
                               handleDecideIChing();
                             } else if (onNavigateTab) {
                               onNavigateTab(msg.suggestedAction!.targetTab);
@@ -869,15 +858,15 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
                 e.preventDefault();
                 handleSendMessage();
               }}
-              className="flex items-center gap-2 mt-2"
+              className="sticky bottom-[72px] md:bottom-0 z-20 flex items-center gap-2 mt-2 -mx-1 px-1 py-2 bg-slate-950/95 rounded-xl"
             >
               <input
                 type="text"
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
-                placeholder="Nhập câu trả lời hoặc điều bạn muốn hỏi..."
+                placeholder="Gõ điều bạn muốn hỏi thầy..."
                 disabled={isTyping}
-                className="flex-1 bg-slate-950 border border-amber-500/30 focus:border-amber-400 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-400"
+                className="flex-1 min-w-0 bg-slate-950 border border-amber-500/30 focus:border-amber-400 rounded-xl px-3.5 py-3 text-base text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-400"
               />
               <button
                 type="submit"

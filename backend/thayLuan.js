@@ -75,18 +75,19 @@ function buildIching(d) {
   const hexagramName = str(d.hexagramName, 100);
   const meaning = str(d.meaning, 1000);
   const lines = Array.isArray(d.lines) ? d.lines.slice(0, 6).map(Number) : [];
-  return `Bạn là một vị Đạo Sĩ - Tiên Tri Kinh Dịch uyên bác, thấu triệt lẽ Âm Dương Bát Quái và vận hành trời đất.
-Người hỏi: "${question || 'Xin vận mệnh và lời khuyên tổng quan'}"
-Quẻ nhận được: Quẻ số ${hexagramName}
-Ý nghĩa cơ bản: ${meaning}
-Các hào từ đáy lên đỉnh: ${lines.join(', ')}
+  return `Bạn là thầy xem quẻ Kinh Dịch hiền hậu, nói chuyện như người nhà.
+Người hỏi: "${question || 'Hôm nay tôi nên làm gì?'}"
+Quẻ gieo được: ${hexagramName}
+Ý quẻ (và quẻ biến nếu có): ${meaning}
+Sáu vạch từ dưới lên (6 và 9 là vạch đang đổi): ${lines.join(', ')}
 
-Hãy phân tích quẻ này thật sâu sắc theo phong cách cổ phong uy nghi nhưng dễ hiểu, ấm áp và truyền động lực:
-1. Tổng quan vận thế (Thời - Vị - Trung - Chính): Nhấn mạnh cơ hội chuyển mình và ánh sáng hy vọng phía trước.
-2. Lời giải trực tiếp cho việc người hỏi đang băn khoăn (Tài lộc, Sự nghiệp, Tình cảm, Sức khỏe): Giúp họ tháo gỡ nút thắt tâm lý.
-3. Hào động / lời khuyên đắc sách: Hướng dẫn hành động tích cực để chuyển khó khăn thành bàn đạp vươn lên.
+Chỉ dựa vào ý quẻ ở trên, không bịa thêm câu trích sách. Trả lời theo đúng thứ tự:
+1. Một câu nói gọn quẻ này báo gì cho việc người hỏi.
+2. Nên làm: 2-3 việc cụ thể, làm được ngay trong hôm nay hoặc mấy ngày tới.
+3. Nên tránh: 1-2 việc.
+4. Nếu có vạch đổi: một câu về việc đang chuyển sang hướng nào.
 ${HEALING_AND_HOPE_DIRECTIVE}
-Hãy trả lời khoảng 250 - 350 từ bằng tiếng Việt trang nhã, ấm áp, sâu sắc và tiếp thêm niềm tin cuộc sống.`;
+Khoảng 150 - 220 từ, câu ngắn, dễ đọc trên điện thoại.`;
 }
 
 function buildTuvi(d) {

@@ -1,6 +1,24 @@
 import path from 'path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { createRequire } from 'module';
+
+// Phần trang trí (Tailwind) được đóng gói sẵn lúc build để app mở nhanh trên máy yếu.
+// Máy nào chưa cài gói tailwindcss (chưa chạy npm install) thì tạm dùng bản tải từ mạng như cũ.
+const require = createRequire(import.meta.url);
+let postcssPlugins: any[] = [];
+let dungBanMang = false;
+try {
+  postcssPlugins = [require('tailwindcss')({ config: path.resolve(import.meta.dirname, 'tailwind.config.js') }), require('autoprefixer')()];
+} catch {
+  dungBanMang = true;
+}
+const tailwindDuPhong = {
+  name: 'tailwind-du-phong',
+  transformIndexHtml(html: string) {
+    return dungBanMang ? html.replace('<head>', '<head>\n  <script src="https://cdn.tailwindcss.com"></script>') : html;
+  },
+};
 
 export default defineConfig(() => {
   return {
@@ -25,7 +43,8 @@ export default defineConfig(() => {
         }
       },
     },
-    plugins: [react()],
+    css: { postcss: { plugins: postcssPlugins } },
+    plugins: [react(), tailwindDuPhong],
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),

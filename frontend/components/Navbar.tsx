@@ -119,7 +119,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const tabs = [
     { id: 'home', label: 'Trang chính', icon: Compass },
     { id: 'tuvi', label: 'Tử Vi', icon: Sparkles },
-    { id: 'iching', label: 'Gieo quẻ', icon: Sparkles },
+    { id: 'iching', label: 'Kim Quy chỉ lối', icon: Sparkles },
     { id: 'compass', label: 'La Bàn Phong Thủy', icon: Navigation },
     { id: 'numerology', label: 'Thần Số Học', icon: Binary },
     { id: 'love_match', label: 'Hợp Duyên', icon: Heart },

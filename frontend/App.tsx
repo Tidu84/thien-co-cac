@@ -8,6 +8,7 @@ import { RecentDossiersBanner } from './components/RecentDossiersBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { HomeMenu } from './components/HomeMenu';
 import { BottomBar } from './components/BottomBar';
+import { HoiMotLan, daCoNgaySinh } from './components/HoiMotLan';
 import { getCurrentUser } from './services/authService';
 import { getUserDossiers, syncDossierRecordCounts, syncDossiersWithCloudNow } from './services/dossierService';
 import { pushRecordToCloudAsync, deleteRecordFromCloud } from './services/cloudStorageService';
@@ -30,6 +31,9 @@ const TabLoadingFallback = () => (
   </div>
 );
 
+const CAN_NGAY_SINH: NavTab[] = ['tuvi', 'numerology', 'love_match', 'compass'];
+const DA_HOI_KEY = 'thien_co_cac_da_hoi_mot_lan';
+
 export default function App() {
   const [currentTab, setCurrentTab] = useState<NavTab>('home');
   const [facePalmInitialMode, setFacePalmInitialMode] = useState<'face' | 'palm' | 'body'>('face');
@@ -38,7 +42,35 @@ export default function App() {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showAdminModal, setShowAdminModal] = useState(false);
 
+  // Hỏi ngày sinh một lần: các mục cần ngày sinh sẽ hỏi trước nếu chưa có
+  const [hoiMotLan, setHoiMotLan] = useState<{ tabCho: NavTab | null } | null>(null);
+
+  useEffect(() => {
+    try {
+      if (!daCoNgaySinh() && !localStorage.getItem(DA_HOI_KEY)) {
+        const t = window.setTimeout(() => setHoiMotLan({ tabCho: null }), 900);
+        return () => window.clearTimeout(t);
+      }
+    } catch {}
+  }, []);
+
+  const dongHoiMotLan = (xong: boolean) => {
+    try { localStorage.setItem(DA_HOI_KEY, '1'); } catch {}
+    const tab = hoiMotLan?.tabCho;
+    setHoiMotLan(null);
+    if (xong && tab) {
+      setCurrentTab(tab);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (!xong && tab) {
+      setCurrentTab('home');
+    }
+  };
+
   const handleNavigateTab = useCallback((tab: NavTab, subMode?: 'face' | 'palm' | 'body') => {
+    if (CAN_NGAY_SINH.includes(tab) && !daCoNgaySinh()) {
+      setHoiMotLan({ tabCho: tab });
+      return;
+    }
     if (tab === 'facepalm' && subMode) {
       setFacePalmInitialMode(subMode);
     }
@@ -162,6 +194,14 @@ export default function App() {
       <div className="fixed inset-0 pointer-events-none opacity-40 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(120,119,198,0.25),rgba(255,255,255,0))]" />
       <div className="fixed top-1/3 -left-32 w-96 h-96 bg-purple-900/20 rounded-full blur-[120px] pointer-events-none" />
       <div className="fixed bottom-10 -right-32 w-96 h-96 bg-amber-600/10 rounded-full blur-[120px] pointer-events-none" />
+
+      {hoiMotLan && (
+        <HoiMotLan
+          loiDau={hoiMotLan.tabCho ? 'Mục này cần ngày sinh của bạn. Khai một lần thôi, các mục khác thầy dùng chung.' : undefined}
+          onXong={() => dongHoiMotLan(true)}
+          onDeSau={() => dongHoiMotLan(false)}
+        />
+      )}
 
       {/* Navigation Header */}
       <Navbar

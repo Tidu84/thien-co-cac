@@ -43,7 +43,7 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({ onSaveResult }
       const active = getActiveDossier();
       if (active?.fullName?.trim()) return active.fullName.trim();
     } catch {}
-    return 'Gia Chủ';
+    return '';
   });
   const [gender, setGender] = useState<'nam' | 'nu'>(() => {
     try {

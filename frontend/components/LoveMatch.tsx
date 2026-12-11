@@ -1,5 +1,6 @@
 import { BirthDateSelector } from './BirthDateSelector';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { cuonToi } from '../services/cuonToi';
 import { useAppVoice } from '../contexts/VoiceContext';
 import { PersonLoveInput, LoveMatchSummary } from '../types';
 import { calculateLoveMatch, findIdealPartnerAdvice, IdealPartnerAdvice, CandidateIdealYear } from '../services/loveMatchService';
@@ -51,6 +52,7 @@ function tomTatHopKhac(factors: Record<string, { status: string }>) {
 export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
   const { speak, stopSpeaking: stopAppSpeaking } = useAppVoice();
   const specificFormRef = useRef<HTMLDivElement | null>(null);
+  const ketQuaRef = useRef<HTMLDivElement | null>(null);
 
   // Người thứ nhất (Mặc định Nam 1984 Giáp Tý hoặc lấy từ hồ sơ đang mở)
   const [person1, setPerson1] = useState<PersonLoveInput>(() => {
@@ -78,7 +80,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
       }
     } catch {}
     return {
-      name: 'Anh Nam',
+      name: '',
       gender: 'nam',
       calendarMode: 'solar',
       day: 10,
@@ -271,6 +273,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
     // Tính toán thuật số cổ truyền
     const summary = calculateLoveMatch(person1, person2);
     setMatchSummary(summary);
+    cuonToi(ketQuaRef);
 
     // Tự động lưu hồ sơ của cả 2 đương số
     if (person1.name && person1.name.trim()) {
@@ -282,15 +285,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
         menhNguHanh: summary.person1.napAm
       });
     }
-    if (person2.name && person2.name.trim()) {
-      upsertUserDossier({
-        fullName: person2.name.trim(),
-        gender: person2.gender,
-        birthDate: `${person2.year}-${String(person2.month).padStart(2, '0')}-${String(person2.day).padStart(2, '0')}`,
-        canChiYear: summary.person2.canChiYear,
-        menhNguHanh: summary.person2.napAm
-      });
-    }
+    // Người thứ hai không lưu thành hồ sơ: app chỉ giữ hồ sơ của chính người dùng (đã bỏ xem hộ)
 
     // AI phân tích chuyên sâu
     const analysis = await analyzeLoveMatchWithGemini(summary);
@@ -804,6 +799,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
       </div>
 
       {/* 4. HIỂN THỊ KẾT QUẢ CHẤM ĐIỂM & ĐỐI CHIẾU CHI TIẾT */}
+      <div ref={ketQuaRef} className="scroll-mt-20" />
       {matchSummary && (
         <div className="space-y-6">
           {/* BANNER TỔNG ĐIỂM & ĐỐI ỨNG 2 BÊN */}
@@ -884,6 +880,9 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
           </div>
 
           {/* BÌNH GIẢI CHI TIẾT TỪ AI ĐẠI SƯ HỢP HÔN (GEMINI 2.5 FLASH) */}
+          {loading && !aiAnalysis && (
+            <p className="text-center text-base text-rose-200 font-semibold py-3" role="status">Thầy đang xem duyên hai người...</p>
+          )}
           {aiAnalysis && (
             <div className="bg-slate-950 border-2 border-rose-400/50 rounded-3xl p-5 sm:p-7 shadow-2xl relative">
               <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">

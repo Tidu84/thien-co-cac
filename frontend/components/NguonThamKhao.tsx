@@ -23,8 +23,9 @@ const NGUON: Record<MonXem, { nguon: Nguon[]; ghiChu: string }> = {
     nguon: [
       { label: 'Ngô Tất Tố dịch và chú giải, Kinh Dịch' },
       { label: 'Chu Dịch (周易), bản chữ Hán', url: 'https://zh.wikisource.org/wiki/%E5%91%A8%E6%98%93' },
+      { label: 'Cách gieo quẻ bằng ba đồng xu (Wikipedia: I Ching divination)', url: 'https://en.wikipedia.org/wiki/I_Ching_divination' },
     ],
-    ghiChu: 'Tên quẻ và lời quẻ theo Chu Dịch. Lời bàn chỉ để tham khảo.',
+    ghiChu: 'Gieo ba đồng xu sáu lần là lối gieo quẻ dân gian lâu đời; tên quẻ và ý lời quẻ theo Chu Dịch. Kim Quy là tên gọi cho vui, lời bàn chỉ để tham khảo.',
   },
   tarot: {
     nguon: [
@@ -94,5 +95,22 @@ export const TimHieuThem: React.FC<{ title?: string; children: React.ReactNode; 
       <span className="ml-auto text-slate-500 group-open:rotate-180 transition">▼</span>
     </summary>
     <div className="px-3 pb-3 sm:px-4 sm:pb-4">{children}</div>
+  </details>
+);
+
+/** Khối gập lớn, dễ bấm trên điện thoại: mặc định đóng, bấm vào tiêu đề để mở. */
+export const KhoiGap: React.FC<{ tieuDe: string; moTa?: string; icon?: string; children: React.ReactNode }> = ({ tieuDe, moTa, icon, children }) => (
+  <details className="group rounded-2xl border border-amber-500/30 bg-slate-900/70 shadow-lg">
+    <summary className="cursor-pointer select-none list-none px-4 py-3.5 flex items-center gap-3 [&::-webkit-details-marker]:hidden">
+      {icon && <span className="text-2xl" aria-hidden="true">{icon}</span>}
+      <span className="flex-1 min-w-0">
+        <span className="block text-base font-semibold text-amber-200">{tieuDe}</span>
+        {moTa && <span className="block text-[12.5px] text-slate-400 leading-snug">{moTa}</span>}
+      </span>
+      <span className="text-[12px] text-amber-300/80 group-open:hidden">Mở</span>
+      <span className="text-[12px] text-amber-300/80 hidden group-open:inline">Gập</span>
+      <span className="text-slate-400 group-open:rotate-180 transition" aria-hidden="true">▼</span>
+    </summary>
+    <div className="px-2 pb-3 sm:px-4 sm:pb-4">{children}</div>
   </details>
 );
