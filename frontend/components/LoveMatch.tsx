@@ -90,16 +90,41 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
     };
   });
 
-  // Người thứ hai (Mặc định Nữ 1988 Mậu Thìn)
-  const [person2, setPerson2] = useState<PersonLoveInput>({
-    name: 'Chị Nữ',
-    gender: 'nu',
-    calendarMode: 'solar',
-    day: 15,
-    month: 8,
-    year: 1988,
-    isLeapMonth: false
-  });
+  // Người thứ hai: mặc định khác giới, theo lẽ thường Nam hơn Nữ vài tuổi.
+  // Khi người dùng chưa tự sửa người thứ hai, đổi giới tính/năm sinh người thứ nhất sẽ chỉnh lại theo.
+  const nguoiHaiMacDinh = (p1: PersonLoveInput): PersonLoveInput => {
+    const namToiDa = new Date().getFullYear() - 18;
+    const year = p1.gender === 'nam'
+      ? Math.max(p1.year, Math.min(p1.year + 3, namToiDa))
+      : p1.year - 3;
+    return {
+      name: 'Người ấy',
+      gender: p1.gender === 'nam' ? 'nu' : 'nam',
+      calendarMode: 'solar',
+      day: 15,
+      month: 8,
+      year,
+      isLeapMonth: false
+    };
+  };
+  const [person2, setPerson2Raw] = useState<PersonLoveInput>(() => nguoiHaiMacDinh(person1));
+  const nguoiHaiDaSuaRef = useRef(false);
+  const setPerson2: typeof setPerson2Raw = (v) => {
+    nguoiHaiDaSuaRef.current = true;
+    setPerson2Raw(v);
+  };
+  useEffect(() => {
+    if (nguoiHaiDaSuaRef.current) {
+      // Đã tự sửa: chỉ giữ giới tính người thứ hai ngược với người thứ nhất.
+      setPerson2Raw(p => ({ ...p, gender: person1.gender === 'nam' ? 'nu' : 'nam' }));
+      return;
+    }
+    setPerson2Raw(nguoiHaiMacDinh(person1));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [person1.gender, person1.year]);
+
+  // Ô tên người thứ nhất đang được gõ thì không để đồng bộ hồ sơ ghi đè (giữ nguyên dấu cách).
+  const oTenNguoiMotRef = useRef<HTMLInputElement | null>(null);
 
   const [hasPerson1BirthDate, setHasPerson1BirthDate] = useState<boolean>(() => {
     try {
@@ -177,24 +202,22 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
       }
 
       const p1Gen = matched.gender || 'nam';
+      const dangGoTen = document.activeElement === oTenNguoiMotRef.current;
       setPerson1(prev => ({
         ...prev,
-        name: matched.fullName,
+        // Đang gõ tên (hoặc chỉ khác dấu cách cuối) thì giữ nguyên chữ người dùng đang gõ
+        name: dangGoTen || prev.name.trim() === matched.fullName.trim() ? prev.name : matched.fullName,
         gender: p1Gen,
         year: y,
         month: m,
         day: d,
         calendarMode: 'solar'
       }));
-
-      // Tự động set giới tính Người 2 ngược lại
-      setPerson2(prev => ({
-        ...prev,
-        gender: p1Gen === 'nam' ? 'nu' : 'nam'
-      }));
+      // Giới tính người thứ hai tự đổi ngược lại qua hiệu ứng theo person1.gender
     } else if (activeName) {
       setIsDossierSynced(false);
-      setPerson1(prev => ({ ...prev, name: activeName }));
+      const dangGoTen = document.activeElement === oTenNguoiMotRef.current;
+      if (!dangGoTen) setPerson1(prev => (prev.name.trim() === activeName ? prev : { ...prev, name: activeName }));
     }
   };
 
@@ -219,29 +242,22 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
     };
   }, []);
 
+  // Đang gõ: chỉ cập nhật chữ trên ô, giữ nguyên dấu cách. Rời ô mới lưu vào hồ sơ.
   const handlePerson1NameChange = (val: string) => {
     setPerson1(p => ({ ...p, name: val }));
-    if (val.trim()) {
-      upsertUserDossier({
-        fullName: val.trim(),
-        gender: person1.gender,
-        birthDate: `${person1.year}-${String(person1.month).padStart(2, '0')}-${String(person1.day).padStart(2, '0')}`
-      });
-    }
   };
 
-  const handlePerson1DateChange = (field: 'day' | 'month' | 'year', val: number) => {
-    setPerson1(p => {
-      const updated = { ...p, [field]: val };
-      setHasPerson1BirthDate(true);
-      if (updated.name.trim()) {
-        upsertUserDossier({
-          fullName: updated.name.trim(),
-          gender: updated.gender,
-          birthDate: `${updated.year}-${String(updated.month).padStart(2, '0')}-${String(updated.day).padStart(2, '0')}`
-        });
-      }
-      return updated;
+  const luuTenNguoiMot = () => {
+    const ten = person1.name.trim();
+    if (!ten) return;
+    if (ten !== person1.name) setPerson1(p => ({ ...p, name: ten }));
+    upsertUserDossier({
+      fullName: ten,
+      gender: person1.gender,
+      // Chưa khai ngày sinh thật thì không lưu ngày mặc định vào hồ sơ
+      ...(hasPerson1BirthDate
+        ? { birthDate: `${person1.year}-${String(person1.month).padStart(2, '0')}-${String(person1.day).padStart(2, '0')}` }
+        : {})
     });
   };
 
@@ -606,8 +622,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
                     type="button"
                     onClick={() => {
                       setPerson1(p => ({ ...p, gender: 'nam' }));
-                      setPerson2(p => ({ ...p, gender: 'nu' }));
-                      upsertUserDossier({ fullName: person1.name, gender: 'nam' });
+                      if (person1.name.trim()) upsertUserDossier({ fullName: person1.name.trim(), gender: 'nam' });
                     }}
                     className={`px-2 py-0.5 rounded-md font-bold transition ${
                       person1.gender === 'nam' ? 'bg-rose-500 text-white' : 'bg-slate-950 text-slate-400'
@@ -619,8 +634,7 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
                     type="button"
                     onClick={() => {
                       setPerson1(p => ({ ...p, gender: 'nu' }));
-                      setPerson2(p => ({ ...p, gender: 'nam' }));
-                      upsertUserDossier({ fullName: person1.name, gender: 'nu' });
+                      if (person1.name.trim()) upsertUserDossier({ fullName: person1.name.trim(), gender: 'nu' });
                     }}
                     className={`px-2 py-0.5 rounded-md font-bold transition ${
                       person1.gender === 'nu' ? 'bg-pink-500 text-white' : 'bg-slate-950 text-slate-400'
@@ -636,8 +650,10 @@ export const LoveMatch: React.FC<LoveMatchProps> = ({ onSaveResult }) => {
                 <input
                   type="text"
                   required
+                  ref={oTenNguoiMotRef}
                   value={person1.name}
                   onChange={(e) => handlePerson1NameChange(e.target.value)}
+                  onBlur={luuTenNguoiMot}
                   className="w-full bg-slate-950 border border-slate-700 focus:border-rose-400 rounded-xl px-3 py-1.5 text-xs sm:text-sm text-slate-100 focus:outline-none"
                 />
               </div>

@@ -9,7 +9,8 @@ import {
   upsertUserDossier, 
   getActiveDossierName, 
   getActiveDossier,
-  getUserDossiers 
+  getUserDossiers,
+  nenGhiDeTen
 } from '../services/dossierService';
 import { 
   Sparkles, 
@@ -57,6 +58,7 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
   const ketQuaRef = useRef<HTMLDivElement | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [isDossierSynced, setIsDossierSynced] = useState<boolean>(false);
+  const oTenRef = useRef<HTMLInputElement | null>(null);
 
   // Tự động đồng bộ với hồ sơ đang kích hoạt (Lấy từ Tử Vi hoặc Sổ hồ sơ)
   const syncFromDossier = (targetName?: string) => {
@@ -66,7 +68,7 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
 
     if (matched) {
       setIsDossierSynced(true);
-      setFullName(matched.fullName);
+      setFullName(prev => (nenGhiDeTen(prev, matched.fullName, oTenRef.current) ? matched.fullName : prev));
       if (matched.birthDate) {
         setBirthDate(matched.birthDate);
         // TỰ ĐỘNG TÍNH TOÁN BẢN ĐỒ THẦN SỐ HỌC NGAY TỨC KHẮC
@@ -82,7 +84,7 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
       }
     } else if (activeName) {
       setIsDossierSynced(false);
-      setFullName(activeName);
+      setFullName(prev => (nenGhiDeTen(prev, activeName, oTenRef.current) ? activeName : prev));
     }
   };
 
@@ -107,19 +109,19 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
     };
   }, []);
 
+  // Đang gõ: chỉ đổi chữ trên ô (giữ dấu cách). Rời ô mới gọn tên, lưu hồ sơ và tính lại.
   const handleNameChange = (val: string) => {
     setFullName(val);
-    try {
-      localStorage.setItem('thien_co_cac_user_name', val);
-    } catch {}
-    if (val.trim()) {
-      upsertUserDossier({ fullName: val.trim(), birthDate });
-      if (birthDate) {
-        try {
-          const generated = generateNumerologyReport(val.trim(), birthDate);
-          setReport(generated);
-        } catch (e) {}
-      }
+  };
+  const luuTen = () => {
+    const ten = fullName.replace(/\s+/g, ' ').trim();
+    if (ten !== fullName) setFullName(ten);
+    if (!ten) return;
+    upsertUserDossier({ fullName: ten, ...(birthDate ? { birthDate } : {}) });
+    if (birthDate) {
+      try {
+        setReport(generateNumerologyReport(ten, birthDate));
+      } catch (e) {}
     }
   };
 
@@ -142,13 +144,14 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
     setAiReading(null);
 
     // Tự động lưu ngay vào hồ sơ đương số
+    const tenGon = fullName.replace(/\s+/g, ' ').trim();
     upsertUserDossier({
-      fullName: fullName.trim(),
+      fullName: tenGon,
       birthDate
     });
 
     // Tính toán theo trường phái Pythagoras
-    const generated = generateNumerologyReport(fullName, birthDate);
+    const generated = generateNumerologyReport(tenGon, birthDate);
     setReport(generated);
     cuonToi(ketQuaRef);
 
@@ -252,8 +255,10 @@ export const NumerologyView: React.FC<NumerologyProps> = ({ onSaveResult }) => {
             <input
               type="text"
               required
+              ref={oTenRef}
               value={fullName}
               onChange={(e) => handleNameChange(e.target.value)}
+              onBlur={luuTen}
               placeholder="Ví dụ: Nguyễn Văn An"
               className="w-full bg-slate-950 border border-slate-700 focus:border-indigo-400 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-400"
             />

@@ -1,5 +1,6 @@
 // frontend/services/authService.ts
 import { pushProfileToFirebaseAsync } from './firebaseService';
+import { goiMayChuJson } from './mayChuService';
 
 export interface AuthUser {
   id: string;
@@ -71,15 +72,10 @@ export function getDeviceId(): string {
 // máy chủ kiểm qua /api/quan-tri (biến ADMIN_PASSWORD đặt trên Vercel / backend/.env).
 const ADMIN_EMAIL = 'tidu888@gmail.com'; // chỉ dùng để nhận thư báo có người đăng ký
 const ADMIN_USERNAMES = ['tidu', 'admin'];
-const APP_PROXY_HEADER = '92Duj0VCLcRcFpuPQ1ywxI33dJsDwGU9';
 
 async function kiemQuanTriOMayChu(matKhau: string): Promise<'dung' | 'sai' | 'loi'> {
   try {
-    const res = await fetch('/api/quan-tri', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-App-Proxy': APP_PROXY_HEADER },
-      body: JSON.stringify({ matKhau }),
-    });
+    const res = await goiMayChuJson('/api/quan-tri', { matKhau }, { timeoutMs: 20000 });
     if (res.ok) return 'dung';
     if (res.status === 401) return 'sai';
     return 'loi';
@@ -95,7 +91,7 @@ const tuB64 = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
 async function bamMatKhau(matKhau: string, muoi: Uint8Array, soVong: number): Promise<string> {
   const khoa = await crypto.subtle.importKey('raw', new TextEncoder().encode(matKhau), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: muoi, iterations: soVong }, khoa, 256);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: muoi as BufferSource, iterations: soVong }, khoa, 256);
   return sangB64(bits);
 }
 

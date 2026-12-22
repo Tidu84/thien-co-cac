@@ -18,8 +18,8 @@ export type TuongPhapResult =
   | { ok: true; text: string }
   | { ok: false; reason: 'network' | 'busy' | 'unclear'; message: string };
 
-// Trùng giá trị với vertex-ai-proxy-interceptor.js để máy chủ nhận biết yêu cầu từ app.
-const APP_PROXY_HEADER = '92Duj0VCLcRcFpuPQ1ywxI33dJsDwGU9';
+import { goiMayChuJson } from './mayChuService';
+
 const MAX_SIDE = 1024;
 
 /** Thu nhỏ ảnh về tối đa 1024px, xuất JPEG để gửi nhẹ và nhanh. */
@@ -57,19 +57,14 @@ export async function shrinkImage(dataUrl: string): Promise<string> {
 export async function xemTuong(req: TuongPhapRequest): Promise<TuongPhapResult> {
   try {
     const image = await shrinkImage(req.image);
-    const res = await fetch('/api/xem-tuong', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-App-Proxy': APP_PROXY_HEADER },
-      body: JSON.stringify({ ...req, image }),
-    });
+    const res = await goiMayChuJson<{ text?: string }>('/api/xem-tuong', { ...req, image }, { timeoutMs: 90000 });
     if (res.status === 429) {
-      return { ok: false, reason: 'busy', message: 'Thầy đang bận xem cho nhiều người. Bạn đợi vài phút rồi bấm luận lại nhé.' };
+      return { ok: false, reason: 'busy', message: 'Thầy đang bận xem cho nhiều người. Bạn đợi vài phút rồi bấm xem lại nhé.' };
     }
     if (!res.ok) {
-      return { ok: false, reason: 'network', message: 'Chưa luận được lúc này. Bạn kiểm tra mạng rồi thử lại sau ít phút nhé.' };
+      return { ok: false, reason: 'network', message: 'Chưa xem được lúc này. Bạn kiểm tra mạng rồi thử lại sau ít phút nhé.' };
     }
-    const data = await res.json();
-    const text: string = (data?.text || '').trim();
+    const text: string = (res.data?.text || '').trim();
     const unclear = text.match(/\[KHONG_RO\]([\s\S]*?)\[\/KHONG_RO\]/i);
     if (unclear) {
       return { ok: false, reason: 'unclear', message: unclear[1].trim() || 'Ảnh chưa đủ rõ. Bạn chụp lại ở chỗ sáng hơn nhé.' };

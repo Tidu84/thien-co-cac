@@ -6,7 +6,9 @@ import { explainIChingWithGemini } from '../services/geminiService';
 import { getActiveDossierName } from '../services/dossierService';
 import { RotateCcw, Loader2, CheckCircle2, Sparkles } from 'lucide-react';
 import { cuonToi } from '../services/cuonToi';
+import { luuQueHomNay } from '../services/nhipHangNgayService';
 import { HAO_TU, LoiHao } from '../constants/haoTu';
+import { locChuHanKhoiVanBan } from '../services/formatNoiDungSo';
 
 /** Lời các hào đổi; đổi cả 6 hào ở quẻ Càn/Khôn thì đọc hào Dụng. */
 function loiHaoDoi(so: number, vachDoi: number[]): LoiHao[] {
@@ -132,7 +134,8 @@ export const IChingDivination: React.FC<IChingProps> = ({ initialQuestion = '', 
     cuonToi(ketQuaRef);
 
     const haoDoi = loiHaoDoi(primaryNumber, changingLines);
-    const yHao = haoDoi.length ? ` Lời hào đổi: ${haoDoi.map((h) => `${h.vi} (${h.han}) ${h.y}`).join(' ')}` : '';
+    // Tầng 2 chỉ gửi lời Việt; nguyên văn chữ Hán giữ ở Tầng 1 (constants/haoTu.ts)
+    const yHao = haoDoi.length ? ` Lời hào đổi: ${haoDoi.map((h) => `${h.vi}: ${h.y}`).join(' ')}` : '';
     const yQueBien = changedNumber
       ? ` Có vạch đổi ở vị trí ${changingLines.join(', ')} (đếm từ dưới lên), quẻ chuyển sang ${tenQue(changedNumber)}: ${HEXAGRAMS_MAP[changedNumber]?.meaning || ''}.`
       : '';
@@ -149,7 +152,7 @@ export const IChingDivination: React.FC<IChingProps> = ({ initialQuestion = '', 
       name: info.name,
       meaning: info.meaning,
       originalJudgement: info.judgement,
-      aiExplanation: loiThay,
+      aiExplanation: locChuHanKhoiVanBan(loiThay),
       lines: du6,
       transformedHexagram: changedNumber
         ? { number: changedNumber, name: tenQue(changedNumber), meaning: HEXAGRAMS_MAP[changedNumber]?.meaning || '' }
@@ -159,6 +162,13 @@ export const IChingDivination: React.FC<IChingProps> = ({ initialQuestion = '', 
     };
     setResult(banGhi);
     cuonToi(ketQuaRef);
+
+    luuQueHomNay({
+      soQue: primaryNumber,
+      tenQue: info.name,
+      yNgan: info.meaning,
+      cauHoi: question || 'Hôm nay tôi nên làm gì?',
+    });
 
     onSaveResult({
       title: `Kim Quy chỉ lối: ${info.name}`,
@@ -384,11 +394,9 @@ export const IChingDivination: React.FC<IChingProps> = ({ initialQuestion = '', 
                   {loiHaoDoi(result.hexagramNumber, queBien.vachDoi).map((h) => (
                     <li key={h.vi} className="text-sm text-sky-50 leading-relaxed">
                       <strong className="text-sky-200">{h.vi}:</strong> {h.y}
-                      <span className="block text-[12.5px] text-slate-400 mt-0.5" lang="zh-Hant">{h.han}</span>
                     </li>
                   ))}
                 </ul>
-                <p className="text-[11.5px] text-slate-500 mt-2">Nguyên văn Chu Dịch, lời giảng theo nghĩa thông dụng.</p>
               </div>
             )}
 

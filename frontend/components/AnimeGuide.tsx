@@ -346,13 +346,18 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
     const text = (textToSend || inputText).trim();
     if (!text || isTyping) return;
 
-    const lower = text.toLowerCase();
-    if (userChoice === null && (lower.includes("có") || lower.includes("muốn") || lower.includes("xem") || lower.includes("được") || lower.includes("ok"))) {
+    // Chỉ coi là trả lời "Có/Không" cho thẻ hỏi khi câu ngắn và không phải câu hỏi,
+    // để câu như "ông là người như thế nào?" hay "tôi có nên đổi việc không?" vẫn được thầy trả lời.
+    const lower = text.toLocaleLowerCase('vi-VN').replace(/[.!…]+$/g, '').trim();
+    const laTraLoiNgan = !text.includes('?') && lower.split(/\s+/).length <= 4;
+    const laDongY = /^(có|co|ok|oke|okay|được|đc|muốn|xem|vâng|dạ|ừ|uh)(?=\s|,|$)/.test(lower);
+    const laTuChoi = /^(không|ko|khong|thôi|chưa|no|để sau)(?=\s|,|$)/.test(lower);
+    if (userChoice === null && laTraLoiNgan && laDongY && !laTuChoi) {
       setInputText('');
       handleSelectYes();
       return;
     }
-    if (userChoice === null && (lower.includes("không") || lower.includes("thôi") || lower.includes("chưa") || lower.includes("no"))) {
+    if (userChoice === null && laTraLoiNgan && laTuChoi) {
       setInputText('');
       handleSelectNo();
       return;
@@ -733,8 +738,8 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
           {/* VÙNG LỰA CHỌN CỦA NGƯỜI DÙNG */}
           <div className="pt-2 border-t border-slate-800/80">
             {!hasIntroAppeared ? null : userChoice === null ? (
-              <div className="space-y-2 mb-2 p-2.5 bg-slate-900/70 rounded-xl border border-slate-800 flex items-center justify-between gap-3">
-                <span className="text-xs text-slate-300">
+              <div className="mb-2 p-2.5 bg-slate-900/70 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs text-slate-300 flex-1 min-w-[160px]">
                   Bạn có muốn {guidePersona === 'female' ? 'tiên nương' : 'thầy bói'} chỉ điểm một quẻ không?
                 </span>
 
@@ -839,8 +844,8 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
               </div>
             ) : (
               /* KHI CHỌN KHÔNG: HIỆN LỜI NHẮC VÀ NÚT ĐỔI Ý */
-              <div className="mb-2 p-3 bg-slate-900/80 rounded-2xl border border-slate-800 flex items-center justify-between gap-3">
-                <span className="text-xs text-slate-300">
+              <div className="mb-2 p-3 bg-slate-900/80 rounded-2xl border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs text-slate-300 flex-1 min-w-[160px]">
                   Bạn có thể thoải mái khám phá các công cụ ở thanh trên, hoặc đổi ý để xem bói bất cứ lúc nào!
                 </span>
                 <button
@@ -858,7 +863,7 @@ export const AnimeGuide: React.FC<AnimeGuideProps> = ({ onQuickQuestion, onNavig
                 e.preventDefault();
                 handleSendMessage();
               }}
-              className="sticky bottom-[72px] md:bottom-0 z-20 flex items-center gap-2 mt-2 -mx-1 px-1 py-2 bg-slate-950/95 rounded-xl"
+              className="relative flex items-center gap-2 mt-2 py-1"
             >
               <input
                 type="text"

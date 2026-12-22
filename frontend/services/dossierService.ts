@@ -11,15 +11,8 @@ import { getCurrentUser, getDeviceId } from './authService';
 const DOSSIERS_STORAGE_KEY = 'thien_co_cac_user_dossiers';
 const ACTIVE_NAME_STORAGE_KEY = 'thien_co_cac_user_name';
 
-/**
- * Danh sách hồ sơ mẫu/cũ cần loại bỏ hoàn toàn
- */
-const FORBIDDEN_NAMES = ['tidu nguyen', 'tidu nguyễn', 'nguyễn tiến dũng', 'nguyen tien dung'];
-
-export function isForbiddenDossierName(name: string): boolean {
-  if (!name) return false;
-  const n = name.trim().toLowerCase();
-  return FORBIDDEN_NAMES.some(f => n === f || n.includes(f));
+export function isForbiddenDossierName(_name: string): boolean {
+  return false;
 }
 
 /**
@@ -119,6 +112,17 @@ function saveDossiers(dossiers: UserDossier[]): void {
 }
 
 /**
+ * Có nên ghi tên từ hồ sơ đè lên chữ đang hiện trên ô nhập không.
+ * Không ghi đè khi người dùng đang gõ trong ô, hoặc khi hai tên chỉ khác nhau dấu cách
+ * (để không nuốt mất dấu cách người dùng vừa gõ).
+ */
+export function nenGhiDeTen(tenDangHien: string, tenHoSo: string, oNhap?: HTMLElement | null): boolean {
+  if (oNhap && typeof document !== 'undefined' && document.activeElement === oNhap) return false;
+  const gon = (s: string) => (s || '').replace(/\s+/g, ' ').trim();
+  return gon(tenDangHien) !== gon(tenHoSo);
+}
+
+/**
  * Lấy tên của đương số đang hoạt động (active)
  */
 export function getActiveDossierName(): string {
@@ -202,9 +206,10 @@ export function upsertUserDossier(info: {
   bodyCapturedAt?: string;
   bodyVerdict?: string;
 }): UserDossier {
-  const trimmedName = info.fullName.trim();
-  if (!trimmedName || trimmedName === 'Hữu Duyên Khách') {
-    // Không lưu nếu là tên mặc định trống
+  // Gom nhiều dấu cách liền nhau thành một, bỏ cách đầu/cuối
+  const trimmedName = String(info?.fullName ?? '').replace(/\s+/g, ' ').trim();
+  if (!trimmedName || trimmedName === 'Hữu Duyên Khách' || Array.from(trimmedName).length < 2) {
+    // Không lưu nếu là tên mặc định trống hoặc chỉ 1 ký tự (tránh hồ sơ rác khi đang gõ dở)
     return {
       id: 'temp',
       fullName: trimmedName || 'Hữu Duyên Khách',

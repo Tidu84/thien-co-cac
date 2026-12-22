@@ -3,6 +3,11 @@ import { DivinationRecord } from '../types';
 import { Bookmark, Trash2, Calendar, FileText, Download, Upload, HardDrive, User, Search, Filter, Eye, Copy, Check } from 'lucide-react';
 import { getOrCreateDeviceId } from '../services/authService';
 import { getActiveDossier, getUserDossiers, upsertUserDossier } from '../services/dossierService';
+import {
+  locChuHanKhoiVanBan,
+  tachMucNoiDungSo,
+  tenLoaiHoSoTiengViet,
+} from '../services/formatNoiDungSo';
 
 interface HistoryProps {
   records: DivinationRecord[];
@@ -49,21 +54,42 @@ export const HistoryModal: React.FC<HistoryProps> = ({
     }
   }, [previewImage]);
 
-  // Xuất file JSON để lưu vĩnh viễn về máy
-  const handleExportBackup = () => {
+  // Xuất file JSON để lưu vĩnh viễn về máy (hỗ trợ cả chia sẻ tệp trên điện thoại Android)
+  const handleExportBackup = async () => {
     const hoSo = getActiveDossier() || getUserDossiers()[0] || null;
     if (records.length === 0 && !hoSo) {
       alert("Chưa có gì để tải về!");
       return;
     }
+    const tenTep = `Thien_Co_Cac_So_Van_Menh_${new Date().toISOString().slice(0, 10)}.json`;
     const banSao = { ungDung: 'Thien Co Cac', phienBan: 2, maMay, ngayTai: new Date().toISOString(), hoSo, records };
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(banSao, null, 2));
+    const jsonText = JSON.stringify(banSao, null, 2);
+
+    try {
+      const nav: any = typeof navigator !== 'undefined' ? navigator : null;
+      if (nav?.share && typeof File !== 'undefined') {
+        const file = new File([jsonText], tenTep, { type: 'application/json' });
+        if (!nav.canShare || nav.canShare({ files: [file] })) {
+          await nav.share({
+            title: 'Bản sao Sổ Vận Mệnh – Thiên Cơ Các',
+            files: [file],
+          });
+          return;
+        }
+      }
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return;
+    }
+
+    const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
     const downloadAnchor = document.createElement('a');
-    downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", `Thien_Co_Cac_So_Van_Menh_${new Date().toISOString().slice(0, 10)}.json`);
+    downloadAnchor.setAttribute('href', url);
+    downloadAnchor.setAttribute('download', tenTep);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   };
 
   // Khôi phục dữ liệu từ file JSON
@@ -268,7 +294,7 @@ export const HistoryModal: React.FC<HistoryProps> = ({
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-purple-950 text-purple-300 border border-purple-800 tracking-wide">
-                        {rec.type === 'face' ? 'Tướng Mặt' : rec.type === 'palm' ? 'Chỉ Tay' : rec.type === 'body' ? 'Toàn Thân' : rec.type}
+                        {tenLoaiHoSoTiengViet(rec.type)}
                       </span>
                       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40">
                         <User className="w-3 h-3 text-amber-400" />
@@ -295,34 +321,51 @@ export const HistoryModal: React.FC<HistoryProps> = ({
                   </button>
                 </div>
 
-                <div className="flex flex-col sm:flex-row gap-3.5 items-start">
-                  {/* Ảnh chụp đã lưu (nếu có ảnh khuôn mặt, chỉ tay, toàn thân) */}
-                  {rec.capturedImage && (
-                    <div 
-                      onClick={() => setPreviewImage(rec.capturedImage || null)}
-                      className="w-24 h-24 sm:w-28 sm:h-28 rounded-xl overflow-hidden border border-amber-500/40 bg-slate-900 flex-shrink-0 relative group cursor-pointer shadow-md"
-                      title="Bấm để xem ảnh phóng to"
-                    >
-                      <img
-                        src={rec.capturedImage}
-                        alt={rec.title}
-                        className="w-full h-full object-contain bg-slate-950 group-hover:scale-105 transition duration-200"
-                      />
-                      <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
-                        <Eye className="w-5 h-5 text-amber-300" />
+                <div className="space-y-3">
+                  {/* Phần ảnh & tóm tắt đặt gọn gàng, cân đối trên cả điện thoại lẫn máy tính */}
+                  <div className="flex items-center gap-3.5">
+                    {rec.capturedImage && (
+                      <div 
+                        onClick={() => setPreviewImage(rec.capturedImage || null)}
+                        className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden border border-amber-500/40 bg-slate-900 flex-shrink-0 relative group cursor-pointer shadow-md"
+                        title="Bấm để xem ảnh phóng to"
+                      >
+                        <img
+                          src={rec.capturedImage}
+                          alt={rec.title}
+                          className="w-full h-full object-contain bg-slate-950 group-hover:scale-105 transition duration-200"
+                        />
+                        <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
+                          <Eye className="w-5 h-5 text-amber-300" />
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  <div className="flex-1 space-y-2 w-full">
-                    <p className="text-xs text-purple-200/90 font-medium">
-                      {rec.summary}
+                    <p className="flex-1 text-xs sm:text-[13px] text-purple-200/90 font-medium leading-relaxed">
+                      {locChuHanKhoiVanBan(rec.summary)}
                     </p>
-
-                    <div className="text-xs text-slate-300 bg-slate-900/60 p-3 rounded-xl border border-slate-800/80 max-h-48 overflow-y-auto whitespace-pre-line leading-relaxed">
-                      {rec.fullContent}
-                    </div>
                   </div>
+
+                  {(() => {
+                    const cacMuc = tachMucNoiDungSo(rec.fullContent);
+                    if (cacMuc) {
+                      return (
+                        <div className="text-xs sm:text-[13px] text-slate-200 bg-slate-900/60 p-3.5 rounded-xl border border-slate-800/80 max-h-60 overflow-y-auto space-y-2.5 leading-relaxed">
+                          {cacMuc.map((muc, idx) => (
+                            <div key={idx} className={idx > 0 ? 'pt-2 border-t border-slate-800/70' : ''}>
+                              <p className="text-[11px] font-bold text-amber-300 mb-0.5">{muc.tieuDe}</p>
+                              <p className="whitespace-pre-line text-slate-200">{muc.noiDung}</p>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    }
+                    return (
+                      <div className="text-xs sm:text-[13px] text-slate-200 bg-slate-900/60 p-3.5 rounded-xl border border-slate-800/80 max-h-60 overflow-y-auto whitespace-pre-line leading-relaxed">
+                        {locChuHanKhoiVanBan(rec.fullContent)}
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
             ))}
@@ -337,7 +380,7 @@ export const HistoryModal: React.FC<HistoryProps> = ({
           className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-fadeIn overflow-y-auto overscroll-contain touch-none"
         >
           <div 
-            className="relative max-w-lg w-full my-auto bg-slate-900 border-2 border-amber-400 rounded-3xl p-4 shadow-2xl touch-pan-y" 
+            className="relative max-w-lg w-full my-auto bg-slate-900 border-2 border-amber-400 rounded-3xl p-4 shadow-2xl max-h-[90dvh] overflow-y-auto overscroll-contain touch-pan-y"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex justify-between items-center pb-2 mb-2 border-b border-slate-800">

@@ -67,7 +67,7 @@ export function evaluateBatTrach(cung1: string, cung2: string): { type: string; 
     return { type: 'Sinh Khí', rating: 'tot', points: 25, desc: 'Đại cát lợi! Sinh khí dồi dào, con cái thông minh hiếu thảo, gia đạo thịnh vượng phú quý.' };
   }
   if (dienNienPairs.includes(pair)) {
-    return { type: 'Diên Niên (Phước Đức)', rating: 'tot', points: 23, desc: 'Thượng cát! Vợ chồng thủy chung gắn kết bền chặt trọn đời, hậu vận an khang.' };
+    return { type: 'Diên Niên - Phước Đức', rating: 'tot', points: 23, desc: 'Thượng cát! Vợ chồng thủy chung gắn kết bền chặt trọn đời, hậu vận an khang.' };
   }
   if (thienYPairs.includes(pair)) {
     return { type: 'Thiên Y', rating: 'tot', points: 20, desc: 'Cát lành! Được trời phật che chở, sức khỏe khang kiện, tài lộc hanh thông bền vững.' };
@@ -444,6 +444,13 @@ export interface IdealPartnerAdvice {
   topCandidateYears: CandidateIdealYear[];
 }
 
+/** Mô tả chênh tuổi của người sinh năm `namUngVien` so với đương số sinh năm `namDuongSo`. */
+export function moTaChenhTuoi(namUngVien: number, namDuongSo: number): string {
+  if (namUngVien > namDuongSo) return `Kém ${namUngVien - namDuongSo} tuổi`;
+  if (namUngVien < namDuongSo) return `Hơn ${namDuongSo - namUngVien} tuổi`;
+  return 'Bằng tuổi';
+}
+
 /**
  * Hàm phân tích trước mẫu người hợp với đương số (Proactive Ideal Match Prediction)
  */
@@ -505,11 +512,17 @@ export function findIdealPartnerAdvice(p1: PersonLoveInput): IdealPartnerAdvice 
     ? ['Đoài (Sinh Khí)', 'Khôn (Diên Niên)', 'Cấn (Thiên Y)', 'Càn (Phục Vị)']
     : ['Tốn (Sinh Khí)', 'Ly (Diên Niên)', 'Khảm (Thiên Y)', 'Chấn (Phục Vị)'];
 
-  // Quét các năm sinh tiềm năng xung quanh tuổi đương số (-12 đến +12)
-  const candidateList: CandidateIdealYear[] = [];
+  // Quét các năm sinh tiềm năng theo lẽ thường:
+  // - Đương số Nam tìm Nữ: thiên về nữ kém tuổi (từ hơn 2 tuổi đến kém 12 tuổi).
+  // - Đương số Nữ tìm Nam: thiên về nam hơn tuổi (từ hơn 12 tuổi đến kém 2 tuổi).
+  // Không gợi ý người sinh sau mốc đủ 18 tuổi; nếu dải còn quá ít năm thì nới thêm về phía lớn tuổi.
+  const candidateList: (CandidateIdealYear & { rankingScore: number })[] = [];
   const targetGender = p1.gender === 'nam' ? 'nu' : 'nam';
-  const startY = p1.year - 12;
-  const endY = p1.year + 12;
+  const namToiDa = new Date().getFullYear() - 18;
+  let startY = p1.gender === 'nam' ? p1.year - 2 : p1.year - 12;
+  let endY = p1.gender === 'nam' ? p1.year + 12 : p1.year + 2;
+  endY = Math.min(endY, Math.max(namToiDa, p1.year));
+  if (endY - startY + 1 < 5) startY = endY - 4;
 
   for (let y = startY; y <= endY; y++) {
     // Đối soát tượng trưng với ngày 15/6 âm lịch năm y
@@ -525,13 +538,16 @@ export function findIdealPartnerAdvice(p1: PersonLoveInput): IdealPartnerAdvice 
 
     const res = calculateLoveMatch(p1, p2Candidate);
 
-    const diff = p1.year - y;
-    let ageDiffText = 'Bằng tuổi';
-    if (diff > 0) {
-      ageDiffText = p1.gender === 'nam' ? `Kém ${diff} tuổi` : `Lớn hơn ${diff} tuổi`;
-    } else if (diff < 0) {
-      ageDiffText = p1.gender === 'nam' ? `Lớn hơn ${Math.abs(diff)} tuổi` : `Kém ${Math.abs(diff)} tuổi`;
-    }
+    // Sinh sau đương số = kém tuổi; sinh trước = hơn tuổi (đúng cho cả Nam và Nữ).
+    const ageDiffText = moTaChenhTuoi(y, p1.year);
+
+    // Điểm xếp hạng chỉ để sắp thứ tự gợi ý theo lẽ thường, không đổi điểm hợp duyên thật.
+    // soTuoiHop > 0: Nam hơn Nữ bấy nhiêu tuổi (dù đương số là Nam hay Nữ).
+    const soTuoiHop = p1.gender === 'nam' ? y - p1.year : p1.year - y;
+    let uuTien = 0;
+    if (soTuoiHop >= 1 && soTuoiHop <= 10) uuTien = 15;
+    else if (soTuoiHop === 0 || soTuoiHop === 11 || soTuoiHop === 12) uuTien = 6;
+    else if (soTuoiHop < 0) uuTien = -10;
 
     const reasons: string[] = [];
     if (res.factors.diaChi.status === 'tot') reasons.push(res.factors.diaChi.title);
@@ -547,15 +563,20 @@ export function findIdealPartnerAdvice(p1: PersonLoveInput): IdealPartnerAdvice 
       score: res.totalScore,
       verdict: res.verdict,
       ageDiffText,
-      reasons: reasons.slice(0, 3)
+      reasons: reasons.slice(0, 3),
+      rankingScore: res.totalScore + uuTien
     });
   }
 
-  // Sắp xếp các năm sinh có số điểm cao nhất lên đầu
-  candidateList.sort((a, b) => b.score - a.score);
+  // Sắp xếp: điểm xếp hạng cao lên đầu; bằng nhau thì xét điểm hợp duyên thật, rồi tuổi gần nhau hơn
+  candidateList.sort((a, b) =>
+    b.rankingScore - a.rankingScore ||
+    b.score - a.score ||
+    Math.abs(a.year - p1.year) - Math.abs(b.year - p1.year)
+  );
 
   // Lọc ra top 5 năm sinh tuổi vàng phù hợp nhất
-  const topCandidateYears = candidateList.slice(0, 5);
+  const topCandidateYears: CandidateIdealYear[] = candidateList.slice(0, 5).map(({ rankingScore, ...c }) => c);
 
   const displayName = p1.name?.trim() || 'con';
   const fortuneTellerWords = `Chào ${displayName}, đường hôn nhân gia đạo là việc trọng đại cả đời. Thầy bấm quẻ Bát Tự Tiền Định cho con: Con là ${p1.gender === 'nam' ? 'Nam' : 'Nữ'} mạng, tuổi ${conv1.canChiYear}, bản mệnh ${conv1.napAm}, Cung Phi ngự tại ${phi1.cung} (${phi1.hanh}).

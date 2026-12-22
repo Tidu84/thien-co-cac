@@ -1,8 +1,12 @@
 import React from 'react';
 import { BookOpen } from 'lucide-react';
+import { FACE_READING_DOC, PALMISTRY_HISTORICAL_DOC } from '../constants/palmSampleData';
+
+const COMMON_NOTE_TUONG = FACE_READING_DOC.note;
 
 /**
- * Khung "Nguồn tham khảo" và mục "Tìm hiểu thêm" dùng chung cho các môn.
+ * Nguồn tham khảo của các môn (gom về một trang riêng "Ghi chú & Dẫn nguồn")
+ * và mục "Tìm hiểu thêm" dùng chung cho các môn.
  * Chỉ ghi những nguồn đã đối chiếu được (sách có thật, bách khoa toàn thư),
  * không ghi số chương, không ghi con số độ chính xác.
  */
@@ -64,29 +68,165 @@ const NGUON: Record<MonXem, { nguon: Nguon[]; ghiChu: string }> = {
   },
 };
 
-export const NguonThamKhao: React.FC<{ mon: MonXem; className?: string }> = ({ mon, className = '' }) => {
-  const info = NGUON[mon];
-  return (
-    <div className={`text-[11px] sm:text-xs text-slate-400 leading-relaxed border-t border-slate-800 pt-3 space-y-1 ${className}`}>
-      <p className="italic">{info.ghiChu}</p>
-      {info.nguon.length > 0 && (
-        <p>
-          Nguồn tham khảo:{' '}
-          {info.nguon.map((n, i) => (
-            <React.Fragment key={n.label}>
-              {i > 0 && ' · '}
-              {n.url ? (
-                <a href={n.url} target="_blank" rel="noopener noreferrer" className="text-sky-300 hover:text-sky-200 underline underline-offset-2">{n.label}</a>
-              ) : (
-                <span className="text-slate-300">{n.label}</span>
-              )}
-            </React.Fragment>
-          ))}
-        </p>
-      )}
-    </div>
-  );
-};
+/** Các mục trên trang "Ghi chú & Dẫn nguồn", xếp theo thứ tự người dùng hay xem. */
+interface MucTrang { id: string; icon: string; tieuDe: string; ghiChu: string[]; nguon: Nguon[] }
+
+const MUC_TRANG: MucTrang[] = [
+  {
+    id: 'loi-dan',
+    icon: '🕯️',
+    tieuDe: 'Lời dặn chung',
+    ghiChu: [
+      'Mọi lời xem trong app chỉ để tham khảo và tự chiêm nghiệm, không phải lời phán chắc chắn.',
+      'Thầy luôn tin "Đức năng thắng số": số chỉ là cái nền, sống tử tế, chăm chỉ và biết thương người mới là thứ đổi vận.',
+      'Việc lớn như sức khỏe, tiền bạc, pháp lý, bạn hỏi thêm bác sĩ, luật sư hay người có chuyên môn nhé.',
+      'Lời thầy luận riêng do máy luận (trí tuệ nhân tạo) soạn dựa trên kết quả tính theo sách. Lúc mạng chập chờn, app sẽ ghi rõ là lời soạn sẵn.',
+    ],
+    nguon: [],
+  },
+  {
+    id: 'lich-am',
+    icon: '📅',
+    tieuDe: 'Lịch Âm & Hoàng Lịch',
+    ghiChu: [
+      'Đổi ngày dương sang ngày âm theo cách tính lịch âm Việt Nam (múi giờ UTC+7) của Hồ Ngọc Đức, dựa trên sách thiên văn của Jean Meeus.',
+      'Can chi ngày, tháng, năm, 24 tiết khí và giờ Hoàng Đạo tính theo phép lịch truyền thống.',
+    ],
+    nguon: [
+      { label: 'Hồ Ngọc Đức, Lịch Việt Nam và cách tính âm lịch', url: 'https://www.informatik.uni-leipzig.de/~duc/amlich/' },
+      { label: 'Jean Meeus, Astronomical Algorithms (Willmann-Bell, 1991)' },
+    ],
+  },
+  { id: 'kinh-dich', icon: '🐢', tieuDe: 'Kinh Dịch – Kim Quy chỉ lối', ghiChu: [NGUON.iching.ghiChu], nguon: NGUON.iching.nguon },
+  { id: 'tu-vi', icon: '📜', tieuDe: 'Tử Vi Đẩu Số', ghiChu: [NGUON.tuvi.ghiChu], nguon: NGUON.tuvi.nguon },
+  {
+    id: 'hop-duyen',
+    icon: '💞',
+    tieuDe: 'Hợp Duyên tình cảm',
+    ghiChu: [
+      NGUON.love_match.ghiChu,
+      'Phần gợi ý "Tuổi vàng" xếp thứ tự theo lẽ thường (Nam thường hơn Nữ vài tuổi), không làm thay đổi điểm hợp duyên.',
+    ],
+    nguon: [...NGUON.love_match.nguon, { label: 'Bát Trạch Minh Cảnh (八宅明鏡), sách phong thủy đời Thanh: cung phi, Đông tứ mệnh, Tây tứ mệnh' }],
+  },
+  { id: 'than-so', icon: '🔢', tieuDe: 'Thần Số Học', ghiChu: [NGUON.numerology.ghiChu], nguon: NGUON.numerology.nguon },
+  {
+    id: 'la-ban',
+    icon: '🧭',
+    tieuDe: 'La Bàn Phong Thủy',
+    ghiChu: [NGUON.compass.ghiChu],
+    nguon: [{ label: 'Bát Trạch Minh Cảnh (八宅明鏡), sách phong thủy đời Thanh' }, ...NGUON.compass.nguon],
+  },
+  {
+    id: 'tuong-phap',
+    icon: '✋',
+    tieuDe: 'Tướng Mặt – Chỉ Tay – Tướng Thân',
+    ghiChu: [
+      COMMON_NOTE_TUONG,
+      'Tướng mặt, dáng người theo nhân tướng truyền thống Á Đông (Tam Đình, dạng mặt gọi theo chữ Hán, Ngũ hành hình tướng). Mẫu chỉ tay đối chiếu với cách chia hình thái bàn tay phổ thông của C. S. d\'Arpentigny, Cheiro và Josef Ranald.',
+      'Mẫu nào là kinh nghiệm dân gian truyền miệng (chữ M, thỏi vàng, đuôi cá...) thì app ghi rõ là dân gian, không gán cho sách nào.',
+    ],
+    nguon: [
+      { label: 'Thần Tướng Toàn Biên (神相全編), sách tướng cổ Trung Hoa' },
+      { label: 'Josef Ranald, How to Know People by Their Hands (1938)' },
+      ...[...FACE_READING_DOC.sources, ...PALMISTRY_HISTORICAL_DOC.sources].map((s) => ({ label: s.label, url: s.url })),
+    ],
+  },
+  {
+    id: 'tarot',
+    icon: '🃏',
+    tieuDe: 'Tarot & Quả Cầu Pha Lê',
+    ghiChu: [NGUON.tarot.ghiChu, NGUON.crystal.ghiChu],
+    nguon: NGUON.tarot.nguon,
+  },
+  {
+    id: 'tong-luan',
+    icon: '☯',
+    tieuDe: 'Đại Tổng Luận',
+    ghiChu: ['Bản tổng hợp gom lại kết quả các môn bạn đã xem (Tử Vi, Thần số, hướng nhà, tướng mặt, chỉ tay). Nguồn của từng môn ghi ở các mục bên trên. Không chấm điểm, chỉ để tham khảo.'],
+    nguon: [],
+  },
+];
+
+/**
+ * Trang riêng "Ghi chú & Dẫn nguồn": gom mọi lời dặn và nguồn sách vở vào một chỗ,
+ * để các màn hình xem bói không bị chữ ghi chú rải rác.
+ */
+export const TrangGhiChuNguon: React.FC<{ onQuayLai: () => void }> = ({ onQuayLai }) => (
+  <div className="max-w-2xl mx-auto space-y-4">
+    <button
+      type="button"
+      onClick={onQuayLai}
+      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-400/50 text-amber-200 text-sm font-semibold bg-slate-900/70 active:scale-95 transition"
+    >
+      ← Quay lại Trang chính
+    </button>
+
+    <header className="space-y-1">
+      <h1 className="font-mystic text-2xl font-bold text-amber-300 flex items-center gap-2">
+        <BookOpen className="w-6 h-6" /> Ghi chú & Dẫn nguồn
+      </h1>
+      <p className="text-sm text-slate-400 leading-relaxed">
+        Mọi lời dặn và sách vở thầy dựa vào đều gom ở đây, để các trang xem bói được gọn gàng.
+      </p>
+    </header>
+
+    <nav aria-label="Các mục" className="flex flex-wrap gap-2">
+      {MUC_TRANG.map((m) => (
+        <a
+          key={m.id}
+          href={`#nguon-${m.id}`}
+          onClick={(e) => {
+            e.preventDefault();
+            document.getElementById(`nguon-${m.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
+          className="px-2.5 py-1 rounded-full border border-slate-700 text-[12px] text-slate-300 bg-slate-900/60"
+        >
+          {m.icon} {m.tieuDe}
+        </a>
+      ))}
+    </nav>
+
+    {MUC_TRANG.map((m) => (
+      <section
+        key={m.id}
+        id={`nguon-${m.id}`}
+        className="scroll-mt-24 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-2.5"
+      >
+        <h2 className="text-base font-semibold text-amber-200 flex items-center gap-2">
+          <span aria-hidden="true">{m.icon}</span> {m.tieuDe}
+        </h2>
+        <ul className="space-y-1.5 text-[13.5px] text-slate-300 leading-relaxed list-disc pl-5">
+          {m.ghiChu.map((g) => <li key={g}>{g}</li>)}
+        </ul>
+        {m.nguon.length > 0 && (
+          <div className="pt-1">
+            <p className="text-[12px] font-semibold text-slate-400 mb-1">Sách và tài liệu:</p>
+            <ul className="space-y-1 text-[12.5px] leading-relaxed">
+              {m.nguon.map((n) => (
+                <li key={n.label}>
+                  {n.url ? (
+                    <a href={n.url} target="_blank" rel="noopener noreferrer" className="text-sky-300 hover:text-sky-200 underline underline-offset-2">{n.label}</a>
+                  ) : (
+                    <span className="text-slate-300">{n.label}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+    ))}
+
+    <button
+      type="button"
+      onClick={onQuayLai}
+      className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-600 text-slate-950 font-bold text-base active:scale-[0.98]"
+    >
+      ← Quay lại Trang chính
+    </button>
+  </div>
+);
 
 /** Gập thuật ngữ chuyên môn lại, người dùng muốn thì mở ra. */
 export const TimHieuThem: React.FC<{ title?: string; children: React.ReactNode; className?: string }> = ({ title = 'Tìm hiểu thêm', children, className = '' }) => (

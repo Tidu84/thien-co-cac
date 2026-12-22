@@ -61,6 +61,29 @@ function getNewMoonDay(k: number, timezone = 7): number {
   return Math.floor(JdNew + 0.5 + timezone / 24);
 }
 
+// Vị trí Mặt Trời lúc 0 giờ ngày jdn theo 24 Tiết khí (0 = Xuân phân 0°, 1 = Thanh minh 15°, ..., 18 = Đông chí 270°, ..., 23 = Kinh trập 345°).
+function getSunLongitude24(jdn: number, timezone = 7): number {
+  const T = (jdn - 2451545.5 - timezone / 24) / 36525;
+  const T2 = T * T;
+  const dr = PI / 180;
+  const M = 357.5291 + 35999.0503 * T - 0.0001559 * T2 - 0.00000048 * T * T2;
+  const L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T2;
+  let DL = (1.9146 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M);
+  DL = DL + (0.019993 - 0.000101 * T) * Math.sin(dr * 2 * M) + 0.00029 * Math.sin(dr * 3 * M);
+  let L = (L0 + DL) * dr;
+  L = L - PI * 2 * Math.floor(L / (PI * 2));
+  return Math.floor((L / PI) * 12);
+}
+
+/**
+ * Chỉ số 24 Tiết khí (0..23) tại cuối ngày dương lịch dd/mm/yyyy (UTC+7).
+ * Dùng để nhận biết ngày bước sang tiết khí mới khi so với ngày hôm trước.
+ */
+export function getSolarTermIndex(dd: number, mm: number, yy: number, timezone = 7): number {
+  const jdn = jdFromDate(dd, mm, yy);
+  return getSunLongitude24(jdn + 1, timezone);
+}
+
 // Vị trí Mặt Trời lúc 0 giờ ngày jdn, chia 12 phần (0..11), theo thuật toán Hồ Ngọc Đức.
 function getSunLongitude(jdn: number, timezone = 7): number {
   const T = (jdn - 2451545.5 - timezone / 24) / 36525;

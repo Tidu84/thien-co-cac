@@ -1,11 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { cuonToi } from '../services/cuonToi';
 import { useAppVoice } from '../contexts/VoiceContext';
-import { xemTuong } from '../services/tuongPhapService';
+import { xemTuong, shrinkImage } from '../services/tuongPhapService';
+import { donSachNoiDungLuuSo } from '../services/formatNoiDungSo';
 import { 
   upsertUserDossier, 
   getActiveDossierName,
-  getUserDossiers 
+  getUserDossiers,
+  nenGhiDeTen
 } from '../services/dossierService';
 import { 
   PALM_PATTERNS, 
@@ -15,6 +17,7 @@ import {
   FACE_READING_DOC,
   palmImageFor,
   isPalmSampleImage,
+  ensurePalmSampleImagesLoaded,
   PalmPattern, 
   FacePattern,
   BodyPattern 
@@ -41,10 +44,11 @@ import {
   Sun,
   Focus,
   Glasses,
-  ExternalLink,
   AlertTriangle,
   CheckCircle2,
-  Award
+  Award,
+  Zap,
+  ZapOff
 } from 'lucide-react';
 
 interface ParsedAnalysis {
@@ -85,7 +89,7 @@ const findMatchedSample = (text: string, mode: 'face' | 'palm' | 'body') => {
 };
 
 // ===== Hướng dẫn chụp ảnh (Chụp đúng / Chụp sai) =====
-const PHOTO_TIPS: Record<'face' | 'palm', { ok: { icon: React.ElementType; text: string }; bad: { icon: React.ElementType; text: string }[]; steps: string[] }> = {
+const PHOTO_TIPS: Record<'face' | 'palm' | 'body', { ok: { icon: React.ElementType; text: string }; bad: { icon: React.ElementType; text: string }[]; steps: string[] }> = {
   palm: {
     ok: { icon: CheckCircle2, text: 'Xòe tay, đủ sáng, thấy rõ các đường chỉ' },
     bad: [
@@ -112,9 +116,22 @@ const PHOTO_TIPS: Record<'face' | 'palm', { ok: { icon: React.ElementType; text:
       'Nhìn thẳng vào máy, giữ nét mặt tự nhiên.',
     ],
   },
+  body: {
+    ok: { icon: CheckCircle2, text: 'Đứng thẳng, thấy đủ từ đầu tới chân' },
+    bad: [
+      { icon: Sun, text: 'Tối hoặc ngược sáng' },
+      { icon: User, text: 'Áo khoác quá rộng, che dáng' },
+      { icon: Focus, text: 'Chụp cụt chân, nghiêng máy' },
+    ],
+    steps: [
+      'Nhờ người chụp hoặc kê máy cách khoảng 2 mét ở chỗ đủ sáng.',
+      'Mặc đồ gọn gàng, đứng thẳng tự nhiên, hai tay thả lỏng.',
+      'Căn cho thấy trọn từ đỉnh đầu tới bàn chân rồi bấm chụp.',
+    ],
+  },
 };
 
-const PhotoGuide: React.FC<{ mode: 'face' | 'palm'; compact: boolean }> = ({ mode, compact }) => {
+const PhotoGuide: React.FC<{ mode: 'face' | 'palm' | 'body'; compact: boolean }> = ({ mode, compact }) => {
   const tips = PHOTO_TIPS[mode];
   if (compact) {
     return (
@@ -145,29 +162,6 @@ const PhotoGuide: React.FC<{ mode: 'face' | 'palm'; compact: boolean }> = ({ mod
   );
 };
 
-// ===== Ghi chú cuối kết quả: lời nhắc + nguồn =====
-const ReadingFootnote: React.FC<{ mode: 'face' | 'palm' | 'body'; onOpenDoc: () => void }> = ({ mode, onOpenDoc }) => {
-  const doc = mode === 'face' ? FACE_READING_DOC : mode === 'palm' ? PALMISTRY_HISTORICAL_DOC : null;
-  return (
-    <div className="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800 text-[11px] text-slate-400 leading-relaxed space-y-1.5">
-      <p className="italic">{(doc || PALMISTRY_HISTORICAL_DOC).note}</p>
-      {doc && (
-        <p>
-          Nguồn tham khảo:{' '}
-          {doc.sources.slice(0, 3).map((src, i) => (
-            <React.Fragment key={src.url}>
-              {i > 0 && ' · '}
-              <a href={src.url} target="_blank" rel="noopener noreferrer" className="text-sky-300 hover:text-sky-200 underline underline-offset-2">{src.label.split(':')[0]}</a>
-            </React.Fragment>
-          ))}
-          {' · '}
-          <button type="button" onClick={onOpenDoc} className="text-amber-300 hover:text-amber-200 underline underline-offset-2">xem thêm</button>
-        </p>
-      )}
-    </div>
-  );
-};
-
 interface FacePalmProps {
   onSaveResult: (record: { 
     title: string; 
@@ -178,9 +172,11 @@ interface FacePalmProps {
     capturedImage?: string;
   }) => void;
   initialMode?: 'face' | 'palm' | 'body';
+  /** Mở trang "Ghi chú & Dẫn nguồn" (gom mọi nguồn sách vở vào một chỗ) */
+  onMoGhiChuNguon?: () => void;
 }
 
-export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, initialMode = 'face' }) => {
+export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, initialMode = 'face', onMoGhiChuNguon }) => {
   const { speak, stopSpeaking: stopAppSpeaking } = useAppVoice();
   const [activeMode, setActiveMode] = useState<'face' | 'palm' | 'body'>(initialMode);
   // Bộ mẫu để so gập lại sẵn cho trang ngắn, ai muốn so thì bấm mở.
@@ -226,7 +222,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
     try {
       const activeName = (overrideName || getActiveDossierName() || localStorage.getItem('thien_co_cac_user_name') || '').trim();
       if (!activeName) return;
-      setUserName(activeName);
+      setUserName(prev => (nenGhiDeTen(prev, activeName, oTenRef.current) ? activeName : prev));
       const allDossiers = getUserDossiers();
       const matched = allDossiers.find(d => d.fullName.toLowerCase() === activeName.toLowerCase());
       if (matched) {
@@ -261,14 +257,15 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
     };
   }, [activeMode]);
 
+  // Đang gõ: chỉ đổi chữ trên ô (giữ dấu cách). Rời ô mới gọn tên và lưu hồ sơ.
+  const oTenRef = useRef<HTMLInputElement | null>(null);
   const handleNameChange = (val: string) => {
     setUserName(val);
-    try {
-      localStorage.setItem('thien_co_cac_user_name', val);
-    } catch {}
-    if (val.trim()) {
-      upsertUserDossier({ fullName: val.trim(), gender: userGender });
-    }
+  };
+  const luuTen = () => {
+    const ten = userName.replace(/\s+/g, ' ').trim();
+    if (ten !== userName) setUserName(ten);
+    if (ten) upsertUserDossier({ fullName: ten, gender: userGender });
   };
 
   // Bộ lọc danh mục chỉ tay (Tất cả, Cổ thư cát tường, Khí chất Josef Ranald, Tướng Danh Nhân)
@@ -300,8 +297,11 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
   const [isCameraActive, setIsCameraActive] = useState(false);
   // Camera trước (tự chụp mặt) hay camera sau (chụp lòng bàn tay rõ nét hơn)
   const [cameraFacing, setCameraFacing] = useState<'user' | 'environment'>('user');
+  const [flashSupported, setFlashSupported] = useState(false);
+  const [flashOn, setFlashOn] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadingPhoto, setLoadingPhoto] = useState(false);
   const [analysisText, setAnalysisText] = useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [isVoiceSpeaking, setIsVoiceSpeaking] = useState(false);
@@ -387,11 +387,9 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
     }
   }, [isCameraActive]);
 
-  // Mở webcam
+  // Mở camera (Tướng mặt dùng camera trước, Chỉ tay và Dáng người dùng camera sau)
   const startCamera = async (facing?: 'user' | 'environment') => {
-    const wanted = facing || (activeMode === 'palm' ? 'environment' : 'user');
-    // Trình duyệt không cho mở camera trong trang (thường gặp trên điện thoại khi trang chạy http):
-    // mở thẳng máy ảnh của điện thoại để chụp.
+    const wanted = facing || (activeMode === 'face' ? 'user' : 'environment');
     if (!navigator.mediaDevices?.getUserMedia) {
       if (cameraCaptureRef.current) {
         cameraCaptureRef.current.setAttribute('capture', wanted);
@@ -408,8 +406,19 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
           height: { ideal: 1280 } 
         }
       });
-      const actual = stream.getVideoTracks()[0]?.getSettings?.().facingMode;
-      setCameraFacing(actual === 'environment' || (!actual && wanted === 'environment') ? 'environment' : 'user');
+      const videoTrack = stream.getVideoTracks()[0];
+      const actual = videoTrack?.getSettings?.().facingMode;
+      const isBackCam = actual === 'environment' || (!actual && wanted === 'environment');
+      setCameraFacing(isBackCam ? 'environment' : 'user');
+      let hoTroFlash = false;
+      try {
+        const caps = videoTrack && typeof videoTrack.getCapabilities === 'function'
+          ? (videoTrack.getCapabilities() as MediaTrackCapabilities & { torch?: boolean })
+          : null;
+        hoTroFlash = Boolean(isBackCam && caps?.torch);
+      } catch {}
+      setFlashSupported(hoTroFlash);
+      setFlashOn(false);
       setAnalysisError(null);
       streamRef.current = stream;
       setIsCameraActive(true);
@@ -419,21 +428,23 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
         cameraViewportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 150);
     } catch (err) {
-      console.error("Lỗi mở camera:", err);
-      setAnalysisError('Chưa mở được camera trong trang. Bạn bấm "Chọn ảnh có sẵn" ở ngay dưới để lấy ảnh trong máy.');
-      setTimeout(() => {
-        cameraViewportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 150);
+      console.error("Lỗi mở camera trong trang, chuyển sang máy ảnh của máy:", err);
+      if (cameraCaptureRef.current) {
+        cameraCaptureRef.current.setAttribute('capture', wanted);
+        cameraCaptureRef.current.click();
+        return;
+      }
+      setAnalysisError('Chưa mở được máy ảnh. Bạn bấm "Chọn ảnh có sẵn" ở ngay dưới để lấy ảnh nhé.');
     }
   };
 
-  // Một nút "Chụp ảnh" cho mọi máy: điện thoại mở thẳng máy ảnh của máy (chắc chắn chạy, kể cả trang http),
-  // máy tính có webcam thì mở camera ngay trong trang.
+  // Trên app Android và trang https: mở thẳng khung camera có vạch căn mặt / bàn tay / dáng người;
+  // chỉ khi trang http không an toàn hoặc máy không hỗ trợ mới nhảy sang máy ảnh ngoài.
   const chupAnh = () => {
-    const laDienThoai = typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches || !window.isSecureContext);
-    if (laDienThoai || !navigator.mediaDevices?.getUserMedia) {
+    const dungDuocCamTrongTrang = typeof window !== 'undefined' && window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
+    if (!dungDuocCamTrongTrang) {
       if (cameraCaptureRef.current) {
-        cameraCaptureRef.current.setAttribute('capture', activeMode === 'palm' ? 'environment' : 'user');
+        cameraCaptureRef.current.setAttribute('capture', activeMode === 'face' ? 'user' : 'environment');
         cameraCaptureRef.current.click();
       }
       return;
@@ -441,89 +452,58 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
     startCamera();
   };
 
+  // Bật / tắt đèn flash (torch) khi dùng camera sau — rất tiện lúc chụp chỉ tay thiếu sáng
+  const toggleFlash = async () => {
+    const track = streamRef.current?.getVideoTracks?.()[0];
+    if (!track || !flashSupported) return;
+    const next = !flashOn;
+    try {
+      await track.applyConstraints({ advanced: [{ torch: next } as MediaTrackConstraintSet] });
+      setFlashOn(next);
+    } catch (err) {
+      console.warn('Thiết bị không hỗ trợ bật đèn flash trực tiếp:', err);
+      setFlashSupported(false);
+      setFlashOn(false);
+    }
+  };
+
   // Dừng camera
   const stopCamera = () => {
     if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop());
+      const tracks = streamRef.current.getTracks();
+      tracks.forEach(track => {
+        if (track.kind === 'video' && flashOn) {
+          try {
+            track.applyConstraints({ advanced: [{ torch: false } as MediaTrackConstraintSet] }).catch(() => {});
+          } catch {}
+        }
+        track.stop();
+      });
       streamRef.current = null;
     }
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
+    setFlashOn(false);
+    setFlashSupported(false);
     setIsCameraActive(false);
   };
 
-  // Chụp ảnh từ video stream (áp dụng cho khuôn mặt, lòng bàn tay hoặc toàn thân)
-  const capturePhoto = () => {
-    if (!videoRef.current) return;
-    const canvas = document.createElement('canvas');
-    canvas.width = videoRef.current.videoWidth || 640;
-    canvas.height = videoRef.current.videoHeight || 640;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      // Camera trước: lật ngang cho giống gương. Camera sau: giữ nguyên.
-      if (cameraFacing === 'user') {
-        ctx.translate(canvas.width, 0);
-        ctx.scale(-1, 1);
-      }
-      ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+  // Nén gọn ảnh về JPEG <= 1024px, hiển thị lên khung và lưu an toàn vào hồ sơ
+  const apDungAnhMoi = async (rawDataUrl: string) => {
+    setLoadingPhoto(true);
+    setAnalysisError(null);
+    try {
+      const dataUrl = await shrinkImage(rawDataUrl);
       setImagePreview(dataUrl);
       setIsSavedDossierPhoto(true);
       setSelectedPalmPattern(null);
       setSelectedFacePattern(null);
       setSelectedBodyPattern(null);
       stopCamera();
+      setAnalysisText(null);
 
-      // TỰ ĐỘNG LƯU NGAY VÀO HỒ SƠ ĐƯƠNG SỐ
-      const currentPerson = userName.trim() || 'Hữu Duyên Khách';
-      const nowStr = new Date().toLocaleString('vi-VN');
-      if (activeMode === 'face') {
-        upsertUserDossier({
-          fullName: currentPerson,
-          gender: userGender,
-          faceImage: dataUrl,
-          faceCapturedAt: nowStr
-        });
-        setSavedPhotoToast(`✓ Đã lưu ảnh khuôn mặt vào hồ sơ của ${currentPerson}`);
-      } else if (activeMode === 'palm') {
-        upsertUserDossier({
-          fullName: currentPerson,
-          gender: userGender,
-          palmImage: dataUrl,
-          palmCapturedAt: nowStr,
-          palmSide: handSide
-        });
-        setSavedPhotoToast(`✓ Đã lưu ảnh lòng bàn tay (${handSide === 'left' ? 'Tay Trái' : 'Tay Phải'}) vào hồ sơ của ${currentPerson}`);
-      } else if (activeMode === 'body') {
-        upsertUserDossier({
-          fullName: currentPerson,
-          gender: userGender,
-          bodyImage: dataUrl,
-          bodyCapturedAt: nowStr
-        });
-        setSavedPhotoToast(`✓ Đã lưu ảnh toàn thân vào hồ sơ của ${currentPerson}`);
-      }
-      setTimeout(() => setSavedPhotoToast(null), 4000);
-    }
-  };
-
-  // Tải ảnh từ file
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const dataUrl = reader.result as string;
-        setImagePreview(dataUrl);
-        setIsSavedDossierPhoto(true);
-        setSelectedPalmPattern(null);
-        setSelectedFacePattern(null);
-        setSelectedBodyPattern(null);
-        stopCamera();
-        setAnalysisText(null);
-
-        // TỰ ĐỘNG LƯU NGAY VÀO HỒ SƠ ĐƯƠNG SỐ
+      try {
         const currentPerson = userName.trim() || 'Hữu Duyên Khách';
         const nowStr = new Date().toLocaleString('vi-VN');
         if (activeMode === 'face') {
@@ -550,12 +530,99 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
             bodyImage: dataUrl,
             bodyCapturedAt: nowStr
           });
-          setSavedPhotoToast(`✓ Đã lưu ảnh toàn thân vào hồ sơ của ${currentPerson}`);
+          setSavedPhotoToast(`✓ Đã lưu ảnh dáng người vào hồ sơ của ${currentPerson}`);
         }
         setTimeout(() => setSavedPhotoToast(null), 4000);
-      };
-      reader.readAsDataURL(file);
+      } catch (storageErr) {
+        console.warn('Bộ nhớ đầy khi lưu ảnh vào hồ sơ, vẫn giữ ảnh trên màn hình để xem:', storageErr);
+      }
+    } catch (err) {
+      console.error('Lỗi nạp hoặc thu nhỏ ảnh:', err);
+      setAnalysisError('Chưa mở được tấm ảnh này (có thể ảnh chưa tải xong từ đám mây). Bạn đợi ảnh tải về máy rồi chọn lại nhé.');
+    } finally {
+      setLoadingPhoto(false);
     }
+  };
+
+  // Nhận ảnh từ cầu nối Android gốc (hỗ trợ chọn ảnh từ Google Photos đám mây, Drive, Zalo, định dạng HEIC...)
+  const apDungAnhMoiRef = useRef(apDungAnhMoi);
+  apDungAnhMoiRef.current = apDungAnhMoi;
+
+  useEffect(() => {
+    const w = window as any;
+    w.__onAndroidPhotoLoading = (dangTai: boolean) => setLoadingPhoto(!!dangTai);
+    w.__onAndroidPhotoPicked = (dataUrl: string) => {
+      if (typeof dataUrl === 'string' && dataUrl.startsWith('data:image/')) {
+        apDungAnhMoiRef.current(dataUrl);
+      } else {
+        setLoadingPhoto(false);
+        setAnalysisError('Chưa lấy được ảnh bạn vừa chọn. Bạn thử chọn lại tấm khác nhé.');
+      }
+    };
+    w.__onAndroidPhotoError = (msg?: string) => {
+      setLoadingPhoto(false);
+      setAnalysisError(msg || 'Chưa mở được ảnh này. Bạn thử chọn tấm khác trong máy nhé.');
+    };
+    return () => {
+      w.__onAndroidPhotoLoading = null;
+      w.__onAndroidPhotoPicked = null;
+      w.__onAndroidPhotoError = null;
+    };
+  }, []);
+
+  // Chụp ảnh từ video stream (áp dụng cho khuôn mặt, lòng bàn tay hoặc dáng người)
+  const capturePhoto = () => {
+    if (!videoRef.current) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = videoRef.current.videoWidth || 640;
+    canvas.height = videoRef.current.videoHeight || 640;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      if (cameraFacing === 'user') {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+      apDungAnhMoi(dataUrl);
+    }
+  };
+
+  // Mở thư viện chọn ảnh: trên app Android dùng cầu nối gốc để đọc mượt cả Google Photos đám mây
+  const chonAnhCoSan = () => {
+    const bridge = (window as any).AndroidPhotoBridge;
+    if (bridge && typeof bridge.pickPhoto === 'function') {
+      setAnalysisError(null);
+      bridge.pickPhoto();
+      return;
+    }
+    fileInputRef.current?.click();
+  };
+
+  // Tải ảnh từ ô chọn tệp (trên Web hoặc khi chụp bằng máy ảnh ngoài)
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    setLoadingPhoto(true);
+    setAnalysisError(null);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      input.value = '';
+      if (!result) {
+        setLoadingPhoto(false);
+        setAnalysisError('Không đọc được ảnh vừa chọn. Nếu ảnh nằm trên Google Photos, bạn tải về máy trước rồi chọn lại nhé.');
+        return;
+      }
+      apDungAnhMoi(result);
+    };
+    reader.onerror = () => {
+      input.value = '';
+      setLoadingPhoto(false);
+      setAnalysisError('Không đọc được ảnh vừa chọn. Nếu ảnh nằm trên Google Photos, bạn tải về máy trước rồi chọn lại nhé.');
+    };
+    reader.readAsDataURL(file);
   };
 
   // Chọn loại chỉ tay mẫu từ sách hướng dẫn
@@ -566,9 +633,31 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
     setAnalysisText(null);
   };
 
-  // Đổi tay trái/phải thì hình mẫu đang xem cũng đổi theo
+  // Đổi tay trái/phải hoặc khi 4 tranh bàn tay màu nước vừa nạp xong thì làm mới hình mẫu đang xem
+  const [, setPalmArtTick] = useState(0);
+  const palmWatchRef = useRef({ selectedPalmPattern, imagePreview, handSide, isSavedDossierPhoto, activeMode });
+  palmWatchRef.current = { selectedPalmPattern, imagePreview, handSide, isSavedDossierPhoto, activeMode };
+
   useEffect(() => {
-    if (selectedPalmPattern && imagePreview && isPalmSampleImage(selectedPalmPattern, imagePreview)) {
+    const capNhatTranhTay = () => {
+      setPalmArtTick((t) => t + 1);
+      const cur = palmWatchRef.current;
+      if (
+        cur.activeMode === 'palm' &&
+        !cur.isSavedDossierPhoto &&
+        cur.selectedPalmPattern &&
+        (!cur.imagePreview || cur.imagePreview.startsWith('data:image/svg+xml'))
+      ) {
+        setImagePreview(palmImageFor(cur.selectedPalmPattern, cur.handSide));
+      }
+    };
+    window.addEventListener('thien_co_cac_palm_images_ready', capNhatTranhTay);
+    ensurePalmSampleImagesLoaded();
+    return () => window.removeEventListener('thien_co_cac_palm_images_ready', capNhatTranhTay);
+  }, []);
+
+  useEffect(() => {
+    if (selectedPalmPattern && imagePreview && (isPalmSampleImage(selectedPalmPattern, imagePreview) || (!isSavedDossierPhoto && imagePreview.startsWith('data:image/svg+xml')))) {
       setImagePreview(palmImageFor(selectedPalmPattern, handSide));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -593,6 +682,10 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
   // Render khung căn chỉnh lòng bàn tay (Silhouette Guide Overlay)
   const renderPalmGuideOverlay = () => {
     const isLeft = handSide === 'left';
+    // Hình gốc dưới đây có ngón cái ở bên trái:
+    // - Camera sau (mặc định, không lật gương): ngửa lòng tay TRÁI -> ngón cái bên TRÁI; lòng tay PHẢI -> ngón cái bên PHẢI.
+    // - Camera trước (selfie có lật gương): chiều trái/phải đảo ngược lại.
+    const thumbOnRight = cameraFacing === 'user' ? isLeft : !isLeft;
     return (
       <div className="absolute inset-0 pointer-events-none select-none z-20">
         {/* Hàng đỉnh: 2 góc và huy hiệu hướng dẫn */}
@@ -601,9 +694,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
           <div className="bg-slate-950/95 border border-amber-400/90 text-amber-300 text-[10px] sm:text-[11px] font-bold px-3 py-1 rounded-full shadow-lg backdrop-blur-md flex items-center gap-1.5">
             <Sparkle className="w-3 h-3 text-amber-400 animate-spin" />
             <span>
-              {isLeft 
-                ? 'Xòe lòng tay TRÁI, ngón cái bên phải' 
-                : 'Xòe lòng tay PHẢI, ngón cái bên trái'}
+              {`Xòe lòng tay ${isLeft ? 'TRÁI' : 'PHẢI'}, ngón cái bên ${thumbOnRight ? 'phải' : 'trái'}`}
             </span>
           </div>
           <div className="w-5 h-5 border-t-2 border-r-2 border-amber-400 rounded-tr-lg shadow-md" />
@@ -624,10 +715,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
             >
-              {/* Lòng bàn tay trong gương/camera selfie:
-                  - Tay Trái (Nam Tả): ngón út ở bên TRÁI, ngón cái choãi sang bên PHẢI (isLeft -> lật ngang)
-                  - Tay Phải (Nữ Hữu): ngón cái choãi sang bên TRÁI, ngón út ở bên PHẢI (!isLeft -> để nguyên) */}
-              <g transform={isLeft ? "translate(480, 0) scale(-1, 1)" : undefined}>
+              <g transform={thumbOnRight ? "translate(480, 0) scale(-1, 1)" : undefined}>
                 {/* Vòng hào quang cổ thư */}
                 <circle cx="240" cy="275" r="195" fill="none" stroke="#d97706" strokeWidth="1" strokeDasharray="5 7" opacity="0.35" />
 
@@ -953,7 +1041,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
       personName: finalPersonName,
       capturedImage: imagePreview || undefined,
       summary: summaryText,
-      fullContent: result,
+      fullContent: donSachNoiDungLuuSo(result),
       type: activeMode
     });
     setSavedSuccess(true);
@@ -984,7 +1072,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
       personName: finalPersonName,
       capturedImage: imagePreview || undefined,
       summary: `Luận giải ${activeMode === 'face' ? 'Tam Đình Ngũ Quan' : activeMode === 'palm' ? 'Sinh Đạo, Trí Đạo, Tâm Đạo' : 'Hình tướng cốt cách & tỷ lệ thân vóc'} cho đương số ${finalPersonName}`,
-      fullContent: analysisText,
+      fullContent: donSachNoiDungLuuSo(analysisText),
       type: activeMode
     });
     setSavedSuccess(true);
@@ -1025,8 +1113,10 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
               <User className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
+                ref={oTenRef}
                 value={userName}
                 onChange={(e) => handleNameChange(e.target.value)}
+                onBlur={luuTen}
                 placeholder="Họ tên người xem tướng..."
                 className="w-full bg-slate-950/90 border border-amber-500/50 rounded-xl pl-8 pr-3 py-1.5 text-xs text-amber-200 placeholder-slate-500 focus:outline-none focus:border-amber-400 shadow-inner font-semibold"
               />
@@ -1137,7 +1227,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
         <div className="flex items-center justify-center gap-2 mb-1">
           <span className="text-amber-400 text-base">☯</span>
           <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 font-bold tracking-wider">
-            {activeMode === 'face' ? 'Nhân tướng học Á Đông' : activeMode === 'palm' ? 'Chỉ tay Đông Tây' : 'Hình Tướng Cốt Cách Học'}
+            {activeMode === 'face' ? 'Nhân tướng học Á Đông' : activeMode === 'palm' ? 'Chỉ tay Đông Tây' : 'Xem cốt cách dáng đứng'}
           </span>
         </div>
         <h2 className="font-mystic text-lg sm:text-2xl font-bold text-amber-300">
@@ -1145,7 +1235,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
             ? 'Xem tướng mặt' 
             : activeMode === 'palm'
             ? 'Xem chỉ tay'
-            : 'Hình Tướng Toàn Thân • Soi Cốt Cách & Dáng Vóc Đế Vương'}
+            : 'Xem dáng người'}
         </h2>
         {!isCameraActive && (
           <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-xl mx-auto">
@@ -1153,7 +1243,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
               ? 'Chụp hoặc tải ảnh khuôn mặt để thầy luận, hoặc bấm xem các mẫu dạng mặt bên dưới.'
               : activeMode === 'palm'
               ? 'Chụp hoặc tải ảnh lòng bàn tay để thầy luận, hoặc bấm xem 12 mẫu chỉ tay bên dưới.'
-              : 'Bật Camera chụp toàn thân (dáng đứng/ngồi), tải ảnh lên hoặc đối chiếu với 3 mẫu cốt cách hình tướng kinh điển.'}
+              : 'Chụp hoặc tải ảnh đứng cả người để thầy luận, hoặc bấm xem 8 mẫu dáng người bên dưới.'}
           </p>
         )}
       </div>
@@ -1186,7 +1276,8 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                     : 'bg-slate-900 text-slate-300 border border-slate-700 hover:text-amber-300'
                 }`}
               >
-                <span>✋ Tay trái</span>
+                <Hand className="w-3.5 h-3.5" />
+                <span>Tay trái</span>
               </button>
 
               <button
@@ -1198,7 +1289,8 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                     : 'bg-slate-900 text-slate-300 border border-slate-700 hover:text-pink-300'
                 }`}
               >
-                <span>🤚 Tay phải</span>
+                <Hand className="w-3.5 h-3.5 -scale-x-100" />
+                <span>Tay phải</span>
               </button>
             </div>
           </div>
@@ -1232,6 +1324,23 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                   : activeMode === 'face' 
                   ? renderFaceGuideOverlay() 
                   : renderBodyGuideOverlay()
+              )}
+
+              {/* Nút bật/tắt đèn Flash ở góc trên phải khi dùng camera sau có hỗ trợ đèn */}
+              {flashSupported && (
+                <button
+                  type="button"
+                  onClick={toggleFlash}
+                  aria-label={flashOn ? 'Tắt đèn flash' : 'Bật đèn flash'}
+                  className={`absolute top-2.5 right-2.5 z-30 px-3 py-1.5 rounded-xl border text-xs font-bold shadow-lg backdrop-blur-md flex items-center gap-1.5 active:scale-95 transition ${
+                    flashOn
+                      ? 'bg-amber-400 text-slate-950 border-amber-200 shadow-[0_0_16px_rgba(251,191,36,0.7)]'
+                      : 'bg-slate-950/85 text-amber-200 border-amber-400/50 hover:bg-slate-900'
+                  }`}
+                >
+                  {flashOn ? <Zap className="w-3.5 h-3.5 fill-current" /> : <ZapOff className="w-3.5 h-3.5" />}
+                  <span>{flashOn ? 'Đèn: Bật' : 'Bật đèn'}</span>
+                </button>
               )}
 
               {/* THANH ĐIỀU KHIỂN NỔI (FLOATING SHUTTER BAR) NGAY TRÊN CAMERA */}
@@ -1282,6 +1391,12 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                 </button>
               </div>
             </>
+          ) : loadingPhoto ? (
+            <div className="flex flex-col items-center p-6 text-center text-amber-200 gap-2.5">
+              <Loader2 className="w-10 h-10 text-amber-400 animate-spin" />
+              <span className="text-sm font-semibold">Đang nạp ảnh của bạn...</span>
+              <span className="text-xs text-slate-400">Ảnh trên đám mây có thể cần vài giây để tải về</span>
+            </div>
           ) : imagePreview ? (
             <img 
               src={imagePreview} 
@@ -1338,9 +1453,6 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
             <p className="text-xs text-slate-300 leading-relaxed">
               <strong className="text-amber-200">Ý nghĩa:</strong> {selectedPalmPattern.meaning}
             </p>
-            <p className="text-[11px] text-slate-400 italic">
-              Nguồn: {selectedPalmPattern.bookTitle}
-            </p>
 
           </div>
         )}
@@ -1354,7 +1466,6 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
             <p className="text-xs text-slate-300 leading-relaxed">
               <strong className="text-amber-200">Ý nghĩa:</strong> {selectedFacePattern.meaning}
             </p>
-            <p className="text-[11px] text-slate-400 italic">Nguồn: {selectedFacePattern.bookTitle}</p>
           </div>
         )}
 
@@ -1372,8 +1483,8 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
             <p className="text-xs text-slate-300 leading-relaxed">
               <strong className="text-emerald-200">Dáng đứng:</strong> {selectedBodyPattern.keyPosture}
             </p>
-            <p className="text-[11px] text-slate-400 italic">
-              📖 {selectedBodyPattern.bookTitle} • {selectedBodyPattern.meaning}
+            <p className="text-xs text-slate-300 leading-relaxed">
+              <strong className="text-emerald-200">Ý nghĩa:</strong> {selectedBodyPattern.meaning}
             </p>
           </div>
         )}
@@ -1392,11 +1503,12 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
 
             <button
               type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm font-semibold transition active:scale-95"
+              onClick={chonAnhCoSan}
+              disabled={loadingPhoto}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm font-semibold transition active:scale-95 disabled:opacity-50"
             >
               <Upload className="w-4 h-4 text-slate-400" />
-              <span>Chọn ảnh có sẵn</span>
+              <span>{loadingPhoto ? 'Đang nạp ảnh...' : 'Chọn ảnh có sẵn'}</span>
             </button>
 
             <input
@@ -1404,15 +1516,15 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
               ref={fileInputRef}
               accept="image/*"
               className="hidden"
-              onChange={(e) => { handleFileChange(e); e.target.value = ''; }}
+              onChange={handleFileChange}
             />
             <input
               type="file"
               ref={cameraCaptureRef}
               accept="image/*"
-              capture={activeMode === 'palm' ? 'environment' : 'user'}
+              capture={activeMode === 'face' ? 'user' : 'environment'}
               className="hidden"
-              onChange={(e) => { handleFileChange(e); e.target.value = ''; }}
+              onChange={handleFileChange}
             />
 
             {/* Phân tích luận giải */}
@@ -1445,10 +1557,8 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
           </div>
         )}
 
-        {/* Hướng dẫn chụp: hiện khi camera đang mở, và khi chưa mở thì hiện ô Chụp đúng / Chụp sai */}
-        {activeMode !== 'body' && (
-          <PhotoGuide mode={activeMode} compact={isCameraActive} />
-        )}
+        {/* Hướng dẫn chụp: hiện cho cả Tướng mặt, Chỉ tay và Dáng người */}
+        <PhotoGuide mode={activeMode} compact={isCameraActive} />
       </div>
 
       {/* Guidebook Archetypes Selection Box */}
@@ -1470,10 +1580,10 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
               </h3>
               <p className="text-xs text-slate-400">
                 {activeMode === 'palm'
-                  ? 'Bấm vào một mẫu để xem hình to và đặc điểm. Mỗi mẫu đều ghi nguồn.'
+                  ? 'Bấm vào một mẫu để xem hình to và đặc điểm.'
                   : activeMode === 'body'
                   ? 'Bấm vào một dáng người để so với bạn:'
-                  : 'Bấm vào một mẫu để xem hình và đặc điểm. Mỗi mẫu đều ghi nguồn.'}
+                  : 'Bấm vào một mẫu để xem hình và đặc điểm.'}
               </p>
             </div>
           </div>
@@ -1484,7 +1594,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-950/80 hover:bg-purple-900 text-purple-200 border border-purple-500/40 text-xs font-bold transition shadow self-start sm:self-auto active:scale-95"
             >
               <FileText className="w-3.5 h-3.5 text-purple-300" />
-              <span>Tìm hiểu thêm & nguồn</span>
+              <span>Tìm hiểu thêm</span>
             </button>
           )}
         </div>
@@ -1601,7 +1711,7 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                       : 'bg-slate-950/80 border-slate-800 hover:border-emerald-400/50 text-slate-300'
                   }`}
                 >
-                  <img src={pattern.svgImage} alt={pattern.name} className="w-14 h-14 rounded-xl object-contain bg-slate-900 p-1 flex-shrink-0 border border-slate-700 shadow-sm" />
+                  <img src={pattern.svgImage} alt={pattern.name} className="w-14 h-14 rounded-xl object-cover flex-shrink-0 border border-slate-700 shadow-sm" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className={`text-xs font-bold ${isSelected ? 'text-emerald-300' : 'text-slate-200'}`}>
@@ -1743,8 +1853,9 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                           {activeMode === 'palm' ? 'Dạng chỉ tay gần nhất' : activeMode === 'body' ? 'Dạng cốt cách gần nhất' : 'Dạng mặt gần nhất'}
                         </span>
                         {activeMode === 'palm' && (
-                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
-                            {handSide === 'left' ? '✋ Tay trái' : '🤚 Tay phải'}
+                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 inline-flex items-center gap-1">
+                            <Hand className={`w-3 h-3 ${handSide === 'right' ? '-scale-x-100' : ''}`} />
+                            <span>{handSide === 'left' ? 'Tay trái' : 'Tay phải'}</span>
                           </span>
                         )}
                       </div>
@@ -1838,9 +1949,6 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] text-amber-300/90 mt-1 italic">
-                            Nguồn: {matched.bookTitle}
-                          </p>
                           <p className="text-xs text-slate-300 mt-1 leading-relaxed">
                             {matched.description}
                           </p>
@@ -1886,7 +1994,6 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
                   </div>
                 </div>
 
-                <ReadingFootnote mode={activeMode} onOpenDoc={() => setShowHistoryDocModal(true)} />
               </div>
             );
           })()}
@@ -1939,21 +2046,17 @@ export const FaceAndPalmReading: React.FC<FacePalmProps> = ({ onSaveResult, init
               ))}
             </div>
 
-            <div className="bg-slate-950/80 p-4 rounded-2xl border border-slate-800 space-y-2">
-              <h4 className="font-bold text-emerald-300 text-sm">Nguồn tham khảo</h4>
-              <ul className="space-y-1.5">
-                {doc.sources.map((src) => (
-                  <li key={src.url}>
-                    <a href={src.url} target="_blank" rel="noopener noreferrer" className="text-xs text-sky-300 hover:text-sky-200 underline underline-offset-2 inline-flex items-start gap-1">
-                      <ExternalLink className="w-3 h-3 mt-0.5 shrink-0" />
-                      <span>{src.label}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <p className="text-[11px] text-slate-400 leading-relaxed italic">{doc.note}</p>
+            {onMoGhiChuNguon && (
+              <p className="text-center">
+                <button
+                  type="button"
+                  onClick={() => { setShowHistoryDocModal(false); onMoGhiChuNguon(); }}
+                  className="text-[12px] text-slate-400 hover:text-amber-300 underline underline-offset-2"
+                >
+                  📖 Sách vở và lời dặn: xem ở trang Ghi chú & Dẫn nguồn
+                </button>
+              </p>
+            )}
 
             <div className="pt-1 text-center">
               <button

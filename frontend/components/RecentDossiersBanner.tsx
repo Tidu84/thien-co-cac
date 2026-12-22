@@ -28,6 +28,11 @@ import {
 } from 'lucide-react';
 import { getCurrentUser } from '../services/authService';
 import { buildTuViProfileAndLifeDossier, CompleteTuViBundle } from '../services/tuViService';
+import {
+  kiemTraDuLieuDaiTongLuan,
+  KetQuaKiemTraDaiTongLuan,
+  MucKiemTraDaiTongLuan,
+} from '../services/masterSynthesisService';
 
 const MasterDestinySynthesisModal = lazy(() =>
   import('./MasterDestinySynthesisModal').then(m => ({ default: m.MasterDestinySynthesisModal }))
@@ -50,6 +55,10 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
   const [previewZoomImage, setPreviewZoomImage] = useState<{ url: string; title: string } | null>(null);
   const [isVoiceSpeaking, setIsVoiceSpeaking] = useState(false);
   const [synthesisDossier, setSynthesisDossier] = useState<UserDossier | null>(null);
+  const [thieuDuLieuDaiTongLuan, setThieuDuLieuDaiTongLuan] = useState<{
+    dossier: UserDossier;
+    ketQua: KetQuaKiemTraDaiTongLuan;
+  } | null>(null);
 
   // Modal bổ sung ngày sinh cho hồ sơ chưa có ngày sinh
   const [dossierToEditBirthDate, setDossierToEditBirthDate] = useState<UserDossier | null>(null);
@@ -65,7 +74,33 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
   };
 
   // Khóa cuộn trang nền khi có bất kỳ modal nào đang mở (tránh tương tác nhầm với trang phía dưới)
-  const isAnyModalOpen = !!(viewingTuViBundle || previewZoomImage || synthesisDossier || dossierToEditBirthDate);
+  const isAnyModalOpen = !!(viewingTuViBundle || previewZoomImage || synthesisDossier || dossierToEditBirthDate || thieuDuLieuDaiTongLuan);
+
+  // Mở Đại Tổng Luận: bắt buộc đủ cả 5 mục (ngày sinh, giờ sinh, ảnh mặt, chỉ tay, toàn thân)
+  const moDaiTongLuan = (dossier: UserDossier) => {
+    const ketQua = kiemTraDuLieuDaiTongLuan(dossier);
+    if (ketQua.duDieuKien) {
+      setThieuDuLieuDaiTongLuan(null);
+      setSynthesisDossier(dossier);
+      return;
+    }
+    stopVoice();
+    setViewingTuViBundle(null);
+    setViewingDossier(null);
+    setThieuDuLieuDaiTongLuan({ dossier, ketQua });
+  };
+
+  // Điều hướng thẳng sang mục người dùng cần bổ sung để đủ điều kiện Đại Tổng Luận
+  const diBoSungMuc = (dossier: UserDossier, muc: MucKiemTraDaiTongLuan) => {
+    setThieuDuLieuDaiTongLuan(null);
+    if (muc.manHinh === 'ho_so') {
+      setSupplementBirthDate(dossier.birthDate || '');
+      setSupplementBirthHour(dossier.birthHour || 'Thìn (07h00 - 09h00)');
+      setDossierToEditBirthDate(dossier);
+      return;
+    }
+    onNavigateTab('facepalm', muc.manHinh);
+  };
 
   useEffect(() => {
     if (isAnyModalOpen) {
@@ -239,17 +274,9 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
             <>
               <button
                 type="button"
-                onClick={() => {
-                  if (!currentActiveDossier.birthDate) {
-                    setSupplementBirthDate('');
-                    setSupplementBirthHour(currentActiveDossier.birthHour || 'Thìn (07h00 - 09h00)');
-                    setDossierToEditBirthDate(currentActiveDossier);
-                    return;
-                  }
-                  setSynthesisDossier(currentActiveDossier);
-                }}
+                onClick={() => moDaiTongLuan(currentActiveDossier)}
                 className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition active:scale-95 shadow-sm"
-                title="Xem bản tổng hợp vận mệnh"
+                title="Xem bản tổng hợp vận mệnh (cần đủ 5 mục hồ sơ)"
               >
                 <Sparkles className="w-3.5 h-3.5 text-slate-950" />
                 <span>Đại Tổng Luận</span>
@@ -393,7 +420,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
               <button
                 onClick={() => {
                   if (viewingDossier) {
-                    setSynthesisDossier(viewingDossier);
+                    moDaiTongLuan(viewingDossier);
                   }
                 }}
                 className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:brightness-110 text-slate-950 shadow-md shadow-amber-500/20 active:scale-95 transition"
@@ -922,6 +949,102 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
         </Suspense>
       )}
 
+      {/* Modal nhắc bổ sung thông tin còn thiếu trước khi mở Đại Tổng Luận */}
+      {thieuDuLieuDaiTongLuan && (
+        <div
+          onClick={() => setThieuDuLieuDaiTongLuan(null)}
+          className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-fadeIn overflow-y-auto overscroll-contain touch-none"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-slate-900 border-2 border-amber-400/60 rounded-3xl p-5 sm:p-6 max-w-md w-full shadow-2xl space-y-4 my-auto max-h-[90vh] overflow-y-auto overscroll-contain touch-pan-y"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+              <div>
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">
+                  <Sparkles className="w-3 h-3" />
+                  Đã có {thieuDuLieuDaiTongLuan.ketQua.daHoanThanh}/{thieuDuLieuDaiTongLuan.ketQua.tongSoMuc} mục
+                </span>
+                <h3 className="font-mystic font-bold text-amber-200 text-base sm:text-lg mt-1.5">
+                  Bổ sung cho đủ rồi hãy mở Đại Tổng Luận
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setThieuDuLieuDaiTongLuan(null)}
+                className="text-slate-400 hover:text-white p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 transition shrink-0"
+                aria-label="Đóng"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
+              Đại Tổng Luận gom cả lá số và tướng mạo của{' '}
+              <strong className="text-amber-200">{thieuDuLieuDaiTongLuan.dossier.fullName}</strong> để đối chiếu chắc tay.
+              Hiện hồ sơ còn thiếu <strong className="text-amber-300">{thieuDuLieuDaiTongLuan.ketQua.thieu.length} mục</strong>, bạn bấm vào từng mục bên dưới để thêm cho đủ nhé:
+            </p>
+
+            {/* Thanh tiến độ */}
+            <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-300"
+                style={{
+                  width: `${Math.round(
+                    (thieuDuLieuDaiTongLuan.ketQua.daHoanThanh / thieuDuLieuDaiTongLuan.ketQua.tongSoMuc) * 100
+                  )}%`,
+                }}
+              />
+            </div>
+
+            <div className="space-y-2.5">
+              {thieuDuLieuDaiTongLuan.ketQua.cacMuc.map((item) => (
+                <div
+                  key={item.muc}
+                  className={`p-3 rounded-2xl border flex items-center justify-between gap-3 ${
+                    item.daCo
+                      ? 'bg-emerald-950/25 border-emerald-500/35'
+                      : 'bg-amber-950/25 border-amber-400/45'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <p className={`text-xs sm:text-[13px] font-bold flex items-center gap-1.5 ${
+                      item.daCo ? 'text-emerald-300' : 'text-amber-200'
+                    }`}>
+                      <span>{item.daCo ? '✓' : '○'}</span>
+                      <span>{item.nhan}</span>
+                    </p>
+                    <p className="text-[11.5px] text-slate-300/90 mt-0.5 leading-snug">{item.moTa}</p>
+                  </div>
+
+                  {item.daCo ? (
+                    <span className="shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                      Đã đủ
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => diBoSungMuc(thieuDuLieuDaiTongLuan.dossier, item)}
+                      className="shrink-0 px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs active:scale-95 transition shadow"
+                    >
+                      Thêm ngay →
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setThieuDuLieuDaiTongLuan(null)}
+              className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition active:scale-95"
+            >
+              Để sau
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Lightbox Phóng To Ảnh */}
       {previewZoomImage && (
         <div 
@@ -930,7 +1053,7 @@ export const RecentDossiersBanner: React.FC<RecentDossiersBannerProps> = ({ onNa
         >
           <div 
             onClick={e => e.stopPropagation()}
-            className="relative max-w-xl w-full my-auto bg-slate-900 border border-amber-400/60 rounded-3xl p-4 shadow-2xl flex flex-col items-center touch-pan-y"
+            className="relative max-w-xl w-full my-auto bg-slate-900 border border-amber-400/60 rounded-3xl p-4 shadow-2xl flex flex-col items-center max-h-[90dvh] overflow-y-auto overscroll-contain touch-pan-y"
           >
             <div className="w-full flex items-center justify-between pb-3 border-b border-slate-800">
               <span className="font-mystic font-bold text-amber-300 text-sm flex items-center gap-2">

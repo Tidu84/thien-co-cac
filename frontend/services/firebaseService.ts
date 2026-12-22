@@ -330,9 +330,6 @@ export async function getAllCloudDossiersForAdmin(): Promise<UserDossier[]> {
 
     snapshot.forEach(docSnap => {
       const data = docSnap.data();
-      const fullName = (data.fullName || '').toLowerCase().trim();
-      const isForbidden = fullName.includes('tidu') || fullName.includes('dũng') || fullName.includes('dung');
-      if (isForbidden) return;
 
       list.push({
         id: data.id || docSnap.id,
@@ -406,12 +403,6 @@ export async function syncDossiersWithFirebase(localDossiers: UserDossier[]): Pr
     const cloudDossiers: UserDossier[] = [];
 
     cloudDocsMap.forEach((data, docId) => {
-      const fullName = (data.fullName || '').toLowerCase().trim();
-      const isForbidden = fullName.includes('tidu') || fullName.includes('dũng') || fullName.includes('dung');
-      if (isForbidden) {
-        deleteDoc(doc(db, 'dossiers', docId)).catch(() => {});
-        return;
-      }
       cloudDossiers.push({
         id: data.id || docId,
         userId: data.userId || (currentUser ? currentUser.id : 'guest'),

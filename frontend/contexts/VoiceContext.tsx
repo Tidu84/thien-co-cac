@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { chonGiongThay } from '../services/giongThay';
+import { laAppDienThoai } from '../services/mayChuService';
 
 type VoiceTone = 'mystic' | 'lively' | 'neutral';
 
@@ -309,13 +310,16 @@ export const VoiceProvider: React.FC<React.PropsWithChildren> = ({ children }) =
 
       const textChunk = chunks[chunkIdx++];
       const queryParams = `ie=UTF-8&q=${encodeURIComponent(textChunk)}&tl=vi&client=tw-ob`;
-      const isLocalhost = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-      // Trên môi trường dev/localhost ưu tiên proxy tts-stream của Vite để triệt tiêu chặn Referer từ trình duyệt (như Firefox)
-      const primaryUrl = isLocalhost ? `/tts-stream?${queryParams}` : `https://translate.google.com/translate_tts?${queryParams}`;
+      const isDevLocalhost =
+        !laAppDienThoai() &&
+        typeof window !== 'undefined' &&
+        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+      // Trên môi trường dev máy tính ưu tiên proxy tts-stream của Vite; trên app Android gọi thẳng để không bị lỗi 404
+      const primaryUrl = isDevLocalhost ? `/tts-stream?${queryParams}` : `https://translate.google.com/translate_tts?${queryParams}`;
       const fallbackUrl = `https://translate.google.com/translate_tts?${queryParams}`;
 
       const audio = document.createElement('audio');
-      audio.referrerPolicy = 'no-referrer';
+      audio.setAttribute('referrerpolicy', 'no-referrer');
       audio.preload = 'auto';
       audio.src = primaryUrl;
       // Điều chỉnh tốc độ & cao độ: Nam (Chân Nhân) = 0.88x (trầm, chậm), Nữ (Tiên Nương) = 1.05x (trong trẻo, nhanh nhẹn)
@@ -467,10 +471,10 @@ export const VoiceProvider: React.FC<React.PropsWithChildren> = ({ children }) =
     activeCallbacksRef.current = options;
 
     // ĐẶC BIỆT: THIẾT LẬP THÔNG SỐ TÁCH BIỆT RÕ RÀNG GIỮA NAM (CHÂN NHÂN) & NỮ (TIÊN NƯƠNG)
-    // Giọng Nam (Chân Nhân): Trầm ấm, uy nghiêm, đĩnh đạc -> pitch hạ sâu 0.70, rate hơi chậm 0.90
-    // Giọng Nữ (Tiên Nương): Thanh thoát, dịu dàng, trong trẻo -> pitch cao 1.20, rate nhanh nhẹn 1.02
+    // Giọng Nam (Chân Nhân): Trầm ấm, rõ tiếng -> pitch 0.80, rate 1.0
+    // Giọng Nữ (Tiên Nương): Thanh thoát, dịu dàng -> pitch 1.15, rate 1.02
     const safeRate = options.rate ?? (isMale ? 1.0 : 1.02);
-    const safePitch = options.pitch ?? (isMale ? 0.70 : 1.20);
+    const safePitch = options.pitch ?? (isMale ? 0.80 : 1.15);
 
     // =========================================================================
     // LỚP 1: CẦU NỐI NATIVE ANDROID TEXT-TO-SPEECH (MÁY THẬT VÀ MÁY ẢO ANDROID STUDIO)

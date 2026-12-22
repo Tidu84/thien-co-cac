@@ -190,6 +190,8 @@ export const Character3D: React.FC<Character3DProps> = ({
   };
 
   const currentCfg = styleConfigs[currentStyle];
+  const styleKey: string = currentStyle;
+  const usePortraitArt = styleKey === 'manga_cool' || styleKey === 'female_oracle';
   const mouthW = 12 + mouthState.openX * 4;
   const mouthH = mouthState.openY * 16;
   const mouthYPos = 238 + mouthState.jawDrop * 0.4;
@@ -229,7 +231,7 @@ export const Character3D: React.FC<Character3DProps> = ({
         }}
         className="relative w-[55%] max-w-[180px] sm:max-w-[320px] md:max-w-[360px] aspect-[3/4] max-h-[36vh] sm:max-h-[56vh] flex flex-col items-center justify-center filter drop-shadow-2xl"
       >
-        {currentStyle === 'manga_cool' || currentStyle === 'female_oracle' ? (
+        {usePortraitArt ? (
           /* TẠO HÌNH TRUYỆN TRANH MANGA / TEPPI SỐNG ĐỘNG VỚI PARALLAX 3D & SƯƠNG KHÓI TIÊN KHÍ */
           <div className={`relative w-full h-full rounded-3xl overflow-hidden border-2 shadow-2xl bg-slate-950 group/art ${
             currentStyle === 'female_oracle' ? 'border-fuchsia-400/60' : 'border-amber-400/60'

@@ -8,8 +8,9 @@ import { convertSolar2Lunar, convertLunar2Solar, LunarDateResult } from '../serv
 import { analyzeTuViWithGemini, askTuViDeepDiveQuestion } from '../services/geminiService';
 import { 
   upsertUserDossier, 
-  getActiveDossierName, 
-  getUserDossiers 
+  getActiveDossierName,
+  getUserDossiers,
+  nenGhiDeTen
 } from '../services/dossierService';
 import { buildTuViProfileAndLifeDossier, generateLifeDestinyDossier } from '../services/tuViService';
 import { BirthDateSelector } from './BirthDateSelector';
@@ -61,6 +62,84 @@ interface ParsedTuViSections {
   tieuVan: string;
   hoaGiai: string;
   nhanXet: string;
+}
+
+const DIA_CHI = ['Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi'];
+const THIEN_CAN = ['Canh', 'Tân', 'Nhâm', 'Quý', 'Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ'];
+const chiCuaNam = (nam: number) => DIA_CHI[((nam - 4) % 12 + 12) % 12];
+const canChiCuaNam = (nam: number) => `${THIEN_CAN[((nam % 10) + 10) % 10]} ${chiCuaNam(nam)}`;
+
+type VanHanTaiCho = Pick<ParsedTuViSections, 'daiVanTien' | 'daiVanDuongThoi' | 'daiVanBuocNgoat' | 'tieuVan' | 'hoaGiai'>;
+
+/**
+ * Vận hạn tính ngay trên máy theo tuổi âm và Cục của lá số (không cần mạng).
+ * Dùng khi lời thầy chưa về hoặc thiếu phần vận hạn, để 5 khung không bao giờ trống.
+ */
+function tinhVanHanTaiCho(
+  profile: TuViProfile,
+  cacDaiVan: Array<{ title: string; detail: string }>,
+  tuoiBatDau: number,
+  namXem: number
+): VanHanTaiCho | null {
+  const [y, m, d] = (profile.solarDate || '').split('-').map(Number);
+  if (!y || !m || !d || cacDaiVan.length === 0) return null;
+  let namAmSinh = y;
+  try { namAmSinh = convertSolar2Lunar(d, m, y).lunarYear; } catch {}
+  const tuoiAm = namXem - namAmSinh + 1;
+
+  const viTri = Math.floor((tuoiAm - tuoiBatDau) / 10); // -1 là chưa vào mười năm vận đầu tiên
+  const loiChang = (i: number) => {
+    const goc = cacDaiVan[Math.min(Math.max(i, 0), cacDaiVan.length - 1)];
+    const tu = tuoiBatDau + i * 10;
+    return { tu, den: tu + 9, tieuDe: goc.title, loi: goc.detail };
+  };
+
+  let daiVanTien: string;
+  let daiVanDuongThoi: string;
+  if (viTri < 0) {
+    daiVanTien = 'Bạn còn nhỏ, chưa có mười năm vận nào đi qua. Đây là lúc cha mẹ vun gốc cho con.';
+    daiVanDuongThoi = `Đến khoảng ${tuoiBatDau} tuổi âm, bạn mới bước vào mười năm vận đầu tiên. Bây giờ cứ ăn ngoan, học giỏi, sống vui.`;
+  } else {
+    if (viTri === 0) {
+      daiVanTien = `Trước ${tuoiBatDau} tuổi âm là thời thơ ấu, nhờ cha mẹ che chở. Những gì học được lúc ấy là vốn liếng cho cả đời.`;
+    } else {
+      const truoc = loiChang(viTri - 1);
+      daiVanTien = `Từ ${truoc.tu} đến ${truoc.den} tuổi, bạn đã đi qua chặng "${truoc.tieuDe}". ${truoc.loi} Chuyện vui buồn khi ấy đều đã thành bài học quý.`;
+    }
+    const nay = loiChang(viTri);
+    daiVanDuongThoi = `Năm nay bạn ${tuoiAm} tuổi âm, đang ở chặng ${nay.tu} - ${nay.den} tuổi: "${nay.tieuDe}". ${nay.loi}`;
+  }
+
+  const sau = loiChang(viTri + 1);
+  const namChuyen = namAmSinh + sau.tu - 1;
+  const conBaoLau = namChuyen - namXem;
+  const daiVanBuocNgoat = `${conBaoLau <= 0 ? 'Năm nay' : conBaoLau === 1 ? 'Sang năm' : `Khoảng ${conBaoLau} năm nữa`} (năm ${namChuyen}, lúc ${sau.tu} tuổi âm), bạn bước sang chặng mới: "${sau.tieuDe}". ${sau.loi} Chuẩn bị từ bây giờ thì lúc chuyển sẽ nhẹ nhàng.`;
+
+  const chiSinh = (profile.canChiYear || '').trim().split(/\s+/).pop() || chiCuaNam(namAmSinh);
+  const viTriChiSinh = DIA_CHI.indexOf(chiSinh);
+  const loiNam = (nam: number) => {
+    const chiNam = chiCuaNam(nam);
+    const tuoi = nam - namAmSinh + 1;
+    const dau = `Năm ${nam} (${canChiCuaNam(nam)}), bạn ${tuoi} tuổi âm:`;
+    if (chiNam === chiSinh) {
+      return `${dau} đây là năm tuổi của bạn. Nên sống chậm, giữ sức khỏe, việc lớn thì bàn kỹ với người nhà rồi hãy làm.`;
+    }
+    if (viTriChiSinh >= 0 && Math.abs(DIA_CHI.indexOf(chiNam) - viTriChiSinh) === 6) {
+      return `${dau} năm này xung với tuổi bạn, dễ có đổi thay về chỗ làm, chỗ ở. Đi lại cẩn thận, nói năng mềm mỏng, giữ tiền chắc tay.`;
+    }
+    return `${dau} năm khá êm, không phạm năm tuổi. Cứ làm đều tay, giữ chữ tín là việc sẽ thuận.`;
+  };
+  const tieuVan = `${loiNam(namXem)}\n${loiNam(namXem + 1)}`;
+
+  const giaiDoan = Math.max(viTri, 0);
+  const viecChinh = giaiDoan <= 1
+    ? 'Chăm học một nghề cho giỏi, chọn bạn tốt mà chơi.'
+    : giaiDoan <= 3
+      ? 'Làm ăn cần chắc chắn, mỗi tháng để dành một ít, không ký giấy tờ khi chưa đọc kỹ.'
+      : 'Giữ sức khỏe là trên hết, giữ của hơn là mạo hiểm, dành thời gian cho con cháu.';
+  const hoaGiai = `${viecChinh}\nĂn ngủ điều độ, nóng giận thì đợi một nhịp rồi hãy nói.\nĐức năng thắng số: mỗi ngày làm một việc tốt nhỏ, vận sẽ dần sáng ra.`;
+
+  return { daiVanTien, daiVanDuongThoi, daiVanBuocNgoat, tieuVan, hoaGiai };
 }
 
 export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab }) => {
@@ -192,10 +271,11 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
   useEffect(() => {
     const syncFromDossier = (activeName: string) => {
       if (!activeName) return;
-      setFullName(activeName);
+      // Đang gõ tên trong ô thì không ghi đè (giữ nguyên dấu cách người dùng vừa gõ)
+      setFullName(prev => (nenGhiDeTen(prev, activeName, oTenRef.current) ? activeName : prev));
 
       const allDossiers = getUserDossiers();
-      const matched = allDossiers.find(d => d.fullName.toLowerCase() === activeName.toLowerCase());
+      const matched = allDossiers.find(d => d.fullName.trim().toLowerCase() === activeName.trim().toLowerCase());
       if (matched) {
         if (matched.gender) setGender(matched.gender);
         if (matched.birthHour) setBirthHour(matched.birthHour);
@@ -254,6 +334,11 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
             congDanh: congDanhText,
             tinhDuyen: tinhDuyenText,
             vanHan: vanHanText,
+            daiVanTien: '',
+            daiVanDuongThoi: '',
+            daiVanBuocNgoat: '',
+            tieuVan: '',
+            hoaGiai: '',
             nhanXet: `${personName} (tuổi ${canChi}, mệnh ${napAm}): đức năng thắng số, lòng yên thì việc thuận.`
           });
         } catch (err) {
@@ -286,18 +371,15 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
     };
   }, []);
 
+  // Đang gõ: chỉ đổi chữ trên ô (giữ dấu cách). Rời ô mới gọn tên và lưu hồ sơ.
+  const oTenRef = useRef<HTMLInputElement | null>(null);
   const handleNameChange = (val: string) => {
     setFullName(val);
-    try {
-      localStorage.setItem('thien_co_cac_user_name', val);
-    } catch {}
-    if (val.trim()) {
-      upsertUserDossier({
-        fullName: val.trim(),
-        gender,
-        birthHour
-      });
-    }
+  };
+  const luuTen = () => {
+    const ten = fullName.replace(/\s+/g, ' ').trim();
+    if (ten !== fullName) setFullName(ten);
+    if (ten) upsertUserDossier({ fullName: ten, gender, birthHour });
   };
 
   // Tách text thô từ Gemini thành 6 phần nhỏ độc lập
@@ -305,7 +387,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
     const extract = (tag: string, fallback: string): string => {
       const regex = new RegExp(`\\[${tag}\\]([\\s\\S]*?)\\[\\/${tag}\\]`, 'i');
       const match = rawText.match(regex);
-      return match ? match[1].trim() : fallback;
+      return (match && match[1].trim()) || fallback;
     };
 
     return {
@@ -314,11 +396,12 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
       congDanh: extract('CONG_DANH', 'Sự nghiệp thăng hoa khi làm việc có tổ chức, tiền tài tích lũy vững bền theo thời gian.'),
       tinhDuyen: extract('TINH_DUYEN', 'Đường tình cảm ban đầu trải qua thử thách để thấu hiểu, hậu vận vợ chồng hòa thuận, đồng lòng xây dựng cơ nghiệp.'),
       vanHan: extract('VAN_HAN', 'Vận khí năm nay có bước chuyển mình tích cực. Cần chú ý giữ hòa khí và kiểm tra kỹ giấy tờ đầu tư.'),
-      daiVanTien: extract('DAI_VAN_TIEN', 'Giai đoạn đầu đời thiên về học hỏi và tích lũy kinh nghiệm.'),
-      daiVanDuongThoi: extract('DAI_VAN_DUONG_THOI', 'Giai đoạn hiện tại phù hợp củng cố nền tảng và ưu tiên mục tiêu dài hạn.'),
-      daiVanBuocNgoat: extract('DAI_VAN_BUOC_NGOAT', 'Một chặng đường về sau có thể mở rộng khi đã chuẩn bị nguồn lực.'),
-      tieuVan: extract('TIEU_VAN', 'Trong 12-24 tháng tới, hãy chủ động với cơ hội phù hợp và cân nhắc kỹ các quyết định tài chính, sức khỏe, quan hệ.'),
-      hoaGiai: extract('HOA_GIAI', 'Lập kế hoạch vừa sức, chăm sóc sức khỏe và kiên trì với lựa chọn có trách nhiệm.'),
+      // Thiếu thì để trống: khung hiển thị tự lấy vận hạn tính trên máy (tinhVanHanTaiCho) cho đúng tuổi người xem
+      daiVanTien: extract('DAI_VAN_TIEN', ''),
+      daiVanDuongThoi: extract('DAI_VAN_DUONG_THOI', ''),
+      daiVanBuocNgoat: extract('DAI_VAN_BUOC_NGOAT', ''),
+      tieuVan: extract('TIEU_VAN', ''),
+      hoaGiai: extract('HOA_GIAI', ''),
       nhanXet: extract('NHAN_XET', 'Thầy nhận xét: bạn có phúc ngầm. Lấy nhẫn nhịn và thiện tâm làm gốc thì trăm sự đều thành cát lợi.')
     };
   };
@@ -327,7 +410,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
   const handleGenerateChart = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
 
-    const trimmedName = fullName.trim();
+    const trimmedName = fullName.replace(/\s+/g, ' ').trim();
     if (!trimmedName || trimmedName === 'Khách Vãng Lai' || trimmedName === 'Hồ sơ trống') {
       alert("⚠️ Bạn nhập họ tên trước để thầy lập lá số nhé!");
       return;
@@ -368,7 +451,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
     const lunarStr = `${chart.lunarDate.day}/${chart.lunarDate.month}/${chart.lunarDate.year}${chart.lunarDate.isLeap ? ' (Nhuận)' : ''}`;
 
     const summary: TuViProfile = {
-      fullName,
+      fullName: trimmedName,
       gender,
       solarDate: solarStr,
       lunarDate: lunarStr,
@@ -389,7 +472,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
 
     // LƯU TỰ ĐỘNG VÀO HỒ SƠ ĐƯƠNG SỐ
     upsertUserDossier({
-      fullName: fullName.trim() || 'Bạn',
+      fullName: trimmedName,
       gender,
       birthDate: solarStr,
       lunarDate: lunarStr,
@@ -400,7 +483,7 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
     });
 
     const aiAnalysis = await analyzeTuViWithGemini(
-      fullName,
+      trimmedName,
       gender,
       solarStr,
       lunarStr,
@@ -564,8 +647,19 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
   const forecastYear = new Date().getFullYear();
   const nextForecastYear = forecastYear + 1;
   const approximateAge = profileSummary ? forecastYear - Number(profileSummary.solarDate.slice(0, 4)) : null;
-  const futureFortuneSpeech = profileSummary && parsedSections
-    ? `${gender === 'nam' ? 'Về vận hạn sắp tới của huynh, tinh tú báo hiệu...' : 'Về thời vận của nàng trong giai đoạn này, có ba điều cần ghi tâm khắc cốt...'} ${parsedSections.tieuVan} ${parsedSections.hoaGiai}`
+  // Lời thầy có phần vận hạn thì dùng; thiếu phần nào thì lấy phần tính trên máy
+  const vanHanTaiCho = profileSummary
+    ? tinhVanHanTaiCho(profileSummary, decadesList, getDecadeStartAge(profileSummary.cuc), forecastYear)
+    : null;
+  const vanHan: VanHanTaiCho = {
+    daiVanTien: parsedSections?.daiVanTien || vanHanTaiCho?.daiVanTien || '',
+    daiVanDuongThoi: parsedSections?.daiVanDuongThoi || vanHanTaiCho?.daiVanDuongThoi || '',
+    daiVanBuocNgoat: parsedSections?.daiVanBuocNgoat || vanHanTaiCho?.daiVanBuocNgoat || '',
+    tieuVan: parsedSections?.tieuVan || vanHanTaiCho?.tieuVan || '',
+    hoaGiai: parsedSections?.hoaGiai || vanHanTaiCho?.hoaGiai || '',
+  };
+  const futureFortuneSpeech = profileSummary
+    ? `${gender === 'nam' ? 'Về vận hạn sắp tới của huynh, tinh tú báo hiệu...' : 'Về thời vận của nàng trong giai đoạn này, có ba điều cần ghi tâm khắc cốt...'} ${vanHan.tieuVan} ${vanHan.hoaGiai}`
     : '';
 
   const dossierSpeechText = profileSummary && lifeDossier
@@ -656,8 +750,10 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
               <input
                 type="text"
                 required
+                ref={oTenRef}
                 value={fullName}
                 onChange={(e) => handleNameChange(e.target.value)}
+                onBlur={luuTen}
                 className="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none"
               />
             </div>
@@ -982,14 +1078,14 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
           </div>
 
           <KhoiGap icon="📅" tieuDe="Vận hạn sắp tới" moTa="Mười năm này, năm nay và năm tới nên làm gì">
-          {profileSummary && parsedSections && (
+          {profileSummary && (
             <section className="relative overflow-hidden rounded-3xl border border-purple-400/40 bg-gradient-to-br from-slate-950 via-indigo-950/60 to-slate-950 p-5 shadow-xl sm:p-7 space-y-5">
               <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-purple-500/10 blur-3xl" />
               <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <span className="inline-flex rounded-full border border-purple-300/30 bg-purple-400/10 px-3 py-1 text-[10px] font-bold tracking-wider text-purple-200">Lá số của {profileSummary.fullName} · {profileSummary.canChiYear}</span>
                   <h3 className="mt-2 flex items-center gap-2 font-mystic text-xl font-bold text-amber-200"><Calendar className="h-5 w-5 text-amber-300" /> Vận hạn sắp tới</h3>
-                  <p className="mt-1 text-xs text-slate-300">Các mốc tuổi và gợi ý cho {forecastYear}–{nextForecastYear}; nội dung để tham khảo, không phải dự đoán chắc chắn.</p>
+                  <p className="mt-1 text-xs text-slate-300">Các mốc tuổi và gợi ý cho {forecastYear}–{nextForecastYear}.</p>
                 </div>
                 <button
                   type="button"
@@ -1002,9 +1098,9 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
 
               <div className="relative grid grid-cols-1 gap-3 md:grid-cols-3">
                 {[
-                  { label: 'Mười năm trước', text: parsedSections.daiVanTien, icon: '✦', color: 'border-sky-400/30 bg-sky-950/30 text-sky-200' },
-                  { label: 'Mười năm hiện tại', text: parsedSections.daiVanDuongThoi, icon: '☯', color: 'border-amber-400/40 bg-amber-950/25 text-amber-100' },
-                  { label: 'Bước ngoặt', text: parsedSections.daiVanBuocNgoat, icon: '✧', color: 'border-emerald-400/30 bg-emerald-950/25 text-emerald-100' }
+                  { label: 'Mười năm trước', text: vanHan.daiVanTien, icon: '✦', color: 'border-sky-400/30 bg-sky-950/30 text-sky-200' },
+                  { label: 'Mười năm hiện tại', text: vanHan.daiVanDuongThoi, icon: '☯', color: 'border-amber-400/40 bg-amber-950/25 text-amber-100' },
+                  { label: 'Bước ngoặt', text: vanHan.daiVanBuocNgoat, icon: '✧', color: 'border-emerald-400/30 bg-emerald-950/25 text-emerald-100' }
                 ].map((item) => (
                   <article key={item.label} className={`rounded-2xl border p-4 ${item.color}`}>
                     <div className="mb-2 flex items-center gap-2 text-[11px] font-bold tracking-wide"><span>{item.icon}</span><span>{item.label}</span></div>
@@ -1019,11 +1115,11 @@ export const TuViHoroscope: React.FC<TuViProps> = ({ onSaveResult, onNavigateTab
                     <span className="rounded-full border border-rose-300/40 bg-rose-400/10 px-2.5 py-1 text-[10px] font-bold text-rose-200">Cảnh Báo Vận Hạn {forecastYear}-{nextForecastYear}</span>
                     {approximateAge !== null && <span className="text-[10px] text-slate-400">Khoảng {approximateAge} tuổi dương</span>}
                   </div>
-                  <p className="whitespace-pre-line text-sm leading-relaxed text-slate-200">{parsedSections.tieuVan}</p>
+                  <p className="whitespace-pre-line text-sm leading-relaxed text-slate-200">{vanHan.tieuVan}</p>
                 </article>
                 <article className="rounded-2xl border border-teal-400/30 bg-teal-950/20 p-4">
                   <div className="mb-2 text-[11px] font-bold tracking-wide text-teal-200">Nên làm gì</div>
-                  <p className="whitespace-pre-line text-sm leading-relaxed text-slate-200">{parsedSections.hoaGiai}</p>
+                  <p className="whitespace-pre-line text-sm leading-relaxed text-slate-200">{vanHan.hoaGiai}</p>
                 </article>
               </div>
             </section>

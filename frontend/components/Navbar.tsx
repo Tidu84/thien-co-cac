@@ -285,6 +285,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                           <span>Đăng nhập để giữ hồ sơ khi đổi máy</span>
                         </button>
                       )}
+                      <button
+                        onClick={() => {
+                          setShowDossierDropdown(false);
+                          onSelectTab('sources');
+                        }}
+                        className="w-full mt-1.5 py-1.5 rounded-xl text-slate-400 hover:text-amber-300 hover:bg-slate-800/60 text-[11px] flex items-center justify-center gap-1.5 transition"
+                      >
+                        <span aria-hidden="true">📖</span>
+                        <span>Ghi chú & Dẫn nguồn</span>
+                      </button>
                     </div>
                   </div>
                 </>
@@ -367,6 +377,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <p className="text-[10px] text-slate-500 truncate">{currentUser.email}</p>
                     </div>
                     <div className="pt-1">
+                      <button
+                        onClick={() => {
+                          setShowUserDropdown(false);
+                          onSelectTab('sources');
+                        }}
+                        className="w-full text-left px-3 py-2 rounded-xl text-xs text-slate-300 hover:bg-slate-800/60 hover:text-amber-300 flex items-center gap-2 transition"
+                      >
+                        <span aria-hidden="true">📖</span>
+                        <span>Ghi chú & Dẫn nguồn</span>
+                      </button>
                       <button
                         onClick={handleLogout}
                         className="w-full text-left px-3 py-2 rounded-xl text-xs text-red-300 hover:bg-red-950/40 font-semibold flex items-center gap-2 transition"

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BirthDateSelector } from './BirthDateSelector';
 import { convertLunar2Solar, convertSolar2Lunar } from '../services/lunarCalendar';
 import { upsertUserDossier, getActiveDossier, setActiveDossierName } from '../services/dossierService';
@@ -44,6 +44,13 @@ export const HoiMotLan: React.FC<HoiMotLanProps> = ({ loiDau, onXong, onDeSau })
   const [gio, setGio] = useState(cu?.birthHour || '');
   const [loi, setLoi] = useState('');
 
+  // Khóa cuộn trang nền khi khung đang mở, trả lại đúng như cũ khi đóng
+  useEffect(() => {
+    const cuCu = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = cuCu; };
+  }, []);
+
   const luu = () => {
     const tenGon = ten.trim();
     if (!tenGon) return setLoi('Bạn cho thầy biết tên gọi nhé.');
@@ -85,10 +92,18 @@ export const HoiMotLan: React.FC<HoiMotLanProps> = ({ loiDau, onXong, onDeSau })
   );
 
   return (
-    <div className="fixed inset-0 z-[60] bg-slate-950/90 backdrop-blur-sm flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="hoi-mot-lan-tieu-de">
-      <div className="w-full sm:max-w-md max-h-[92vh] overflow-y-auto bg-slate-900 border-t-2 sm:border-2 border-amber-400/60 rounded-t-3xl sm:rounded-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4">
+    <div
+      className="fixed inset-0 z-[60] bg-slate-950/90 backdrop-blur-sm flex items-end sm:items-center justify-center"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="hoi-mot-lan-tieu-de"
+      // Giữ phím bấm trong khung này, không để phần nào phía dưới bắt nhầm (nhất là phím cách)
+      onKeyDown={(e) => e.stopPropagation()}
+      onKeyUp={(e) => e.stopPropagation()}
+    >
+      <div className="w-full sm:max-w-md max-h-[92dvh] overflow-y-auto overscroll-contain bg-slate-900 border-t-2 sm:border-2 border-amber-400/60 rounded-t-3xl sm:rounded-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4">
         <div>
-          <h2 id="hoi-mot-lan-tieu-de" className="font-mystic text-xl font-bold text-amber-300">Thầy hỏi bạn một lần thôi</h2>
+          <h2 id="hoi-mot-lan-tieu-de" className="font-mystic text-xl font-bold text-amber-300">Bạn tên là gì?</h2>
           <p className="text-sm text-slate-300 mt-1 leading-relaxed">
             {loiDau || 'Cho thầy biết tên và ngày sinh, mục nào thầy cũng dùng chung, không phải khai lại.'}
           </p>
@@ -98,10 +113,16 @@ export const HoiMotLan: React.FC<HoiMotLanProps> = ({ loiDau, onXong, onDeSau })
           <label htmlFor="hml-ten" className="block text-sm font-semibold text-slate-200 mb-1.5">Tên gọi</label>
           <input
             id="hml-ten"
+            type="text"
+            inputMode="text"
             value={ten}
             onChange={(e) => setTen(e.target.value)}
+            onBlur={() => setTen((t) => t.replace(/\s+/g, ' ').trimStart())}
             placeholder="Ví dụ: Lan, Minh Tuấn..."
             autoComplete="name"
+            autoCapitalize="words"
+            autoCorrect="off"
+            spellCheck={false}
             className="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-4 py-3 text-base text-slate-100 placeholder-slate-500 focus:outline-none"
           />
         </div>

@@ -10,6 +10,7 @@ CÁCH NÓI (BẮT BUỘC):
 - Nói như một ông thầy/bà thầy đang ngồi trò chuyện với người bình thường: câu ngắn, từ ngữ đời thường, dễ hiểu ngay khi nghe đọc to. Pha một chút huyền bí cho có không khí, nhưng không văn hoa, không khoa trương.
 - Hạn chế thuật ngữ. Nếu buộc phải nhắc tên sao, tên cung, tên quẻ, tên đường chỉ tay thì nói luôn nó nghĩa là gì bằng lời thường ngay trong câu, không mở ngoặc giải thích, không chen tiếng Anh, không nhắc tên trường phái (Pythagoras, Bát Trạch...) nếu không cần.
 - Không dùng chữ Hán Việt khó khi có từ thuần Việt thay được (ví dụ: "tiền bạc" thay "tài bạch", "công việc" thay "quan lộc", "người xem" hoặc "bạn" thay "đương số").
+- Tuyệt đối không viết chữ Hán (chữ Trung Quốc) hay trích nguyên văn chữ Hán; chỉ dùng chữ Việt.
 - Không nói về máy móc, AI, dữ liệu, hệ thống.`;
 
 const HEALING_AND_HOPE_DIRECTIVE = `

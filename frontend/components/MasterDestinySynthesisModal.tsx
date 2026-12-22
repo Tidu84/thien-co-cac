@@ -1,13 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { NguonThamKhao } from './NguonThamKhao';
 import { useAppVoice } from '../contexts/VoiceContext';
+import { laAppDienThoai } from '../services/mayChuService';
 import { UserDossier, DivinationRecord } from '../types';
 import { 
   buildMasterDestinySynthesis, 
-  MasterDestinySynthesis 
+  kiemTraDuLieuDaiTongLuan,
+  docBaiDaiTongLuanDaLuu,
+  luuBaiDaiTongLuan,
+  MasterDestinySynthesis
 } from '../services/masterSynthesisService';
-import { generateMasterDestinySynthesisWithGemini } from '../services/geminiService';
+import { generateMasterDestinySynthesisWithGemini, LOI_BAO_CHUA_LUAN } from '../services/geminiService';
 import { 
   Sparkles, 
   X, 
@@ -27,7 +30,9 @@ import {
   MapPin,
   Clock,
   TrendingUp,
-  Milestone
+  Milestone,
+  Copy,
+  Check
 } from 'lucide-react';
 
 interface MasterSynthesisModalProps {
@@ -44,13 +49,17 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
   onNavigateTab
 }) => {
   const { speak, stopSpeaking: stopAppSpeaking } = useAppVoice();
+  const kiemTraDuLieu = kiemTraDuLieuDaiTongLuan(dossier);
   const [synthesis, setSynthesis] = useState<MasterDestinySynthesis>(() => {
     return buildMasterDestinySynthesis(dossier, allRecords);
   });
 
   const [aiText, setAiText] = useState<string | null>(null);
   const [loadingAi, setLoadingAi] = useState(false);
+  const [lanLuanLai, setLanLuanLai] = useState(0); // tăng lên khi người dùng bấm "Luận lại"
+  const [luuLuc, setLuuLuc] = useState<string | null>(null);
   const [isVoiceSpeaking, setIsVoiceSpeaking] = useState(false);
+  const [daChepBai, setDaChepBai] = useState(false);
   const [activeSection, setActiveSection] = useState<'overview' | 'fourStages' | 'crossDomain' | 'fullArticle' | 'remedy'>('overview');
 
   // Khóa cuộn trang nền khi mở Đại Tổng Luận
@@ -62,10 +71,25 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
     };
   }, []);
 
-  // Khởi tạo và nạp phân tích AI sâu rộng
+  // Khởi tạo và nạp phân tích AI sâu rộng (chỉ chạy khi đã đủ cả 5 mục dữ liệu)
   useEffect(() => {
+    if (!kiemTraDuLieu.duDieuKien) {
+      setLoadingAi(false);
+      return;
+    }
     const syn = buildMasterDestinySynthesis(dossier, allRecords);
     setSynthesis(syn);
+
+    // Hồ sơ chưa đổi và người dùng chưa xin luận lại: hiện ngay bài đã lưu, không gọi thầy viết lại
+    const baiDaLuu = lanLuanLai === 0 ? docBaiDaiTongLuanDaLuu(dossier) : null;
+    if (baiDaLuu) {
+      setAiText(baiDaLuu.baiLuan);
+      setLuuLuc(baiDaLuu.luuLuc);
+      setLoadingAi(false);
+      return () => {
+        stopAppSpeaking();
+      };
+    }
 
     // Kích hoạt Gemini AI tạo bài đại tổng luận
     let isCancelled = false;
@@ -103,6 +127,14 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
         });
         if (!isCancelled) {
           setAiText(result);
+          // Chỉ lưu bài thầy viết riêng; lời soạn sẵn lúc mất mạng thì lần sau thử lại
+          if (result && !result.includes(LOI_BAO_CHUA_LUAN)) {
+            const now = new Date();
+            luuBaiDaiTongLuan(dossier, result, now);
+            setLuuLuc(now.toISOString());
+          } else {
+            setLuuLuc(null);
+          }
         }
       } catch (err) {
         console.warn("Lỗi tạo AI Master Synthesis:", err);
@@ -122,7 +154,12 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
       isCancelled = true;
       stopAppSpeaking();
     };
-  }, [dossier.id, dossier.fullName, dossier.birthDate, dossier.faceImage, dossier.palmImage]);
+  }, [
+    dossier.id, dossier.fullName, dossier.birthDate, dossier.birthHour,
+    dossier.faceImage, dossier.palmImage, dossier.bodyImage,
+    dossier.faceCapturedAt, dossier.palmCapturedAt, dossier.bodyCapturedAt,
+    lanLuanLai,
+  ]);
 
   // Giọng đọc thầy bói qua bộ quản lý giọng đọc chung.
   const speakVoice = (textToSpeak: string) => {
@@ -146,10 +183,93 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
     setIsVoiceSpeaking(false);
   };
 
-  // In hoặc xuất bản thư
-  const handlePrint = () => {
+  // In trên máy tính hoặc chép bài luận trên điện thoại Android (WebView không hỗ trợ window.print)
+  const handlePrintOrCopy = async () => {
+    if (laAppDienThoai()) {
+      const noiDung = `${synthesis.personName} • Bàn chung các môn\n\n${aiText || synthesis.synthesisArticle}`;
+      try {
+        await navigator.clipboard.writeText(noiDung);
+      } catch {
+        const o = document.createElement('textarea');
+        o.value = noiDung;
+        document.body.appendChild(o);
+        o.select();
+        try { document.execCommand('copy'); } catch {}
+        o.remove();
+      }
+      setDaChepBai(true);
+      window.setTimeout(() => setDaChepBai(false), 2000);
+      return;
+    }
     window.print();
   };
+
+  // Chốt chặn lớp 2: nếu thiếu bất kỳ mục nào trong 5 mục bắt buộc thì chỉ hiện bảng hướng dẫn bổ sung
+  if (!kiemTraDuLieu.duDieuKien) {
+    return createPortal(
+      <div
+        onClick={onClose}
+        className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 animate-fadeIn overflow-y-auto overscroll-contain touch-none"
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="relative max-w-md w-full my-auto bg-slate-900 border-2 border-amber-400/70 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto overscroll-contain touch-pan-y"
+        >
+          <button
+            onClick={onClose}
+            className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300"
+            aria-label="Đóng"
+          >
+            <X className="w-4 h-4" />
+          </button>
+          <div>
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">
+              Đã có {kiemTraDuLieu.daHoanThanh}/{kiemTraDuLieu.tongSoMuc} mục
+            </span>
+            <h2 className="font-mystic text-lg font-bold text-amber-200 mt-1.5">
+              Cần đủ thông tin để mở Đại Tổng Luận
+            </h2>
+          </div>
+          <p className="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
+            Hồ sơ của <strong className="text-amber-200">{dossier.fullName}</strong> còn thiếu{' '}
+            <strong className="text-amber-300">{kiemTraDuLieu.thieu.length} mục</strong>. Bạn xem thêm các mục còn thiếu để bài Đại Tổng Luận có đủ cơ sở nhé:
+          </p>
+          <div className="space-y-2">
+            {kiemTraDuLieu.cacMuc.map((item) => (
+              <div
+                key={item.muc}
+                className={`p-3 rounded-2xl border flex items-center justify-between gap-2.5 ${
+                  item.daCo
+                    ? 'bg-emerald-950/25 border-emerald-500/35'
+                    : 'bg-amber-950/25 border-amber-400/45'
+                }`}
+              >
+                <div className="min-w-0">
+                  <p className={`text-xs font-bold ${item.daCo ? 'text-emerald-300' : 'text-amber-200'}`}>
+                    {item.daCo ? '✓ ' : '○ '}{item.nhan}
+                  </p>
+                  <p className="text-[11px] text-slate-300 mt-0.5">{item.moTa}</p>
+                </div>
+                {!item.daCo && onNavigateTab && item.manHinh !== 'ho_so' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onNavigateTab('facepalm', item.manHinh);
+                    }}
+                    className="shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs"
+                  >
+                    Xem ngay →
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>,
+      document.body
+    );
+  }
 
   // Hiện toàn màn hình: gắn thẳng vào body để không bị khung cha (có hiệu ứng mờ) giữ lại
   return createPortal(
@@ -227,11 +347,20 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
             </button>
 
             <button
-              onClick={handlePrint}
+              onClick={handlePrintOrCopy}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition shadow active:scale-95"
             >
-              <Printer className="w-3.5 h-3.5 text-amber-400" />
-              <span>In ra</span>
+              {laAppDienThoai() ? (
+                <>
+                  {daChepBai ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-amber-400" />}
+                  <span>{daChepBai ? 'Đã chép' : 'Chép bài luận'}</span>
+                </>
+              ) : (
+                <>
+                  <Printer className="w-3.5 h-3.5 text-amber-400" />
+                  <span>In ra</span>
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -359,7 +488,7 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
                   Tổng quan vận mệnh của {synthesis.personName}
                 </h3>
                 <p className="text-xs text-slate-300 mt-0.5 max-w-xl">
-                  Gom lại kết quả các môn bạn đã xem: Tử Vi, Thần số học, hướng nhà, tướng mặt và chỉ tay. Không chấm điểm, chỉ để tham khảo.
+                  Gom lại kết quả các môn bạn đã xem: Tử Vi, Thần số học, hướng nhà, tướng mặt và chỉ tay.
                 </p>
               </div>
 
@@ -736,9 +865,27 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
                 </p>
               </div>
             ) : (
-              <div className="p-5 sm:p-6 rounded-2xl bg-slate-950 border border-amber-400/40 shadow-xl space-y-4 text-sm text-slate-200 leading-relaxed whitespace-pre-line font-serif-title">
-                {aiText || synthesis.synthesisArticle}
-              </div>
+              <>
+                <div className="p-5 sm:p-6 rounded-2xl bg-slate-950 border border-amber-400/40 shadow-xl space-y-4 text-sm text-slate-200 leading-relaxed whitespace-pre-line font-serif-title">
+                  {aiText || synthesis.synthesisArticle}
+                </div>
+                {kiemTraDuLieu.duDieuKien && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                    <span className="text-[12px] text-slate-400">
+                      {luuLuc
+                        ? `Bài thầy viết lúc ${new Date(luuLuc).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })}, đã lưu sẵn trên máy.`
+                        : 'Bài này chưa được lưu, lần sau mở thầy sẽ viết lại.'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setLanLuanLai((n) => n + 1)}
+                      className="min-h-11 rounded-xl border border-amber-300/50 bg-amber-400/10 px-4 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-400/20 active:scale-95"
+                    >
+                      Luận lại
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}
@@ -803,7 +950,6 @@ export const MasterDestinySynthesisModal: React.FC<MasterSynthesisModalProps> = 
             </div>
           </div>
         )}
-        <NguonThamKhao mon="synthesis" className="mt-4" />
       </div>
     </div>
   , document.body);

@@ -126,9 +126,11 @@ frontend/dist
 .DS_Store
 Thumbs.db
 
-# Security - Android Keystore
+# Security & Build Artifacts - Android Keystore, APK, AAB
 *.keystore
 *.jks
+*.apk
+*.aab
 
 
 # IDE / Editor

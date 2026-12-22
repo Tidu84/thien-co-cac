@@ -43,22 +43,19 @@ if %errorlevel% neq 0 (
 )
 
 echo.
-echo [4/4] Dang copy thanh pham vao thu muc release va Desktop...
+echo [4/4] Dang copy thanh pham vao thu muc release trong du an...
 cd /d "%~dp0"
 if not exist "release" mkdir "release"
 
 copy /y "frontend\android\app\build\outputs\apk\release\app-release.apk" "release\XemBoi-NhanDuyen-TienCan-HeQua.apk" >nul
 copy /y "frontend\android\app\build\outputs\bundle\release\app-release.aab" "release\XemBoi-NhanDuyen-TienCan-HeQua.aab" >nul
 copy /y "frontend\android\app\thiencocac.keystore" "release\thiencocac.keystore" >nul
-copy /y "release\XemBoi-NhanDuyen-TienCan-HeQua.apk" "C:\Users\Tidu\Desktop\XemBoi-NhanDuyen-TienCan-HeQua.apk" >nul
-copy /y "release\XemBoi-NhanDuyen-TienCan-HeQua.aab" "C:\Users\Tidu\Desktop\XemBoi-NhanDuyen-TienCan-HeQua.aab" >nul
 
 echo.
 echo =========================================================================================
 echo   XUAT THANH CONG! TOAN BO FILE DA DUOC KY SO BAN QUYEN TIDU PRODUCTION!
-echo   1. Tren Desktop: C:\Users\Tidu\Desktop\XemBoi-NhanDuyen-TienCan-HeQua.aab (Up Play Store)
-echo   2. Tren Desktop: C:\Users\Tidu\Desktop\XemBoi-NhanDuyen-TienCan-HeQua.apk (Cai Dien Thoai)
-echo   3. Thu muc du an: release\XemBoi-NhanDuyen-TienCan-HeQua.aab
+echo   1. File AAB (Up Play Store): release\XemBoi-NhanDuyen-TienCan-HeQua.aab
+echo   2. File APK (Cai Dien Thoai): release\XemBoi-NhanDuyen-TienCan-HeQua.apk
 echo =========================================================================================
 echo.
 pause

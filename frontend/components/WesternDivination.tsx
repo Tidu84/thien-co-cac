@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { cuonToi } from '../services/cuonToi';
 import { TAROT_DECK } from '../constants';
 import { TarotCard } from '../types';
-import { NguonThamKhao } from './NguonThamKhao';
 import { explainTarotWithGemini, scryCrystalBallWithGemini } from '../services/geminiService';
 import { getActiveDossierName } from '../services/dossierService';
 import { Sparkles, Loader2, CheckCircle2 } from 'lucide-react';
@@ -280,7 +279,6 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
               </div>
             </div>
           )}
-          <NguonThamKhao mon="tarot" className="mt-5" />
         </div>
       )}
 
@@ -376,7 +374,6 @@ export const WesternDivination: React.FC<WesternProps> = ({ onSaveResult }) => {
               </p>
             </div>
           )}
-          <NguonThamKhao mon="crystal" className="mt-6 max-w-2xl w-full text-left" />
         </div>
       )}
     </div>

@@ -1,32 +1,18 @@
 import { LoveMatchSummary, NumerologyReport, TuViPalace, TuViProfile } from '../types';
 import { interpretTuViChartAuthentic } from './tuviInterpretationEngine';
+import { goiMayChuJson } from './mayChuService';
 
 // Lời dặn cho thầy luận nằm ở máy chủ (backend/thayLuan.js). Trang chỉ gửi loại môn + dữ liệu người xem.
-// Trùng giá trị với vertex-ai-proxy-interceptor.js để máy chủ nhận biết yêu cầu từ app.
-const APP_PROXY_HEADER = '92Duj0VCLcRcFpuPQ1ywxI33dJsDwGU9';
 
 /** Câu báo thẳng khi thầy chưa luận được, đặt trên lời soạn sẵn để người xem không nhầm là lời luận riêng. */
 export const LOI_BAO_CHUA_LUAN = 'Thầy chưa luận riêng cho bạn được lúc này (mạng chập chờn hoặc thầy đang bận). Dưới đây chỉ là lời soạn sẵn theo sách, bạn thử lại sau ít phút để có lời luận riêng nhé.';
 const kemLoiBao = (text: string) => `⚠️ ${LOI_BAO_CHUA_LUAN}\n\n${text}`;
 
 async function goiThayLuan(kind: string, data: unknown): Promise<string> {
-  // Không để nút "đang luận" quay mãi: quá 2 phút thì dừng và dùng lời có sẵn.
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 120000);
-  let res: Response;
-  try {
-    res = await fetch('/api/thay-luan', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-App-Proxy': APP_PROXY_HEADER },
-      body: JSON.stringify({ kind, data }),
-      signal: ctrl.signal,
-    });
-  } finally {
-    clearTimeout(timer);
-  }
+  // Không để nút "đang luận" quay mãi: quá 90 giây thì dừng và dùng lời có sẵn.
+  const res = await goiMayChuJson<{ text?: string }>('/api/thay-luan', { kind, data }, { timeoutMs: 90000 });
   if (!res.ok) throw new Error(`thay-luan ${res.status}`);
-  const out = await res.json();
-  const text = typeof out?.text === 'string' ? out.text.trim() : '';
+  const text = typeof res.data?.text === 'string' ? res.data.text.trim() : '';
   if (!text) throw new Error('thay-luan empty');
   return text;
 }
@@ -71,14 +57,159 @@ export async function chatWithLinhNhi(
     };
   } catch (error) {
     console.error("Chat error:", error);
+    // Chưa nối được máy chủ: thầy vẫn đáp đúng câu hỏi bằng lời soạn sẵn tại chỗ.
+    return traLoiThayTaiCho(userMessage, persona, userGender);
+  }
+}
+
+type ThayTab = 'iching' | 'tuvi' | 'love_match' | 'numerology' | 'facepalm' | 'western';
+type ThayMood = 'mysterious' | 'happy' | 'thoughtful' | 'divine' | 'concerned';
+
+/** Bỏ dấu tiếng Việt để dò từ khóa (gõ có dấu hay không dấu đều hiểu). */
+const boDau = (s: string) => s
+  .toLocaleLowerCase('vi-VN')
+  .normalize('NFD')
+  .replace(/[̀-ͯ]/g, '')
+  .replace(/đ/g, 'd')
+  .replace(/\s+/g, ' ')
+  .trim();
+
+const coTu = (cau: string, ...tu: string[]) => tu.some((t) => new RegExp(`(^|[^a-z])${t}([^a-z]|$)`).test(cau));
+
+/**
+ * Thầy trả lời tại chỗ theo ý câu hỏi, dùng khi máy chủ chưa kết nối được
+ * (mất mạng, máy chủ chưa cập nhật...). Không báo lỗi cứng, đáp ấm áp và chỉ đúng mục nên xem.
+ */
+export function traLoiThayTaiCho(
+  userMessage: string,
+  persona: 'male' | 'female' = 'male',
+  userGender?: 'nam' | 'nu'
+): { reply: string; mood: ThayMood; suggestedTab?: ThayTab } {
+  const nu = persona === 'female';
+  const ta = nu ? 'thiếp' : 'bần đạo';
+  const Ta = nu ? 'Thiếp' : 'Bần đạo';
+  const ten = nu ? 'Nguyệt Cơ Tiên Nương' : 'Thiên Cơ Chân Nhân';
+  const ban = nu
+    ? (userGender === 'nam' ? 'tiên sinh' : userGender === 'nu' ? 'nữ thí chủ' : 'bạn hữu')
+    : (userGender === 'nam' ? 'thiện nam' : userGender === 'nu' ? 'nữ thí chủ' : 'bạn hữu');
+  const Ban = ban.charAt(0).toUpperCase() + ban.slice(1);
+  const q = boDau(userMessage || '');
+
+  // 1. Hỏi về chính thầy
+  if (
+    (coTu(q, 'ong', 'thay', 'ba', 'co', 'ban', 'tien nuong', 'chan nhan') &&
+      coTu(q, 'la ai', 'ten gi', 'ten la gi', 'tinh cach', 'bao nhieu tuoi', 'den tu dau', 'la nguoi', 'gioi thieu')) ||
+    coTu(q, 'ban la ai', 'co la ai', 'thay la ai', 'ong la ai', 'ba la ai')
+  ) {
     return {
-      reply: persona === 'female'
-        ? "Thiếp chưa nghe rõ, mạng đang chập chờn. Bạn hữu hỏi lại sau ít phút nhé. Trong lúc chờ, bạn vẫn có thể gieo một quẻ hay xem Tử Vi ở trang chính."
-        : "Bần đạo chưa nghe rõ, mạng đang chập chờn. Bạn hữu hỏi lại sau ít phút nhé. Trong lúc chờ, bạn vẫn có thể gieo một quẻ hay xem Tử Vi ở trang chính.",
-      mood: 'thoughtful',
-      suggestedTab: 'iching'
+      reply: nu
+        ? `Ta là ${ten}, người giữ đèn trăng ở Thiên Cơ Các. Tính thiếp hiền, thích nghe chuyện lòng hơn là phán chuyện số. Thiếp xem theo sách xưa, nhưng luôn tin "Đức năng thắng số": số chỉ là cái nền, còn sống tử tế mới là thứ đổi vận. ${Ban} có điều gì trăn trở, cứ kể thiếp nghe.`
+        : `Bần đạo là ${ten}, ông thầy già giữ Thiên Cơ Các. Tính bần đạo thẳng mà hiền, nói thật nhưng không dọa ai. Bần đạo xem theo sách xưa, song vẫn tin "Đức năng thắng số": số cho mình cái nền, còn sống tử tế mới là thứ đổi vận. ${Ban} có điều gì trăn trở, cứ hỏi.`,
+      mood: 'happy',
     };
   }
+
+  // 2. Cảm ơn
+  if (coTu(q, 'cam on', 'cam ta', 'thank', 'thanks', 'tks')) {
+    return {
+      reply: `Không có gì đâu ${ban}. ${Ta} chỉ mong ${ban} bình an, sống vui và giữ lòng thiện. Khi nào cần, cứ ghé lại nhé.`,
+      mood: 'happy',
+    };
+  }
+
+  // 3. Tình duyên
+  if (coTu(q, 'tinh duyen', 'tinh yeu', 'nguoi yeu', 'yeu', 'vo chong', 'lay vo', 'lay chong', 'vo toi', 'chong toi', 'vo em', 'chong em', 'ban gai', 'ban trai', 'cuoi xin', 'dam cuoi', 'ket hon', 'hop tuoi', 'hop nhau', 'chia tay', 'crush', 'nhan duyen', 'duyen')) {
+    return {
+      reply: `Chuyện duyên phận là chuyện của hai tấm lòng, ${ban} ạ. Hợp tuổi giúp dễ thuận, nhưng giữ được nhau là nhờ thương và nhường. ${Ta} mời ${ban} vào mục Hợp Duyên, khai năm sinh hai người để xem hai mệnh nâng đỡ nhau ra sao.`,
+      mood: 'happy',
+      suggestedTab: 'love_match',
+    };
+  }
+
+  // 4. Chỉ tay / tướng mặt
+  if (coTu(q, 'chi tay', 'ban tay', 'tuong mat', 'tuong mao', 'khuon mat', 'not ruoi', 'xem tuong', 'tuong so', 'dang nguoi')) {
+    return {
+      reply: `Tướng do tâm sinh, ${ban} ạ. Nét mặt, đường tay chỉ kể một phần, sống hiền thì tướng cũng hiền theo. ${Ban} mở mục Tướng Mặt & Chỉ Tay, chụp một tấm ảnh rõ là ${ta} xem giúp.`,
+      mood: 'mysterious',
+      suggestedTab: 'facepalm',
+    };
+  }
+
+  // 5. Thần số
+  if (coTu(q, 'than so', 'con so', 'so chu dao', 'so may man', 'so dep', 'pythagoras')) {
+    return {
+      reply: `Mỗi người mang một con số chủ đạo từ ngày sinh, như một nốt nhạc riêng. ${Ban} vào mục Thần Số Học, ${ta} sẽ chỉ con số ấy nói gì về điểm mạnh và điều nên rèn.`,
+      mood: 'thoughtful',
+      suggestedTab: 'numerology',
+    };
+  }
+
+  // 6. Tarot / quả cầu
+  if (coTu(q, 'tarot', 'la bai', 'rut bai', 'qua cau', 'pha le')) {
+    return {
+      reply: `Lá bài chỉ là tấm gương soi lòng mình, ${ban} ạ. ${Ban} vào mục Tarot, nghĩ thầm điều muốn hỏi rồi rút bài, ${ta} giảng cho nghe.`,
+      mood: 'mysterious',
+      suggestedTab: 'western',
+    };
+  }
+
+  // 7. Tiền bạc, công danh, làm ăn
+  if (coTu(q, 'tien bac', 'kiem tien', 'tien tai', 'nhieu tien', 'het tien', 'tai chinh', 'tai loc', 'giau', 'cong danh', 'cong viec', 'viec lam', 'lam an', 'kinh doanh', 'su nghiep', 'thang chuc', 'doi viec', 'nghe nghiep','buon ban', 'dau tu', 'no nan')) {
+    return {
+      reply: `Tiền bạc công danh như nước, có lúc lên lúc xuống, ${ban} ạ. Giữ chữ tín, chăm chỉ và biết chia sẻ thì lộc tự tìm về. Muốn biết vận mình mạnh ở năm nào, cung nào, ${ban} lập lá số Tử Vi để ${ta} xem kỹ.`,
+      mood: 'thoughtful',
+      suggestedTab: 'tuvi',
+    };
+  }
+
+  // 8. Lá số Tử Vi
+  if (coTu(q, 'tu vi', 'la so', 'cung menh', 'ban menh', 'menh gi', 'sao chieu', 'chieu menh', 'van menh', 'so phan')) {
+    return {
+      reply: `Lá số Tử Vi là tấm bản đồ đời người theo ngày giờ sinh. Bản đồ chỉ đường, còn bước đi là ở mình. ${Ban} vào mục Tử Vi, khai ngày giờ sinh để ${ta} lập lá số nhé.`,
+      mood: 'mysterious',
+      suggestedTab: 'tuvi',
+    };
+  }
+
+  // 9. Vận hạn, buồn chán, xui xẻo
+  if (coTu(q, 'xui', 'den doi', 'buon', 'chan qua', 'chan nan', 'met', 'kho khan', 'kho qua', 'lo lang', 'lo qua', 'stress', 'that vong', 'co don', 'tuyet vong')) {
+    return {
+      reply: `${Ta} nghe mà thương ${ban}. Ai cũng có quãng tối, nhưng trời không mưa mãi. Hôm nay ${ban} cứ nghỉ ngơi, làm một việc tốt nhỏ cho mình hay cho ai đó, lòng sẽ nhẹ hơn. Nếu muốn, gieo một quẻ Kim Quy để xem nên giữ mình thế nào.`,
+      mood: 'concerned',
+      suggestedTab: 'iching',
+    };
+  }
+  if (coTu(q, 'van han', 'han', 'nam nay', 'nam sau', 'thang nay', 'hom nay', 'ngay mai', 'tuan nay', 'sap toi', 'tuong lai', 'cat hung', 'gieo que', 'que', 'kinh dich', 'kim quy')) {
+    return {
+      reply: `Vận như mùa, có lúc gió thuận có lúc gió ngược. Biết trước để giữ mình chứ không phải để lo. ${Ban} nghĩ thầm điều muốn hỏi rồi gieo một quẻ Kim Quy, ${ta} giảng cho nghe.`,
+      mood: 'mysterious',
+      suggestedTab: 'iching',
+    };
+  }
+
+  // 10. Đồng ý xem
+  if (coTu(q, 'co', 'xem giup', 'xem di', 'xem ngay', 'dong y', 'ok', 'duoc', 'muon xem')) {
+    return {
+      reply: `Lòng thành ắt ứng. ${Ban} nghĩ thầm điều đang trăn trở, rồi gieo một quẻ Kim Quy, ${ta} sẽ cùng ${ban} xem.`,
+      mood: 'divine',
+      suggestedTab: 'iching',
+    };
+  }
+
+  // 11. Chào hỏi
+  if (coTu(q, 'chao', 'xin chao', 'hello', 'hi', 'alo', 'kinh chao')) {
+    return {
+      reply: `Chào ${ban}! ${Ta} là ${ten}. Hôm nay ${ban} muốn hỏi chuyện gì: tình duyên, công việc hay vận hạn sắp tới?`,
+      mood: 'happy',
+    };
+  }
+
+  // 12. Câu khác
+  return {
+    reply: `${Ta} đã nghe điều ${ban} hỏi. Chuyện gì cũng có lối ra, cứ giữ lòng bình thản và làm điều thiện thì vận sẽ thuận dần. Nếu muốn ${ta} xem kỹ, ${ban} gieo một quẻ Kim Quy hoặc nói rõ hơn là hỏi về tình duyên, công việc hay sức khỏe nhé.`,
+    mood: 'thoughtful',
+    suggestedTab: 'iching',
+  };
 }
 
 /**
@@ -152,21 +283,6 @@ ${interp.tinhDuyen}
 [VAN_HAN]
 ${interp.vanHan}
 [/VAN_HAN]
-[DAI_VAN_TIEN]
-${interp.daiVanTien}
-[/DAI_VAN_TIEN]
-[DAI_VAN_DUONG_THOI]
-${interp.daiVanDuongThoi}
-[/DAI_VAN_DUONG_THOI]
-[DAI_VAN_BUOC_NGOAT]
-${interp.daiVanBuocNgoat}
-[/DAI_VAN_BUOC_NGOAT]
-[TIEU_VAN]
-${interp.tieuVan}
-[/TIEU_VAN]
-[HOA_GIAI]
-${interp.hoaGiai}
-[/HOA_GIAI]
 [NHAN_XET]
 ${interp.nhanXet}
 [/NHAN_XET]`;

@@ -3,10 +3,10 @@ import { NavTab, DivinationRecord } from './types';
 import { Navbar } from './components/Navbar';
 import { AnimeGuide } from './components/AnimeGuide';
 import { IChingDivination } from './components/IChingDivination';
-import { NguonThamKhao } from './components/NguonThamKhao';
 import { RecentDossiersBanner } from './components/RecentDossiersBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { HomeMenu } from './components/HomeMenu';
+import { NhipHomNay } from './components/NhipHomNay';
 import { BottomBar } from './components/BottomBar';
 import { HoiMotLan, daCoNgaySinh } from './components/HoiMotLan';
 import { getCurrentUser, getOrCreateDeviceId } from './services/authService';
@@ -23,6 +23,7 @@ const WesternDivination = lazy(() => import('./components/WesternDivination').th
 const HistoryModal = lazy(() => import('./components/HistoryModal').then(m => ({ default: m.HistoryModal })));
 const AuthModal = lazy(() => import('./components/AuthModal').then(m => ({ default: m.AuthModal })));
 const AdminModal = lazy(() => import('./components/AdminModal').then(m => ({ default: m.AdminModal })));
+const TrangGhiChuNguon = lazy(() => import('./components/NguonThamKhao').then(m => ({ default: m.TrangGhiChuNguon })));
 
 const TabLoadingFallback = () => (
   <div className="py-16 flex flex-col items-center justify-center gap-3 text-amber-300/80">
@@ -32,7 +33,6 @@ const TabLoadingFallback = () => (
 );
 
 const CAN_NGAY_SINH: NavTab[] = ['tuvi', 'numerology', 'love_match', 'compass'];
-const DA_HOI_KEY = 'thien_co_cac_da_hoi_mot_lan';
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<NavTab>('home');
@@ -48,17 +48,7 @@ export default function App() {
   // Mã máy: tạo ngay lần đầu mở app, hồ sơ và sổ gắn theo mã này, không cần đăng nhập
   useEffect(() => { getOrCreateDeviceId(); }, []);
 
-  useEffect(() => {
-    try {
-      if (!daCoNgaySinh() && !localStorage.getItem(DA_HOI_KEY)) {
-        const t = window.setTimeout(() => setHoiMotLan({ tabCho: null }), 900);
-        return () => window.clearTimeout(t);
-      }
-    } catch {}
-  }, []);
-
   const dongHoiMotLan = (xong: boolean) => {
-    try { localStorage.setItem(DA_HOI_KEY, '1'); } catch {}
     const tab = hoiMotLan?.tabCho;
     setHoiMotLan(null);
     if (xong && tab) {
@@ -95,26 +85,15 @@ export default function App() {
     const handleAuthRequest = () => setShowAuthModal(true);
     window.addEventListener('thien_co_cac_request_auth', handleAuthRequest);
     try {
-      const curName = localStorage.getItem('thien_co_cac_user_name') || '';
-      const curLower = curName.toLowerCase();
-      if (curLower.includes('tidu') || curLower.includes('dũng') || curLower.includes('dung')) {
-        localStorage.removeItem('thien_co_cac_user_name');
-      }
-
       getUserDossiers();
 
       const data = localStorage.getItem('thien_co_cac_records');
       if (data) {
-        let parsed = JSON.parse(data);
+        const parsed = JSON.parse(data);
         if (Array.isArray(parsed)) {
-          parsed = parsed.filter((r: any) => {
-            const name = (r.personName || '').toLowerCase();
-            return !name.includes('tidu') && !name.includes('dũng') && !name.includes('dung');
-          });
-          localStorage.setItem('thien_co_cac_records', JSON.stringify(parsed));
+          setSavedRecords(parsed);
+          syncDossierRecordCounts(parsed);
         }
-        setSavedRecords(parsed);
-        syncDossierRecordCounts(parsed);
       }
     } catch (e) {
       console.error("Could not load stored records:", e);
@@ -218,7 +197,7 @@ export default function App() {
 
       {/* Main Container */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6 pb-24 md:pb-6 space-y-5 relative z-10">
-        {/* Trang chính: lời chào gọn + các ô môn xem */}
+        {/* Trang chính: lời chào gọn + nhịp hôm nay + các ô môn xem */}
         {currentTab === 'home' && (
           <div className="max-w-xl mx-auto space-y-5">
             <AnimeGuide
@@ -226,7 +205,11 @@ export default function App() {
               onQuickQuestion={setActiveQuestion}
               onNavigateTab={handleNavigateTab}
             />
-            <HomeMenu onNavigateTab={handleNavigateTab} />
+            <NhipHomNay
+              onNavigateTab={handleNavigateTab}
+              onOpenHoiMotLan={() => setHoiMotLan({ tabCho: null })}
+            />
+            <HomeMenu onNavigateTab={handleNavigateTab} records={savedRecords} />
           </div>
         )}
 
@@ -240,13 +223,10 @@ export default function App() {
 
         {/* Gieo quẻ */}
         {currentTab === 'iching' && (
-          <div className="space-y-5">
-            <IChingDivination
-              initialQuestion={activeQuestion}
-              onSaveResult={handleSaveRecord}
-            />
-            <NguonThamKhao mon="iching" />
-          </div>
+          <IChingDivination
+            initialQuestion={activeQuestion}
+            onSaveResult={handleSaveRecord}
+          />
         )}
 
         <Suspense fallback={<TabLoadingFallback />}>
@@ -257,32 +237,22 @@ export default function App() {
                 onSaveResult={handleSaveRecord}
                 onNavigateTab={handleNavigateTab}
               />
-              <NguonThamKhao mon="tuvi" className="mt-5" />
             </ErrorBoundary>
           )}
 
           {/* Tab 3: La Bàn Bát Trạch Số Hóa */}
           {currentTab === 'compass' && (
-            <div className="space-y-5">
-              <FengShuiCompass onSaveResult={handleSaveRecord} />
-              <NguonThamKhao mon="compass" />
-            </div>
+            <FengShuiCompass onSaveResult={handleSaveRecord} />
           )}
 
           {/* Tab 4: Thần Số Học Pythagoras */}
           {currentTab === 'numerology' && (
-            <div className="space-y-5">
-              <NumerologyView onSaveResult={handleSaveRecord} />
-              <NguonThamKhao mon="numerology" />
-            </div>
+            <NumerologyView onSaveResult={handleSaveRecord} />
           )}
 
           {/* Tab 5: Hợp Duyên Tình Cảm Bát Tự */}
           {currentTab === 'love_match' && (
-            <div className="space-y-5">
-              <LoveMatch onSaveResult={handleSaveRecord} />
-              <NguonThamKhao mon="love_match" />
-            </div>
+            <LoveMatch onSaveResult={handleSaveRecord} />
           )}
 
           {/* Tab 6: Face & Palm Reading */}
@@ -290,7 +260,13 @@ export default function App() {
             <FaceAndPalmReading
               initialMode={facePalmInitialMode}
               onSaveResult={handleSaveRecord}
+              onMoGhiChuNguon={() => handleNavigateTab('sources')}
             />
+          )}
+
+          {/* Trang riêng: Ghi chú & Dẫn nguồn (gom mọi lời dặn và sách vở vào một chỗ) */}
+          {currentTab === 'sources' && (
+            <TrangGhiChuNguon onQuayLai={() => handleNavigateTab('home')} />
           )}
 
           {/* Tab 7: Western Divination (Tarot & Crystal Ball) */}
@@ -320,8 +296,15 @@ export default function App() {
             <span className="text-amber-400 font-serif-title text-sm tracking-wide">☯ Xem bói - Nhân duyên - Tiền căn - Hệ quả</span>
             <span>• Tidu Production</span>
           </div>
-          <div className="flex items-center gap-2 text-[11px] text-slate-400">
+          <div className="flex items-center gap-3 text-[11px] text-slate-400">
             <span>Dữ liệu đã lưu an toàn trên máy bạn</span>
+            <button
+              type="button"
+              onClick={() => handleNavigateTab('sources')}
+              className="text-slate-500 hover:text-amber-300 underline underline-offset-2"
+            >
+              Ghi chú & Dẫn nguồn
+            </button>
           </div>
         </div>
       </footer>

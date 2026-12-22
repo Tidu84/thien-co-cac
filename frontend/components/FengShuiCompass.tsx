@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { CompassProfile, CompassDirectionInfo } from '../types';
 import { 
   EIGHT_DIRECTIONS, 
@@ -10,8 +10,9 @@ import { calculateCungPhi } from '../services/loveMatchService';
 import { 
   getActiveDossier, 
   getActiveDossierName, 
-  getUserDossiers, 
-  upsertUserDossier 
+  getUserDossiers,
+  upsertUserDossier,
+  nenGhiDeTen
 } from '../services/dossierService';
 import { 
   Navigation, 
@@ -70,6 +71,7 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({ onSaveResult }
     return true;
   });
   const [isDossierSynced, setIsDossierSynced] = useState<boolean>(false);
+  const oTenRef = useRef<HTMLInputElement | null>(null);
 
   // Trạng thái la bàn
   const [heading, setHeading] = useState<number>(0); // Góc xoay hiện tại (0 - 359 độ)
@@ -136,7 +138,7 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({ onSaveResult }
 
     if (matched) {
       setIsDossierSynced(true);
-      setUserName(matched.fullName);
+      setUserName(prev => (nenGhiDeTen(prev, matched.fullName, oTenRef.current) ? matched.fullName : prev));
       if (matched.gender) {
         setGender(matched.gender);
       }
@@ -151,7 +153,7 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({ onSaveResult }
       }
     } else if (activeName) {
       setIsDossierSynced(false);
-      setUserName(activeName);
+      setUserName(prev => (nenGhiDeTen(prev, activeName, oTenRef.current) ? activeName : prev));
     }
   };
 
@@ -262,11 +264,14 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({ onSaveResult }
     setSelectedDirection(dirInfo);
   };
 
+  // Đang gõ: chỉ đổi chữ trên ô (giữ dấu cách). Rời ô mới gọn tên và lưu hồ sơ.
   const handleUserNameChange = (val: string) => {
     setUserName(val);
-    if (val.trim()) {
-      upsertUserDossier({ fullName: val.trim(), gender });
-    }
+  };
+  const luuTen = () => {
+    const ten = userName.replace(/\s+/g, ' ').trim();
+    if (ten !== userName) setUserName(ten);
+    if (ten) upsertUserDossier({ fullName: ten, gender });
   };
 
   const handleGenderChange = (val: 'nam' | 'nu') => {
@@ -405,8 +410,10 @@ HƯỚNG ĐANG CHỈ:
             </label>
             <input
               type="text"
+              ref={oTenRef}
               value={userName}
               onChange={(e) => handleUserNameChange(e.target.value)}
+              onBlur={luuTen}
               className="w-full bg-slate-950 border border-slate-700 focus:border-emerald-400 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none"
             />
           </div>

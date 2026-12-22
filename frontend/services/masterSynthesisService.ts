@@ -585,3 +585,159 @@ Lời kết: "Tâm còn chưa thiện, phong thủy vô ích." Sống tốt là 
     fourPillarsRemedy
   };
 }
+
+// ==========================================
+// KIỂM TRA ĐỦ DỮ LIỆU TRƯỚC KHI MỞ ĐẠI TỔNG LUẬN
+// ==========================================
+
+export type MucDaiTongLuan = 'ngay_sinh' | 'gio_sinh' | 'tuong_mat' | 'chi_tay' | 'toan_than';
+export type ManHinhBoSung = 'ho_so' | 'face' | 'palm' | 'body';
+
+export interface MucKiemTraDaiTongLuan {
+  muc: MucDaiTongLuan;
+  nhan: string;
+  moTa: string;
+  daCo: boolean;
+  manHinh: ManHinhBoSung;
+}
+
+export interface KetQuaKiemTraDaiTongLuan {
+  duDieuKien: boolean;
+  daHoanThanh: number;
+  tongSoMuc: number;
+  cacMuc: MucKiemTraDaiTongLuan[];
+  thieu: MucKiemTraDaiTongLuan[];
+}
+
+/** Ngày dạng YYYY-MM-DD và là ngày có thật trên lịch (không nhận 2026-02-30) */
+function laNgaySinhHopLe(value?: string): boolean {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value.trim())) return false;
+  const [y, m, d] = value.trim().split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  return y >= 1900 && date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
+}
+
+const coChu = (value?: string): boolean => typeof value === 'string' && value.trim().length > 0;
+
+/**
+ * Đại Tổng Luận cần đủ 5 mục: ngày sinh, giờ sinh, ảnh tướng mặt, ảnh chỉ tay, ảnh toàn thân.
+ * Trả về danh sách từng mục (đã có hay còn thiếu) kèm màn hình cần mở để bổ sung.
+ */
+export function kiemTraDuLieuDaiTongLuan(dossier: UserDossier | null | undefined): KetQuaKiemTraDaiTongLuan {
+  const cacMuc: MucKiemTraDaiTongLuan[] = [
+    {
+      muc: 'ngay_sinh',
+      nhan: 'Ngày sinh',
+      moTa: 'Ngày tháng năm sinh dương lịch, để lập lá số và tính số mệnh.',
+      daCo: laNgaySinhHopLe(dossier?.birthDate),
+      manHinh: 'ho_so',
+    },
+    {
+      muc: 'gio_sinh',
+      nhan: 'Giờ sinh',
+      moTa: 'Giờ sinh theo 12 con giáp, để an đúng cung Mệnh trên lá số.',
+      daCo: coChu(dossier?.birthHour),
+      manHinh: 'ho_so',
+    },
+    {
+      muc: 'tuong_mat',
+      nhan: 'Ảnh tướng mặt',
+      moTa: 'Một tấm ảnh chụp thẳng khuôn mặt, đủ sáng.',
+      daCo: coChu(dossier?.faceImage),
+      manHinh: 'face',
+    },
+    {
+      muc: 'chi_tay',
+      nhan: 'Ảnh chỉ tay',
+      moTa: 'Một tấm ảnh lòng bàn tay mở rộng, thấy rõ các đường chỉ.',
+      daCo: coChu(dossier?.palmImage),
+      manHinh: 'palm',
+    },
+    {
+      muc: 'toan_than',
+      nhan: 'Ảnh toàn thân',
+      moTa: 'Một tấm ảnh đứng thẳng từ đầu đến chân.',
+      daCo: coChu(dossier?.bodyImage),
+      manHinh: 'body',
+    },
+  ];
+
+  const thieu = cacMuc.filter((m) => !m.daCo);
+  return {
+    duDieuKien: thieu.length === 0,
+    daHoanThanh: cacMuc.length - thieu.length,
+    tongSoMuc: cacMuc.length,
+    cacMuc,
+    thieu,
+  };
+}
+
+// ==========================================
+// LƯU BÀI ĐẠI TỔNG LUẬN ĐÃ VIẾT (KHÔNG LUẬN LẠI KHI HỒ SƠ KHÔNG ĐỔI)
+// ==========================================
+
+const KHO_DAI_TONG_LUAN_KEY = 'thien_co_cac_dai_tong_luan_v1';
+const SO_BAI_GIU_TOI_DA = 12;
+
+export interface BaiDaiTongLuanDaLuu {
+  dauVanTay: string;
+  baiLuan: string;
+  luuLuc: string;
+}
+
+/** Mã băm ngắn (FNV-1a) cho ảnh base64: lấy độ dài + mẫu ký tự rải đều, đủ nhận ra ảnh đã đổi mà không tốn máy */
+export function bamNgan(value?: string): string {
+  if (!value) return '0';
+  const buoc = Math.max(1, Math.floor(value.length / 4000));
+  let h = 0x811c9dc5;
+  for (let i = 0; i < value.length; i += buoc) {
+    h ^= value.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  h ^= value.length;
+  h = Math.imul(h, 0x01000193);
+  return (h >>> 0).toString(36);
+}
+
+/** Dấu vân tay dữ liệu: đổi ngày/giờ sinh hay chụp ảnh mới là dấu đổi, bài cũ không dùng nữa */
+export function taoDauVanTayDaiTongLuan(dossier: UserDossier): string {
+  return [
+    (dossier.birthDate || '').trim(),
+    (dossier.birthHour || '').trim(),
+    `${dossier.faceCapturedAt || ''}:${bamNgan(dossier.faceImage)}`,
+    `${dossier.palmCapturedAt || ''}:${bamNgan(dossier.palmImage)}`,
+    `${dossier.bodyCapturedAt || ''}:${bamNgan(dossier.bodyImage)}`,
+  ].join('|');
+}
+
+const khoaHoSo = (dossier: UserDossier) => dossier.id || `ten:${(dossier.fullName || '').trim().toLowerCase()}`;
+
+function docKhoDaiTongLuan(): Record<string, BaiDaiTongLuanDaLuu> {
+  try {
+    const raw = localStorage.getItem(KHO_DAI_TONG_LUAN_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Lấy bài Đại Tổng Luận đã lưu, chỉ khi hồ sơ chưa đổi gì so với lúc viết */
+export function docBaiDaiTongLuanDaLuu(dossier: UserDossier): BaiDaiTongLuanDaLuu | null {
+  const bai = docKhoDaiTongLuan()[khoaHoSo(dossier)];
+  if (!bai || typeof bai.baiLuan !== 'string' || !bai.baiLuan.trim()) return null;
+  return bai.dauVanTay === taoDauVanTayDaiTongLuan(dossier) ? bai : null;
+}
+
+/** Lưu bài vừa viết (giữ tối đa 12 hồ sơ gần nhất cho nhẹ máy) */
+export function luuBaiDaiTongLuan(dossier: UserDossier, baiLuan: string, now: Date = new Date()): void {
+  if (!baiLuan || !baiLuan.trim()) return;
+  try {
+    const kho = docKhoDaiTongLuan();
+    kho[khoaHoSo(dossier)] = { dauVanTay: taoDauVanTayDaiTongLuan(dossier), baiLuan, luuLuc: now.toISOString() };
+    const gon = Object.entries(kho)
+      .sort((a, b) => (b[1].luuLuc || '').localeCompare(a[1].luuLuc || ''))
+      .slice(0, SO_BAI_GIU_TOI_DA);
+    localStorage.setItem(KHO_DAI_TONG_LUAN_KEY, JSON.stringify(Object.fromEntries(gon)));
+  } catch {}
+}
