@@ -13,6 +13,8 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { buildTuongPhapPrompt } from './tuongPhap.js';
 import { buildThayLuan } from './thayLuan.js';
 import { kiemMatKhauQuanTri, choChut } from './kiemQuanTri.js';
+import { kyVePhien } from './quanTriPhien.js';
+import { xuLyQuanTriDuLieu } from './quanTriDuLieu.js';
 import { goiMayLuanMienPhi } from './mayLuanMienPhi.js';
 
 const app = express();
@@ -593,7 +595,18 @@ app.post('/api/quan-tri', rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standar
     await choChut(800);
     return res.status(401).json({ ok: false });
   }
-  return res.json({ ok: true });
+  const { token, expiresAt } = kyVePhien();
+  return res.json({ ok: true, token, expiresAt });
+});
+
+// Lệnh dữ liệu của màn hình Quản trị (cần vé phiên Bearer, xem backend/quanTriDuLieu.js)
+app.post('/api/quan-tri-du-lieu', rateLimit({ windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false }), async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.headers['x-app-proxy'] !== PROXY_HEADER) {
+    return res.status(403).json({ ok: false, error: 'forbidden' });
+  }
+  const { status, json } = await xuLyQuanTriDuLieu(req.body || {}, req.headers);
+  return res.status(status).json(json);
 });
 
 // Thầy luận các môn: giao diện chỉ gửi loại môn + dữ liệu người xem, lời dặn máy luận ghép ở đây (thayLuan.js)

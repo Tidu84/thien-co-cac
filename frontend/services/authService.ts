@@ -75,13 +75,72 @@ const ADMIN_USERNAMES = ['tidu', 'admin'];
 
 async function kiemQuanTriOMayChu(matKhau: string): Promise<'dung' | 'sai' | 'loi'> {
   try {
-    const res = await goiMayChuJson('/api/quan-tri', { matKhau }, { timeoutMs: 20000 });
-    if (res.ok) return 'dung';
+    const res = await goiMayChuJson<{ ok?: boolean; token?: string; expiresAt?: number }>(
+      '/api/quan-tri', { matKhau }, { timeoutMs: 20000 }
+    );
+    if (res.ok) {
+      if (res.data?.token && typeof res.data.expiresAt === 'number') {
+        luuAdminSessionToken(res.data.token, res.data.expiresAt);
+      } else {
+        clearAdminSessionToken();
+      }
+      return 'dung';
+    }
     if (res.status === 401) return 'sai';
     return 'loi';
   } catch {
     return 'loi';
   }
+}
+
+// ---------- Vé phiên Quản trị (máy chủ cấp khi đăng nhập đúng, hạn 2 giờ) ----------
+
+const ADMIN_SESSION_KEY = 'thien_co_cac_admin_phien_v1';
+
+interface PhienAdmin {
+  token: string;
+  expiresAt: number;
+}
+
+function docPhienAdmin(): PhienAdmin | null {
+  try {
+    const raw = localStorage.getItem(ADMIN_SESSION_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    return p && typeof p.token === 'string' && typeof p.expiresAt === 'number' ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Cất vé phiên vừa được máy chủ cấp */
+export function luuAdminSessionToken(token: string, expiresAt: number): void {
+  try {
+    localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({ token, expiresAt }));
+  } catch {}
+}
+
+/** Xóa vé phiên (khi đăng xuất, hết hạn hoặc máy chủ báo vé không còn dùng được) */
+export function clearAdminSessionToken(): void {
+  try {
+    localStorage.removeItem(ADMIN_SESSION_KEY);
+  } catch {}
+}
+
+/** Lấy vé phiên còn hạn; hết hạn thì tự xóa và trả null */
+export function getAdminSessionToken(now: number = Date.now()): string | null {
+  const p = docPhienAdmin();
+  if (!p) return null;
+  if (p.expiresAt <= now + 5000) {
+    clearAdminSessionToken();
+    return null;
+  }
+  return p.token;
+}
+
+/** Mốc hết hạn của vé (mili giây), không có vé thì null */
+export function getAdminSessionExpiresAt(now: number = Date.now()): number | null {
+  return getAdminSessionToken(now) ? docPhienAdmin()?.expiresAt ?? null : null;
 }
 
 // Mật khẩu người dùng: băm PBKDF2 (WebCrypto) có muối, không lưu dạng đọc ngược được.
@@ -361,6 +420,7 @@ export async function loginUser(
     try { localStorage.setItem(passwordKey, await taoBanBamMatKhau(passwordInput)); } catch {}
   }
 
+  clearAdminSessionToken(); // đăng nhập tài khoản thường thì bỏ vé Quản trị cũ (nếu có)
   setCurrentUser(matchedUser);
   return { success: true, message: `Chào mừng ${matchedUser.fullName} trở lại!`, user: matchedUser };
 }
@@ -369,6 +429,7 @@ export async function loginUser(
  * Đăng xuất
  */
 export function logoutUser(): void {
+  clearAdminSessionToken();
   setCurrentUser(null);
 }
 

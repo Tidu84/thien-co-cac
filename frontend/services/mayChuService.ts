@@ -27,10 +27,11 @@ export interface KetQuaMayChu<T = any> {
 export async function goiMayChuJson<T = any>(
   duongDan: string,
   body: Record<string, unknown>,
-  options?: { timeoutMs?: number; signal?: AbortSignal }
+  options?: { timeoutMs?: number; signal?: AbortSignal; headers?: Record<string, string> }
 ): Promise<KetQuaMayChu<T>> {
   const timeoutMs = options?.timeoutMs ?? 90000;
   const headers: Record<string, string> = {
+    ...(options?.headers || {}), // vd: Authorization cho màn hình Quản trị
     'Content-Type': 'application/json',
     'X-App-Proxy': APP_PROXY_HEADER,
   };

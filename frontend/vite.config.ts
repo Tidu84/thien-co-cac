@@ -31,6 +31,7 @@ export default defineConfig(() => {
         '/api/xem-tuong': 'http://localhost:5000',
         '/api/thay-luan': 'http://localhost:5000',
         '/api/doc-giong': 'http://localhost:5000',
+        '/api/quan-tri': 'http://localhost:5000', // gồm cả /api/quan-tri-du-lieu
         '/ws-proxy': { target: 'ws://localhost:5000', ws: true },
         '/tts-stream': {
           target: 'https://translate.google.com',

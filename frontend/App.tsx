@@ -9,7 +9,7 @@ import { HomeMenu } from './components/HomeMenu';
 import { NhipHomNay } from './components/NhipHomNay';
 import { BottomBar } from './components/BottomBar';
 import { HoiMotLan, daCoNgaySinh } from './components/HoiMotLan';
-import { getCurrentUser, getOrCreateDeviceId } from './services/authService';
+import { getCurrentUser, getOrCreateDeviceId, AuthUser } from './services/authService';
 import { getUserDossiers, syncDossierRecordCounts, syncDossiersWithCloudNow } from './services/dossierService';
 import { pushRecordToCloudAsync, deleteRecordFromCloud } from './services/cloudStorageService';
 import { pushRecordToFirebaseAsync, deleteRecordFromFirebase } from './services/firebaseService';
@@ -22,7 +22,7 @@ const FaceAndPalmReading = lazy(() => import('./components/FaceAndPalmReading').
 const WesternDivination = lazy(() => import('./components/WesternDivination').then(m => ({ default: m.WesternDivination })));
 const HistoryModal = lazy(() => import('./components/HistoryModal').then(m => ({ default: m.HistoryModal })));
 const AuthModal = lazy(() => import('./components/AuthModal').then(m => ({ default: m.AuthModal })));
-const AdminModal = lazy(() => import('./components/AdminModal').then(m => ({ default: m.AdminModal })));
+const AdminScreen = lazy(() => import('./components/AdminScreen').then(m => ({ default: m.AdminScreen })));
 const TrangGhiChuNguon = lazy(() => import('./components/NguonThamKhao').then(m => ({ default: m.TrangGhiChuNguon })));
 
 const TabLoadingFallback = () => (
@@ -40,13 +40,26 @@ export default function App() {
   const [savedRecords, setSavedRecords] = useState<DivinationRecord[]>([]);
   const [activeQuestion, setActiveQuestion] = useState<string>('');
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [showAdminModal, setShowAdminModal] = useState(false);
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => getCurrentUser());
+  const [previewAsGuest, setPreviewAsGuest] = useState(false);
 
   // Hỏi ngày sinh một lần: các mục cần ngày sinh sẽ hỏi trước nếu chưa có
   const [hoiMotLan, setHoiMotLan] = useState<{ tabCho: NavTab | null } | null>(null);
+  const [adminSessionKey, setAdminSessionKey] = useState(0);
 
   // Mã máy: tạo ngay lần đầu mở app, hồ sơ và sổ gắn theo mã này, không cần đăng nhập
   useEffect(() => { getOrCreateDeviceId(); }, []);
+
+  // Đồng bộ trạng thái đăng nhập (Admin đăng nhập -> tự vào thẳng màn hình Quản trị)
+  useEffect(() => {
+    const syncAuth = () => {
+      const u = getCurrentUser();
+      setCurrentUser(u);
+      if (u?.role !== 'admin') setPreviewAsGuest(false);
+    };
+    window.addEventListener('thien_co_cac_auth_changed', syncAuth);
+    return () => window.removeEventListener('thien_co_cac_auth_changed', syncAuth);
+  }, []);
 
   const dongHoiMotLan = (xong: boolean) => {
     const tab = hoiMotLan?.tabCho;
@@ -71,12 +84,12 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  // Nút "Tài khoản" ở thanh dưới: chưa đăng nhập thì mở ô đăng nhập, quản trị thì mở bảng quản trị,
+  // Nút "Tài khoản" ở thanh dưới: chưa đăng nhập thì mở ô đăng nhập, quản trị thì quay lại màn hình Quản trị,
   // người dùng thường thì mở danh mục tài khoản trên đầu trang.
   const handleOpenAccount = useCallback(() => {
     const user = getCurrentUser();
     if (!user) setShowAuthModal(true);
-    else if (user.role === 'admin') setShowAdminModal(true);
+    else if (user.role === 'admin') setPreviewAsGuest(false);
     else window.dispatchEvent(new Event('thien_co_cac_open_account'));
   }, []);
 
@@ -171,8 +184,54 @@ export default function App() {
     });
   }, []);
 
+  // Chế độ Quản trị toàn màn hình: đăng nhập Admin là vào thẳng, không lẫn giao diện xem bói
+  if (currentUser?.role === 'admin' && !previewAsGuest) {
+    return (
+      <ErrorBoundary fallbackTitle="Lỗi hiển thị màn hình Quản trị">
+        <Suspense fallback={<TabLoadingFallback />}>
+          <AdminScreen
+            key={adminSessionKey}
+            onPreviewAsGuest={() => setPreviewAsGuest(true)}
+            onLogout={() => {
+              setCurrentUser(null);
+              setPreviewAsGuest(false);
+            }}
+            onRequireRelogin={() => setShowAuthModal(true)}
+          />
+          {showAuthModal && (
+            <AuthModal
+              isOpen={showAuthModal}
+              onClose={() => setShowAuthModal(false)}
+              onSuccess={(user) => {
+                setCurrentUser(user);
+                if (user.role === 'admin') {
+                  setPreviewAsGuest(false);
+                  setAdminSessionKey((k) => k + 1);
+                }
+              }}
+            />
+          )}
+        </Suspense>
+      </ErrorBoundary>
+    );
+  }
+
   return (
     <div className="mobile-lite min-h-screen bg-slate-950 text-slate-100 flex flex-col relative">
+      {/* Thanh nhỏ khi Admin đang bật "Xem thử như khách" */}
+      {currentUser?.role === 'admin' && previewAsGuest && (
+        <div className="sticky top-0 z-50 bg-amber-400 text-slate-950 px-3 py-1.5 text-xs font-bold flex items-center justify-between gap-2 shadow">
+          <span>👑 Đang xem thử như khách</span>
+          <button
+            type="button"
+            onClick={() => setPreviewAsGuest(false)}
+            className="px-2.5 py-1 rounded-lg bg-slate-950 text-amber-300 text-[11px] font-bold active:scale-95 transition"
+          >
+            Quay lại Quản trị
+          </button>
+        </div>
+      )}
+
       {/* Mystical Background Stars & Nebulas */}
       <div className="fixed inset-0 pointer-events-none opacity-40 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(120,119,198,0.25),rgba(255,255,255,0))]" />
       <div className="fixed top-1/3 -left-32 w-96 h-96 bg-purple-900/20 rounded-full blur-[120px] pointer-events-none" />
@@ -192,7 +251,7 @@ export default function App() {
         onSelectTab={handleNavigateTab}
         savedCount={savedRecords.length}
         onOpenAuth={() => setShowAuthModal(true)}
-        onOpenAdmin={() => setShowAdminModal(true)}
+        onOpenAdmin={() => setPreviewAsGuest(false)}
       />
 
       {/* Main Container */}
@@ -318,24 +377,13 @@ export default function App() {
             isOpen={showAuthModal}
             onClose={() => setShowAuthModal(false)}
             onSuccess={(user) => {
+              setCurrentUser(user);
               if (user.role === 'admin') {
-                setShowAdminModal(true);
+                setPreviewAsGuest(false);
               }
             }}
           />
         </Suspense>
-      )}
-
-      {/* Admin Management Modal (Dành riêng cho Quản Trị Viên) */}
-      {showAdminModal && (
-        <ErrorBoundary fallbackTitle="Lỗi hiển thị Bảng Quản Trị Admin">
-          <Suspense fallback={null}>
-            <AdminModal
-              isOpen={showAdminModal}
-              onClose={() => setShowAdminModal(false)}
-            />
-          </Suspense>
-        </ErrorBoundary>
       )}
     </div>
   );
